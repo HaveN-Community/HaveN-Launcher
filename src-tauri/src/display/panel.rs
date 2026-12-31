@@ -1,5 +1,5 @@
 //! The debug display's window. It is made as macOS wants an overlay to be made: a panel that never wakes its program up, from its first moment on.
-//! (Until 0.8.0 it was a web window turned into a panel afterwards. macOS had already noted it as a plain window by then, so a click on it
+//! (Until 0.7.0 it was a web window turned into a panel afterwards. macOS had already noted it as a plain window by then, so a click on it
 //! woke the launcher up and took the player out of the game's full screen: https://philz.blog/nspanel-nonactivating-style-mask-flag/)
 //! Everything here runs on the main thread.
 

@@ -9,7 +9,7 @@ use std::collections::VecDeque;
 pub const MUCH: [&str; 4] = ["fps", "graph", "all", "full"];
 /// the rows a player can pick from, and the tip under them
 pub const PARTS: [&str; 16] = ["average", "slowest", "stops", "delay", "picture", "chip", "work", "cores", "helper", "memory", "disk", "packets", "lost", "battery", "heat", "tip"];
-/// these came with 0.8.0: whoever wants them picks them
+/// these came with 0.7.0: whoever wants them picks them
 pub const NEW: [&str; 7] = ["average", "stops", "delay", "cores", "packets", "lost", "battery"];
 /// the seconds it remembers
 const MINUTE: usize = 60;

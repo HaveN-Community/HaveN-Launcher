@@ -1,5 +1,5 @@
 //! What the Mac itself tells: how busy its cores and its graphics chip are, memory, battery, heat, and the packets of the network. All of it
-//! is asked inside this program, in well under a thousandth of a second. (Until 0.8.0 another program was started for the graphics chip every two seconds and one for the
+//! is asked inside this program, in well under a thousandth of a second. (Until 0.7.0 another program was started for the graphics chip every two seconds and one for the
 //! game every five: each took a fast core for about 20 ms, and a small Mac has only two of those, both busy with the game)
 
 use objc2::{class, msg_send, runtime::AnyObject};

@@ -67,7 +67,7 @@ fn choose(p: &mut Place, v: &Value) {
 fn place_file() -> PathBuf {
     home().join("Library/Application Support/HaveN Launcher/display.json")
 }
-/// a file from before 0.8.0 knows nothing of the rows that came with it: they start taken out
+/// a file from before 0.7.0 knows nothing of the rows that came with it: they start taken out
 fn read(v: &Value) -> Place {
     let mut p = Place { corner: v["corner"].as_str().unwrap_or("top right").into(), spot: v["x"].as_f64().zip(v["y"].as_f64()), ..Place::default() };
     choose(&mut p, v);
