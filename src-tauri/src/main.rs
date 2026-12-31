@@ -2,6 +2,8 @@
 
 mod calm;
 mod cinnabar;
+mod cover;
+mod curtain;
 mod dev;
 mod engine;
 mod inside;
@@ -13,6 +15,7 @@ mod own;
 mod raise;
 mod ready;
 mod report;
+mod worlds;
 
 use engine::Engine;
 use serde::Deserialize;
@@ -70,6 +73,16 @@ async fn start() -> Answer<Value> {
     .await
 }
 
+/// the player's own worlds. (Empty when there are none yet)
+#[tauri::command]
+async fn my_worlds() -> Answer<Vec<worlds::World>> {
+    off_main(|| {
+        let users = Engine::place()?.ancestors().nth(3).map(Path::to_path_buf).unwrap_or_default();
+        Ok(worlds::all(&users))
+    })
+    .await
+}
+
 /// the switch for it, also while the game runs
 #[tauri::command]
 fn room(on: bool) {
@@ -77,7 +90,7 @@ fn room(on: bool) {
 }
 
 /// the program whose window is in front (on the main thread, as macOS wants it): the display's tests look at it
-#[cfg(test)]
+#[cfg(any(test, debug_assertions))]
 fn in_front() -> Option<i32> {
     use objc2::{class, msg_send, runtime::AnyObject};
     // SAFETY: AppKit is there in every window program; an object that is not there is null and is not asked
@@ -246,6 +259,10 @@ struct Extras {
     realm: Option<String>,
     /// the friend's world to start in, by its key (only the own engine)
     world: Option<String>,
+    /// the folder of the player's own world to start in (only the own engine)
+    load: Option<String>,
+    /// HaveN's loading screen over the game, with this name on it
+    cover: Option<String>,
 }
 
 #[tauri::command]
@@ -279,6 +296,9 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         if extras.quick && engine.can("quick") {
             extra.push(("HAVEN_MSYNC", "1".to_string()));
         }
+        if let Some(link) = extras.load.as_deref().filter(|_| engine.can("load")).and_then(worlds::link) {
+            extra.push(("HAVEN_LOAD", link));
+        }
         if let Some(id) = extras.realm.filter(|id| engine.can("realm") && !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())) {
             extra.push(("HAVEN_REALM", id));
         }
@@ -290,6 +310,9 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         if extras.room {
             room(true);
         }
+        let to = |name: &str| extra.iter().any(|(k, _)| *k == name);
+        let to = if to("HAVEN_LOAD") { curtain::To::World } else if to("HAVEN_REALM") || to("HAVEN_JOIN") { curtain::To::Far } else { curtain::To::Menu };
+        let cover = extras.cover.map(|name| cover::Cover::ready(&app, to, name));
         // (the game always tells its frames, one line a second: so the debug display can come on at any time)
         let more = [(true, "--latency-trace"), (extras.apple, "--metal-hud"), (extras.buffer, "--triple-buffering")];
         let more: Vec<&str> = more.iter().filter(|(on, _)| *on).map(|(_, word)| *word).collect();
@@ -298,8 +321,12 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
                 open = true;
                 let _ = app.emit("game", true);
             }
+            if let (Some(cover), Some(log)) = (&cover, e["line"].as_str().and_then(|l| l.strip_prefix("Persistent launch log: "))) {
+                cover.follow(PathBuf::from(log));
+            }
             pass_on(&app, &e);
         });
+        drop(cover);
         let _ = app.emit("game", false);
         // (should the own engine ever not start the game: the next try is with Blockintosh's, if that is there)
         if ended.as_ref().is_err_and(|e| !open && !["Microsoft", "Blockintosh is busy"].iter().any(|w| e.starts_with(w))) && engine.own && Engine::installed().is_some() {
@@ -641,9 +668,10 @@ fn flip(app: &AppHandle) {
 }
 /// what kind of window it was before it became a panel
 static WAS: AtomicPtr<objc2::runtime::AnyClass> = AtomicPtr::new(std::ptr::null_mut());
+static COVER_WAS: AtomicPtr<objc2::runtime::AnyClass> = AtomicPtr::new(std::ptr::null_mut());
 /// before it closes it has to be what it was made as: others hold on to it as that, and macOS ends the launcher otherwise
 fn plain_again(window: &tauri::WebviewWindow) {
-    let was = WAS.swap(std::ptr::null_mut(), Ordering::SeqCst);
+    let was = if window.label() == "meter" { &WAS } else { &COVER_WAS }.swap(std::ptr::null_mut(), Ordering::SeqCst);
     if let (false, Ok(w)) = (was.is_null(), window.ns_window()) {
         // SAFETY: this window lives, this runs on the main thread, and the class is the window's own
         unsafe {
@@ -665,7 +693,7 @@ fn over_everything(window: &tauri::WebviewWindow) {
         unsafe {
             let panel: &AnyClass = class!(NSPanel);
             let was = object_setClass(w.cast::<AnyObject>(), panel);
-            WAS.store(was.cast_mut(), Ordering::SeqCst);
+            if window.label() == "meter" { &WAS } else { &COVER_WAS }.store(was.cast_mut(), Ordering::SeqCst);
             let w = &*w.cast::<AnyObject>();
             let style: usize = msg_send![w, styleMask];
             let _: () = msg_send![w, setStyleMask: style | WAKES_NOBODY];
@@ -978,7 +1006,7 @@ fn main() {
     #[allow(unused_mut)]
     let mut context = tauri::generate_context!();
     #[cfg(debug_assertions)]
-    let quiet = std::env::var("HAVEN_TRY").is_ok_and(|v| v == "display");
+    let quiet = std::env::var("HAVEN_TRY").is_ok_and(|v| v == "display" || v == "cover");
     #[cfg(not(debug_assertions))]
     let quiet = false;
     if quiet {
@@ -1014,23 +1042,24 @@ fn main() {
             #[cfg(debug_assertions)]
             match std::env::var("HAVEN_TRY").as_deref() {
                 Ok("display") => try_display(app.handle().clone()),
+                Ok("cover") => cover::try_it(app.handle().clone()),
                 Ok(_) => try_out(app.handle().clone()),
                 Err(_) => {}
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![start, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, meter_off, session, friends, sign_in, sign_out, get_game, newer, stop_load, play, stop, save, save_inside, open, meter, meter_look, meter_fits, dev_look, dev_open, dev_export, dev_raise, dev_import, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![start, my_worlds, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, meter_off, session, friends, sign_in, sign_out, get_game, newer, stop_load, play, stop, save, save_inside, open, meter, meter_look, meter_fits, dev_look, dev_open, dev_export, dev_raise, dev_import, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {
             tauri::RunEvent::ExitRequested { .. } => {
-                if let Some(w) = app.get_webview_window("meter") {
+                for w in ["meter", cover::NAME].iter().filter_map(|n| app.get_webview_window(n)) {
                     plain_again(&w);
                 }
             }
             tauri::RunEvent::Exit => {
                 engine::stop_load();
-                        if let Some(w) = app.get_webview_window("meter") {
+                for w in ["meter", cover::NAME].iter().filter_map(|n| app.get_webview_window(n)) {
                     plain_again(&w);
                 }
                 calm::stop();

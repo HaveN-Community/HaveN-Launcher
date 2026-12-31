@@ -1,0 +1,247 @@
+{
+ "all": {
+  "text": "Sets all picture settings at once. Low makes Minecraft fast. High makes it pretty. Medium is in between.",
+  "speed": "low is fastest, high is slowest",
+  "kind": "mix"
+ },
+ "graphics": {
+  "text": "How Minecraft draws the world. Simple is plain. Fancy has nicer leaves and water. Vibrant has real light, shadows and shiny water.",
+  "speed": "vibrant is much slower, simple is fastest",
+  "kind": "slow"
+ },
+ "distance": {
+  "text": "How far you can see. A chunk is 16 blocks. Far away land is hidden in fog.",
+  "speed": "fewer chunks is much faster",
+  "kind": "mix"
+ },
+ "rate": {
+  "text": "Your Mac draws many pictures every second. That is called fps. More pictures look smoother. This is the most it may draw. A lower number keeps your Mac cool and quiet.",
+  "speed": "this is only a limit. it does not make minecraft faster",
+  "kind": "none"
+ },
+ "vsync": {
+  "text": "On: your screen always shows a whole picture. Off: Minecraft may draw more pictures than your screen can show, but the picture can look cut in half when you turn fast. Leave it on if you are not sure.",
+  "speed": "on is smooth and steady. off can give more fps, and makes your mac hotter",
+  "kind": "mix"
+ },
+ "scale": {
+  "text": "Minecraft draws a smaller picture, and your Mac makes it big again. It looks a bit softer. x2 is the fastest and the softest.",
+  "speed": "much faster. try this first when minecraft is slow",
+  "kind": "fast"
+ },
+ "meter": {
+  "text": "Shows your fps and more on top of the game, so you can see how well it runs. Press control, option and d to show or hide it while you play.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "sharp": {
+  "text": "Uses every tiny dot of your screen. Everything looks very sharp, but there is up to 4 times as much to draw.",
+  "speed": "much slower. turn it off for more fps",
+  "kind": "slow"
+ },
+ "edge": {
+  "text": "The speed boost makes the picture soft. This makes it clear again. Too much of it can look grainy.",
+  "speed": "almost no change",
+  "kind": "none"
+ },
+ "buffer": {
+  "text": "One more picture waits in line. If one picture takes too long, you don't see a stop. Your mouse can feel a tiny bit later.",
+  "speed": "steadier. can help when fps jumps up and down",
+  "kind": "fast"
+ },
+ "room": {
+  "text": "When another window covers Minecraft, it works less, so your other apps run better. You get the full speed back when you go back to the game.",
+  "speed": "no change while you see the game. other apps get faster",
+  "kind": "none"
+ },
+ "cool": {
+  "text": "When your Mac gets hot, Minecraft draws fewer pictures until it is cool again. That stops big slowdowns later.",
+  "speed": "fewer fps, but only while your mac is hot",
+  "kind": "slow"
+ },
+ "edges": {
+  "text": "Slanted lines look like little stairs. This makes them smooth. x4 is smoother than x2.",
+  "speed": "x4 is slower. off is fastest",
+  "kind": "slow"
+ },
+ "light": {
+  "text": "Puts soft shadows in corners and next to blocks. Without it, blocks look flat.",
+  "speed": "a tiny bit slower",
+  "kind": "slow"
+ },
+ "leaves": {
+  "text": "On: you can see through the leaves of trees. Off: leaves are solid blocks.",
+  "speed": "off is faster, most of all in a forest",
+  "kind": "mix"
+ },
+ "sky": {
+  "text": "Shows the sun, the moon, the stars and colors when the sun goes up or down.",
+  "speed": "a tiny bit slower",
+  "kind": "slow"
+ },
+ "clouds": {
+  "text": "Shows clouds in the sky.",
+  "speed": "off is a tiny bit faster",
+  "kind": "mix"
+ },
+ "sway": {
+  "text": "The view moves a little up and down when you walk. Turn it off if it makes you feel sick.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "preset": {
+  "text": "Who picks the settings for vibrant visuals. Pick 'me' to use the ones below. With the other two, Minecraft picks for you.",
+  "speed": "game: fast is faster than game: pretty",
+  "kind": "mix"
+ },
+ "vsize": {
+  "text": "How big Minecraft draws the picture before it is made to fit your screen. Smaller is softer.",
+  "speed": "smaller is much faster. the biggest help for vibrant visuals",
+  "kind": "fast"
+ },
+ "vsoft": {
+  "text": "How the smaller picture is made big again. Fine looks better. Simple is less work.",
+  "speed": "simple is faster",
+  "kind": "mix"
+ },
+ "vfar": {
+  "text": "How far you can see with vibrant visuals. A chunk is 16 blocks.",
+  "speed": "fewer chunks is much faster",
+  "kind": "mix"
+ },
+ "shadows": {
+  "text": "How sharp the shadows are, and how far away you still see them.",
+  "speed": "low is faster, ultra is much slower",
+  "kind": "slow"
+ },
+ "fog": {
+  "text": "Rays of sun that shine through fog and trees. Pretty, but a lot of work for your Mac.",
+  "speed": "much slower. off is best for more fps",
+  "kind": "slow"
+ },
+ "mirror": {
+  "text": "Water and metal show what is around them, like a mirror.",
+  "speed": "slower. off is faster",
+  "kind": "slow"
+ },
+ "lamps": {
+  "text": "How many lamps and torches give real light. From high on, torches make shadows too.",
+  "speed": "low is faster, ultra is slower",
+  "kind": "slow"
+ },
+ "vclouds": {
+  "text": "How far away you see clouds with vibrant visuals.",
+  "speed": "low is a little faster",
+  "kind": "mix"
+ },
+ "half": {
+  "text": "Works out the light on a smaller picture. The light looks a bit softer.",
+  "speed": "on is faster",
+  "kind": "fast"
+ },
+ "corner": {
+  "text": "The corner where the debug display stands. You can also drag it anywhere with your mouse.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "much": {
+  "text": "How much the debug display tells you. Only fps, fps with a line that shows how steady it is, or the things you pick.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "big": {
+  "text": "How big the debug display is.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "solid": {
+  "text": "How much of the game you see through the debug display.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "apple": {
+  "text": "A second display, made by Apple. It shows numbers about your graphics chip. You see it from the next start.",
+  "speed": "a tiny bit slower",
+  "kind": "slow"
+ },
+ "newest": {
+  "text": "The launcher gets the newest Minecraft by itself. Realms only let you in with the newest one.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "direct": {
+  "text": "Play takes you right into your realm. You skip the menu. This is new, so turn it off if it does not work.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "own": {
+  "text": "The engine is the part that lets Minecraft run on a Mac. HaveN is our own and can do more. Pick blockintosh if something does not work.",
+  "speed": "about the same",
+  "kind": "none"
+ },
+ "fex": {
+  "text": "Minecraft is made for another kind of computer. This part translates it for your Mac. Rosetta is from Apple and works well. FEX is newer and needs macOS 27.",
+  "speed": "different on each mac. try both",
+  "kind": "mix"
+ },
+ "draw": {
+  "text": "The part that draws the picture. Apple is the safe one. Mullion is new and not finished, so some things can look wrong.",
+  "speed": "apple is best for now",
+  "kind": "mix"
+ },
+ "quick": {
+  "text": "The parts of Minecraft wait for each other all the time. This makes that quicker. Turn it off if Minecraft freezes.",
+  "speed": "faster and steadier",
+  "kind": "fast"
+ },
+ "older": {
+  "text": "Uses the older way to talk to your graphics chip. Turn it on only if the picture flickers or turns purple.",
+  "speed": "can be a little slower",
+  "kind": "slow"
+ },
+ "fresh": {
+  "text": "Before each start, it puts away small files that Minecraft makes again by itself. Turn it on if Minecraft stops while it starts. Your worlds stay safe.",
+  "speed": "no change in the game",
+  "kind": "none"
+ },
+ "report": {
+  "text": "Makes a file that says what went wrong, without your name or passwords. It goes to your Downloads. Give it to the person who helps you.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "dev": {
+  "text": "For people who make packs. It adds a page where you can bring in packs and load them again.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "game": {
+  "text": "Which game the Play button starts. Cinnabar is switched off for now.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "out": {
+  "text": "Pick what the debug display shows. Green is shown, gray is hidden.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "best": {
+  "text": "Looks at your Mac and picks good settings for it. It never makes anything heavier than you have it now.",
+  "speed": "made to run smoothly",
+  "kind": "fast"
+ },
+ "vibrant": {
+  "text": "Turns on vibrant visuals and makes them as light as they can be. The prettiest look that a small Mac can run.",
+  "speed": "slower than fancy, faster than normal vibrant",
+  "kind": "slow"
+ },
+ "menu": {
+  "text": "Play first shows your worlds, realms and friends right here. Click one and you go straight in. Turn it off and Play opens Minecraft's own menu.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "cover": {
+  "text": "Shows our own loading screen until your world is ready. Minecraft still loads behind it. Turn it off to see Minecraft's own loading screens.",
+  "speed": "no change",
+  "kind": "none"
+ }
+}

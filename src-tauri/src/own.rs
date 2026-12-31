@@ -11,11 +11,11 @@ use std::process::Command;
 use std::time::Duration;
 
 /// goes up when CHANGES changes: then the copy is made anew
-const ROUND: u64 = 2;
+const ROUND: u64 = 3;
 /// a copy without this change is not used
 const NEEDED: &str = "no extra backups";
 /// what it can do then, the file, the words there now, and ours
-const CHANGES: [(&str, &str, &str, &str); 4] = [
+const CHANGES: [(&str, &str, &str, &str); 5] = [
     // it keeps a backup of its settings whenever another version starts, and throws the oldest away. The same version from
     // another folder is no other version: without this the copy and Blockintosh would push the player's real backups out
     (
@@ -44,6 +44,13 @@ const CHANGES: [(&str, &str, &str, &str); 4] = [
         "wine-handoff.py",
         "    command.append('minecraft://connectToRealm/?realmId=' + haven_realm)\n",
         "    command.append('minecraft://connectToRealm/?realmId=' + haven_realm)\n# added by HaveN Launcher, 2026-12-30: straight into a friend's world. The form is Microsoft's own for games\nimport re as haven_re\nhaven_join = env.get('HAVEN_JOIN', '')\nif not editor_uri and not haven_realm and haven_re.fullmatch(r'ms-xbl-multiplayer://activityHandleJoin\\?[A-Za-z0-9=&-]{1,300}', haven_join):\n    command.append(haven_join)\n",
+    ),
+    // and for one of the player's own worlds. It stands behind the change above, and needs it
+    (
+        "load",
+        "wine-handoff.py",
+        "haven_join):\n    command.append(haven_join)\n",
+        "haven_join):\n    command.append(haven_join)\n# added by HaveN Launcher, 2026-12-30: straight into one of the player's own worlds, with the link Microsoft describes for makers\nhaven_load = env.get('HAVEN_LOAD', '')\nif not editor_uri and not haven_realm and not haven_join and haven_re.fullmatch(r'minecraft://\\?load=[A-Za-z0-9=%_-]{1,300}', haven_load):\n    command.append(haven_load)\n",
     ),
 ];
 

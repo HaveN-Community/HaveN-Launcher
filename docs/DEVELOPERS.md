@@ -12,7 +12,7 @@ How the launcher works inside. Just want to play? Go back to the [front page](..
 - **The realm:** HaveN Clash first, in a big card; below it the player's other realms, invites and codes, and how to get a realm. An owner gets a dashboard: live player count, who is there, open or closed, what new players may do, an invite link
 - **Packs (for owners and makers):** which version of a pack is on this Mac and which in the realm, and a new version with one click. The last step, putting it into the realm, is only possible in Minecraft itself
 - **Messages (for owners and makers):** tell the players on Discord what is new, through a channel's webhook or the HaveN bot, which can also send it as DMs to people who asked for them. The link is kept in the Mac's keychain, and nothing is sent without a press on Send
-- **Its own engine:** a copy of the part of Blockintosh that runs Minecraft, with three small changes (see `src-tauri/src/own.rs`). It is made on the player's Mac, from the Blockintosh that is there or from its official release. Worlds, packs and the sign-in stay where they are. If a start with it fails, the next one is with Blockintosh's
+- **Its own engine:** a copy of the part of Blockintosh that runs Minecraft, with a few small changes (see `src-tauri/src/own.rs`). It is made on the player's Mac, from the Blockintosh that is there or from its official release. Worlds, packs and the sign-in stay where they are. If a start with it fails, the next one is with Blockintosh's
 - **Minecraft comes by itself:** a new player only signs in. The launcher then gets the newest Minecraft from the Microsoft Store with that sign-in, and later each new version. The version before stays on the Mac; older ones the launcher got itself are removed. "Not now" stops a download, and a switch in the settings turns it off
 - **A look before you play:** says so when low power mode, a full memory, a full disk or an empty battery will make the game slow
 - **Problem report:** a file about the last start in Downloads, without names, accounts, addresses or codes. It is sent nowhere
@@ -51,6 +51,8 @@ python3 -m http.server 8461 --directory ui
 | `src-tauri/src/engine.rs` | everything asked of Blockintosh |
 | `src-tauri/src/own.rs` | the launcher's own engine, and every change in it |
 | `src-tauri/src/realms.py` | everything asked of Microsoft's Realms service |
+| `src-tauri/src/worlds.rs` | the player's own worlds, for the world menu |
+| `src-tauri/src/cover.rs`, `curtain.rs`, `ui/cover.*` | our loading screen over the game, and when it comes and goes |
 | `src-tauri/src/cinnabar.rs` | Cinnabar, switched off for now (`CINNABAR` in `ui/app.js`) |
 | `src-tauri/src/ready.rs`, `report.rs` | the look before playing, the problem report |
 | `src-tauri/src/mac.rs` | which settings suit which Mac |

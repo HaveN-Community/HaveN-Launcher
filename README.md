@@ -68,7 +68,11 @@ The launcher now gets Minecraft from the Microsoft Store. It is about 2 GB, so t
 
 <img src="docs/pictures/6-loading.jpg" width="720" alt="Minecraft is downloading">
 
-### 7. Press Play
+### 7. Press Play and pick a world
+
+Press **Play**. Your worlds, realms and friends show up. Click one and you go in. To make a new world, press **Minecraft's menu**.
+
+<img src="docs/pictures/worlds.jpg" width="720" alt="The world menu">
 
 That is it. Have fun!
 

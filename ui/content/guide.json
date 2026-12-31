@@ -1,0 +1,2190 @@
+{
+ "topics": [
+  {
+   "id": "start",
+   "name": "Start here",
+   "line": "New here? Begin with this.",
+   "art": "sky_ship",
+   "film": "start",
+   "says": [
+    [
+     0,
+     "You arrive at the town."
+    ],
+    [
+     2.2,
+     "Say hello to the people. They help you."
+    ],
+    [
+     4.2,
+     "Then take the purple portal to your own plot."
+    ]
+   ],
+   "pages": [
+    {
+     "name": "What is HaveN Clash?",
+     "title": "What is HaveN Clash?",
+     "art": "sky_ship",
+     "colour": "8cc8f0",
+     "text": [
+      "You get your own plot with a Core on it. Build your plot up, farm on it, defend it and raid other players' plots.",
+      "",
+      ":blue: **Earn.** Mine your generator, farm crops and sell what you get for Coins.",
+      ":green: **Upgrade.** Put your Coins into your Core. Your plot grows and new things open.",
+      ":red: **Raid.** Drop onto another player's plot and break their Core for Coins, Shards and Trophies.",
+      ":gold: **Show off.** Win tags and colors, unlock capes and skins, and climb the ranks."
+     ]
+    },
+    {
+     "name": "Your first steps",
+     "title": "Your first steps",
+     "art": "npc_skerry",
+     "colour": "8cc8f0",
+     "text": [
+      "The tutorial has 24 small steps and each one pays Coins. The main ones:",
+      "",
+      ":blue: **1.** Talk to Skerry on the pier.",
+      ":blue: **2.** Step into the purple portal. It takes you to your plot.",
+      ":blue: **3.** Click your Core and press Activate. Your plot forms around it.",
+      ":blue: **4.** Dig 8 Dirt, mine 1 Coal, craft your generator and put it down.",
+      ":blue: **5.** Bake bread, sell it, and upgrade your Core to Leather.",
+      ":blue: **6.** Meet everybody in town and try a practice raid.",
+      "",
+      ":gray: You start with 100 Coins, five wooden tools and 8 baked potatoes."
+     ]
+    },
+    {
+     "name": "Your plot",
+     "title": "Your plot",
+     "art": "leather_core",
+     "colour": "8cc8f0",
+     "text": [
+      "Your plot is your own land. Only you and your Clash partner can build on it. Raiders can break things only while they raid you.",
+      "",
+      ":green: **It grows** with every Core upgrade, wider and taller.",
+      ":blue: **The border** is a wall you can't walk through. You see it when you stand close.",
+      ":gold: **Build how you like.** Better blocks open with a better Core.",
+      ":green: **You are safe at first.** A new plot has a shield for 1 hour, and nobody can raid you before you finish the tutorial.",
+      ":blue: **Fall off?** You are put back on your plot, unhurt.",
+      ":gray: There are no monsters, no TNT and no redstone."
+     ]
+    },
+    {
+     "name": "The menu",
+     "title": "The menu",
+     "art": "sky_ship",
+     "colour": "8cc8f0",
+     "text": [
+      "Open your inventory: that is the HaveN menu.",
+      "",
+      ":blue: **Plot** takes you home.",
+      ":green: **Shop** and **Trade** open when you close your inventory.",
+      ":red: **Raid Scout** finds a plot to raid.",
+      ":gold: **Your player** opens your Profile. There you find Clash, Chests, Leaderboards, Stats, Chat and your Wardrobe.",
+      ":green: **The quest bar** opens your quests.",
+      ":red: **The two rank pictures** open your Crit and Trophy rank.",
+      ":gray: **The gear** opens Settings, and **the door** takes you to the town."
+     ]
+    },
+    {
+     "name": "If you go down",
+     "title": "If you go down",
+     "art": "i_heart",
+     "colour": "8cc8f0",
+     "text": [
+      "Losing all your hearts is not the end. If it happens in a raid, your raid is over.",
+      "",
+      ":green: **You keep your gear.** Tools, weapons and armor stay with you.",
+      ":red: **Materials drop.** Things like ingots, blocks and food fall where you were, so sell them or put them in a chest first.",
+      ":gray: You keep all your Coins, Shards, keys and looks."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "core",
+   "name": "Core",
+   "line": "The heart of your plot.",
+   "art": "diamond_core",
+   "film": "core",
+   "says": [
+    [
+     0,
+     "This is your Core."
+    ],
+    [
+     1.1,
+     "Put Coins into it."
+    ],
+    [
+     2.2,
+     "It gets a new armor, and your plot grows."
+    ]
+   ],
+   "pages": [
+    {
+     "name": "How it works",
+     "title": "The Core",
+     "art": "diamond_core",
+     "colour": "8cc8f0",
+     "text": [
+      "The Core is the heart of your plot. Upgrade it and everything gets bigger and better.",
+      "",
+      ":coin: **Upgrade it** with Coins. Fund the bar until it is full, press Upgrade, and your Core gets its next armor. There are 10, from Leather to Echo.",
+      ":green: **Upgrades give you** more land, a taller plot, a stronger Core, a free armor set, and new blocks, tools and seeds in the shop.",
+      ":shard: **Core Shards** help too. One Shard fills 15% of the bar, or makes a running shield 30 minutes longer.",
+      ":blue: **Merge** ingots, gems and leather into the Core. They fill the bar as well.",
+      ":red: **Raids.** A raider has 3 minutes to break your Core. Core Armor makes their hits weaker.",
+      ":shield_diamond: **Shield.** Turn it on and nobody can raid you. It also turns on when you log off. When it ends, it needs 3 hours to charge again. After a raid you always get a free shield for 30 minutes.",
+      ":gray: **Clash.** Play as a team of two and upgrades cost 20% less."
+     ]
+    },
+    {
+     "name": "Leather Core",
+     "title": "Leather Core",
+     "art": "leather_core",
+     "colour": "d09c68",
+     "text": [
+      "Core 1 of 10",
+      "",
+      ":coin: **Price** 1,500 Coins (the tutorial gives you enough)",
+      ":red: **Health** 150",
+      ":armor_leather: **Core Armor** none yet",
+      ":green: **Land** 9 x 9 blocks, 12 blocks high",
+      ":shield_leather: **Shield** 1 hour",
+      "",
+      "**What it opens**",
+      "- Leather gear, wood and stone tools",
+      "- Dirt, grass, cobblestone, stone, coal",
+      "- Crops and your Block Generator",
+      "",
+      "**Free gift**",
+      "The full Leather armor set, plus baked potato x8 and wheat seeds x8"
+     ]
+    },
+    {
+     "name": "Copper Core",
+     "title": "Copper Core",
+     "art": "copper_core",
+     "colour": "a45836",
+     "text": [
+      "Core 2 of 10",
+      "",
+      ":coin: **Price** 1,500 Coins",
+      ":red: **Health** 300",
+      ":armor_copper: **Core Armor** hits are 10% weaker",
+      ":green: **Land** 11 x 11 blocks, 16 blocks high",
+      ":shield_copper: **Shield** 1.5 hours",
+      "",
+      "**What it opens**",
+      "- Copper gear and tools",
+      "- Copper blocks, ladders, doors",
+      "- Beetroot, sugar cane, lava",
+      "",
+      "**Free gift**",
+      "The full Copper armor set, plus copper pickaxe and ladder x16"
+     ]
+    },
+    {
+     "name": "Golden Core",
+     "title": "Golden Core",
+     "art": "golden_core",
+     "colour": "face44",
+     "text": [
+      "Core 3 of 10",
+      "",
+      ":coin: **Price** 6,700 Coins",
+      ":red: **Health** 500",
+      ":armor_golden: **Core Armor** hits are 20% weaker",
+      ":green: **Land** 13 x 13 blocks, 20 blocks high",
+      ":shield_golden: **Shield** 2 hours",
+      "",
+      "**What it opens**",
+      "- Golden gear and tools",
+      "- Gold blocks, glass",
+      "- Bone meal, melons, pumpkins",
+      "",
+      "**Free gift**",
+      "The full Golden armor set, plus bone meal x16 and golden sword"
+     ]
+    },
+    {
+     "name": "Chainmail Core",
+     "title": "Chainmail Core",
+     "art": "chainmail_core",
+     "colour": "9298a6",
+     "text": [
+      "Core 4 of 10",
+      "",
+      ":coin: **Price** 40,000 Coins",
+      ":red: **Health** 800",
+      ":armor_chainmail: **Core Armor** hits are 30% weaker",
+      ":green: **Land** 15 x 15 blocks, 26 blocks high",
+      ":shield_chainmail: **Shield** 3 hours",
+      "",
+      "**What it opens**",
+      "- Chainmail armor and tools",
+      "- Iron bars, stone bricks",
+      "",
+      "**Free gift**",
+      "The full Chainmail armor set, plus chainmail pickaxe"
+     ]
+    },
+    {
+     "name": "Iron Core",
+     "title": "Iron Core",
+     "art": "iron_core",
+     "colour": "e4e8f0",
+     "text": [
+      "Core 5 of 10",
+      "",
+      ":coin: **Price** 120,000 Coins",
+      ":red: **Health** 1,200",
+      ":armor_iron: **Core Armor** hits are 40% weaker",
+      ":green: **Land** 17 x 17 blocks, 32 blocks high",
+      ":shield_iron: **Shield** 4 hours",
+      "",
+      "**What it opens**",
+      "- Iron gear and tools",
+      "- Heavy blocks: iron, deepslate",
+      "",
+      "**Free gift**",
+      "The full Iron armor set, plus iron sword and iron pickaxe"
+     ]
+    },
+    {
+     "name": "Emerald Core",
+     "title": "Emerald Core",
+     "art": "emerald_core",
+     "colour": "42e074",
+     "text": [
+      "Core 6 of 10",
+      "",
+      ":coin: **Price** 380,000 Coins",
+      ":red: **Health** 1,450",
+      ":armor_emerald: **Core Armor** hits are 45% weaker",
+      ":green: **Land** 19 x 19 blocks, 36 blocks high",
+      ":shield_emerald: **Shield** 5 hours",
+      "",
+      "**What it opens**",
+      "- Emerald gear and tools",
+      "- Emerald ore, green blocks, prismarine",
+      "",
+      "**Free gift**",
+      "The full Emerald armor set, plus emerald x8 and emerald pickaxe"
+     ]
+    },
+    {
+     "name": "Diamond Core",
+     "title": "Diamond Core",
+     "art": "diamond_core",
+     "colour": "5ce4e2",
+     "text": [
+      "Core 7 of 10",
+      "",
+      ":coin: **Price** 930,000 Coins",
+      ":red: **Health** 1,700",
+      ":armor_diamond: **Core Armor** hits are 50% weaker",
+      ":green: **Land** 21 x 21 blocks, 40 blocks high",
+      ":shield_diamond: **Shield** 6 hours",
+      "",
+      "**What it opens**",
+      "- Diamond gear and tools",
+      "- Obsidian begins",
+      "",
+      "**Free gift**",
+      "The full Diamond armor set, plus obsidian x8 and diamond sword"
+     ]
+    },
+    {
+     "name": "Netherite Core",
+     "title": "Netherite Core",
+     "art": "netherite_core",
+     "colour": "6c3c92",
+     "text": [
+      "Core 8 of 10",
+      "",
+      ":coin: **Price** 2.9 million Coins",
+      ":red: **Health** 2,300",
+      ":armor_netherite: **Core Armor** hits are 60% weaker",
+      ":green: **Land** 25 x 25 blocks, 48 blocks high",
+      ":shield_netherite: **Shield** 8 hours",
+      "",
+      "**What it opens**",
+      "- Netherite gear and tools",
+      "- Full obsidian, crying obsidian",
+      "",
+      "**Free gift**",
+      "The full Netherite armor set, plus crying obsidian x8 and netherite sword"
+     ]
+    },
+    {
+     "name": "Ender Core",
+     "title": "Ender Core",
+     "art": "ender_core",
+     "colour": "c670f0",
+     "text": [
+      "Core 9 of 10",
+      "",
+      ":coin: **Price** 9.7 million Coins",
+      ":red: **Health** 2,500",
+      ":armor_ender: **Core Armor** hits are 63% weaker",
+      ":green: **Land** 25 x 25 blocks, 48 blocks high",
+      ":shield_ender: **Shield** 10 hours",
+      "",
+      "**What it opens**",
+      "- Ender gear and tools",
+      "- Ender ore, End stone, purpur",
+      "",
+      "**Free gift**",
+      "The full Ender armor set, plus ender block x4 and ender sword"
+     ]
+    },
+    {
+     "name": "Echo Core",
+     "title": "Echo Core",
+     "art": "echo_core",
+     "colour": "1eb0c2",
+     "text": [
+      "Core 10 of 10",
+      "",
+      ":coin: **Price** 31 million Coins",
+      ":red: **Health** 2,800",
+      ":armor_echo: **Core Armor** hits are 65% weaker",
+      ":green: **Land** 25 x 25 blocks, 48 blocks high",
+      ":shield_echo: **Shield** 12 hours",
+      "",
+      "**What it opens**",
+      "- Echo gear and tools",
+      "- Echo ore and echo stone",
+      "",
+      "**Free gift**",
+      "The full Echo armor set, plus echo block x4 and echo sword"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "generator",
+   "name": "Generator",
+   "line": "It makes blocks for you.",
+   "art": "legendary_generator",
+   "film": "generator",
+   "says": [
+    [
+     0,
+     "Hold a pickaxe and mine the block."
+    ],
+    [
+     2.8,
+     "The next block comes by itself."
+    ],
+    [
+     4.6,
+     "Sell the blocks for Coins."
+    ]
+   ],
+   "pages": [
+    {
+     "name": "How it works",
+     "title": "The Generator",
+     "art": "legendary_generator",
+     "colour": "8cc8f0",
+     "text": [
+      "The generator makes blocks for you. Break one and the next one comes. Sell them for Coins or build with them. Every player can have one.",
+      "",
+      ":blue: **Your tool decides.** Hold a pickaxe near it for stone and ore, an axe for wood, a shovel for dirt and sand.",
+      ":green: **Pick the blocks.** You choose which blocks it makes. 3 places are free. The next three cost 10, 20 and 40 Trophies.",
+      ":gold: **Rarity.** The more you break with a tool, the rarer that tool gets, up to Infinite. There are 15 rarities. Each one makes your blocks sell for more and come back faster.",
+      ":gray: **New blocks** need two things: the right Core and the right rarity. Then you buy the block once with Coins and keep it.",
+      ":gold: **Lucky blocks.** About 1 in 100 blocks is a lucky block with a prize inside.",
+      ":red: **In a raid,** once your Core is broken, raiders can break your generator too. Then it stops for 10 minutes."
+     ]
+    },
+    {
+     "name": "Common",
+     "title": "Common Generator",
+     "art": "common_generator",
+     "colour": "b2b8c1",
+     "text": [
+      "Rarity 1 of 15",
+      "",
+      ":green: **How to get it** every tool starts here",
+      ":coin: **Blocks sell for** the normal price",
+      ":blue: **The next block comes** after 0.6 seconds",
+      ":red: **Mining speed** normal",
+      "",
+      "**44 blocks of this rarity**",
+      "**Pickaxe** Packed Mud, Cobblestone, White Terracotta, Mud Bricks, Red Sandstone and 20 more",
+      "**Axe** Oak Log, Birch Log, Acacia Log, Bamboo Mosaic, Pale Oak Planks and 5 more",
+      "**Shovel** Dirt, Red Sand, Sand, Snow Block, White Concrete Powder and 4 more",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Uncommon",
+     "title": "Uncommon Generator",
+     "art": "uncommon_generator",
+     "colour": "58dc4b",
+     "text": [
+      "Rarity 2 of 15",
+      "",
+      ":green: **How to get it** break 100 blocks with one tool",
+      ":coin: **Blocks sell for** 1.25 times the normal price",
+      ":blue: **The next block comes** after 0.55 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** normal",
+      "",
+      "**24 blocks of this rarity**",
+      "**Pickaxe** Mossy Cobblestone, Light Gray Terracotta, Tuff, Red Terracotta, Waxed Copper and 15 more",
+      "**Axe** Jungle Log, Pale Oak Log, Bamboo Planks",
+      "**Shovel** Brown Concrete Powder",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Rare",
+     "title": "Rare Generator",
+     "art": "rare_generator",
+     "colour": "3f8df6",
+     "text": [
+      "Rarity 3 of 15",
+      "",
+      ":green: **How to get it** break 350 blocks with one tool",
+      ":coin: **Blocks sell for** 1.5 times the normal price",
+      ":blue: **The next block comes** after 0.5 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** Haste I while you mine at your generator",
+      "",
+      "**18 blocks of this rarity**",
+      "**Pickaxe** Dripstone Block, Brown Terracotta, Pink Terracotta, Waxed Cut Copper, Orange Concrete and 8 more",
+      "**Axe** Dark Oak Log, Mangrove Log, Crimson Stem",
+      "**Shovel** Rooted Dirt, Orange Concrete Powder",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Epic",
+     "title": "Epic Generator",
+     "art": "epic_generator",
+     "colour": "ae4cf6",
+     "text": [
+      "Rarity 4 of 15",
+      "",
+      ":green: **How to get it** break 900 blocks with one tool",
+      ":coin: **Blocks sell for** 1.75 times the normal price",
+      ":blue: **The next block comes** after 0.45 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** Haste I while you mine at your generator",
+      "",
+      "**26 blocks of this rarity**",
+      "**Pickaxe** Granite, Coal Ore, Gray Terracotta, Copper Ore, Waxed Chiseled Copper and 13 more",
+      "**Axe** Pumpkin, Birch Planks, Spruce Planks, Block of Bamboo",
+      "**Shovel** Muddy Mangrove Roots, Clay, Light Gray Concrete Powder, Lime Concrete Powder",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Legendary",
+     "title": "Legendary Generator",
+     "art": "legendary_generator",
+     "colour": "ffb021",
+     "text": [
+      "Rarity 5 of 15",
+      "",
+      ":green: **How to get it** break 2,000 blocks with one tool",
+      ":coin: **Blocks sell for** 2 times the normal price",
+      ":blue: **The next block comes** after 0.4 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** Haste I while you mine at your generator",
+      "",
+      "**22 blocks of this rarity**",
+      "**Pickaxe** Polished Granite, Black Terracotta, Purple Terracotta, Waxed Exposed Copper, Resin Bricks and 9 more",
+      "**Axe** Spruce Log, Mangrove Roots, Mangrove Planks, Cherry Wood",
+      "**Shovel** Coarse Dirt, Light Blue Concrete Powder, Soul Soil, Magenta Concrete Powder",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Mythic",
+     "title": "Mythic Generator",
+     "art": "mythic_generator",
+     "colour": "f53442",
+     "text": [
+      "Rarity 6 of 15",
+      "",
+      ":green: **How to get it** break 4,000 blocks with one tool",
+      ":coin: **Blocks sell for** 2.25 times the normal price",
+      ":blue: **The next block comes** after 0.4 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** Haste II while you mine at your generator",
+      "",
+      "**12 blocks of this rarity**",
+      "**Pickaxe** Waxed Exposed Cut Copper, Brown Concrete, Gray Concrete, Deepslate Bricks, Chiseled Quartz Block and 5 more",
+      "**Axe** Cherry Log",
+      "**Shovel** Mud",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Exotic",
+     "title": "Exotic Generator",
+     "art": "exotic_generator",
+     "colour": "ff5bb5",
+     "text": [
+      "Rarity 7 of 15",
+      "",
+      ":green: **How to get it** break 7,000 blocks with one tool",
+      ":coin: **Blocks sell for** 2.5 times the normal price",
+      ":blue: **The next block comes** after 0.35 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** Haste II while you mine at your generator",
+      "",
+      "**9 blocks of this rarity**",
+      "**Pickaxe** Chiseled Resin Bricks, Black Concrete, Quartz Pillar, Waxed Oxidized Copper, Chiseled Nether Bricks and 1 more",
+      "**Axe** Carved Pumpkin, Crimson Planks",
+      "**Shovel** Red Concrete Powder",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Divine",
+     "title": "Divine Generator",
+     "art": "divine_generator",
+     "colour": "ffea84",
+     "text": [
+      "Rarity 8 of 15",
+      "",
+      ":green: **How to get it** break 11,500 blocks with one tool",
+      ":coin: **Blocks sell for** 2.75 times the normal price",
+      ":blue: **The next block comes** after 0.35 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** Haste II while you mine at your generator",
+      "",
+      "**8 blocks of this rarity**",
+      "**Pickaxe** Deepslate Tiles, Andesite, Green Terracotta, Deepslate Diamond Ore, Blackstone and 1 more",
+      "**Axe** Oak Planks",
+      "**Shovel** Gravel",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Celestial",
+     "title": "Celestial Generator",
+     "art": "celestial_generator",
+     "colour": "88b7f1",
+     "text": [
+      "Rarity 9 of 15",
+      "",
+      ":green: **How to get it** break 17,500 blocks with one tool",
+      ":coin: **Blocks sell for** 3 times the normal price",
+      ":blue: **The next block comes** after 0.3 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** Haste II while you mine at your generator",
+      "",
+      "**8 blocks of this rarity**",
+      "**Pickaxe** Polished Andesite, Prismarine, Blue Terracotta, Nether Quartz Ore, Pink Concrete and 1 more",
+      "**Axe** Dark Oak Planks",
+      "**Shovel** Gray Concrete Powder",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Astral",
+     "title": "Astral Generator",
+     "art": "astral_generator",
+     "colour": "38cca8",
+     "text": [
+      "Rarity 10 of 15",
+      "",
+      ":green: **How to get it** break 25,000 blocks with one tool",
+      ":coin: **Blocks sell for** 3.25 times the normal price",
+      ":blue: **The next block comes** after 0.3 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** Haste II while you mine at your generator",
+      "",
+      "**1 block of this rarity**",
+      "**Pickaxe** Gilded Blackstone",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Cosmic",
+     "title": "Cosmic Generator",
+     "art": "cosmic_generator",
+     "colour": "a266ff",
+     "text": [
+      "Rarity 11 of 15",
+      "",
+      ":green: **How to get it** break 33,000 blocks with one tool",
+      ":coin: **Blocks sell for** 3.5 times the normal price",
+      ":blue: **The next block comes** after 0.25 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** Haste III while you mine at your generator",
+      "",
+      "**5 blocks of this rarity**",
+      "**Pickaxe** Prismarine Bricks, Crying Obsidian, Obsidian",
+      "**Axe** Warped Planks",
+      "**Shovel** Green Concrete Powder",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Ethereal",
+     "title": "Ethereal Generator",
+     "art": "ethereal_generator",
+     "colour": "80e0ff",
+     "text": [
+      "Rarity 12 of 15",
+      "",
+      ":green: **How to get it** break 42,000 blocks with one tool",
+      ":coin: **Blocks sell for** 3.75 times the normal price",
+      ":blue: **The next block comes** after 0.25 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** Haste III while you mine at your generator",
+      "",
+      "**3 blocks of this rarity**",
+      "**Pickaxe** Blue Concrete",
+      "**Axe** Cherry Planks",
+      "**Shovel** Blue Concrete Powder",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Cendent",
+     "title": "Cendent Generator",
+     "art": "cendent_generator",
+     "colour": "ffcc5e",
+     "text": [
+      "Rarity 13 of 15",
+      "",
+      ":green: **How to get it** break 53,000 blocks with one tool",
+      ":coin: **Blocks sell for** 4 times the normal price",
+      ":blue: **The next block comes** after 0.2 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** Haste III while you mine at your generator",
+      "",
+      "**3 blocks of this rarity**",
+      "**Pickaxe** Ancient Debris",
+      "**Axe** Warped Stem",
+      "**Shovel** Black Concrete Powder",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Godlike",
+     "title": "Godlike Generator",
+     "art": "godlike_generator",
+     "colour": "f84c35",
+     "text": [
+      "Rarity 14 of 15",
+      "",
+      ":green: **How to get it** break 66,000 blocks with one tool",
+      ":coin: **Blocks sell for** 4.5 times the normal price",
+      ":blue: **The next block comes** after 0.15 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** Haste III while you mine at your generator",
+      "",
+      "**1 block of this rarity**",
+      "**Pickaxe** Block of Ender",
+      "-# You also need the right Core for each block."
+     ]
+    },
+    {
+     "name": "Infinite",
+     "title": "Infinite Generator",
+     "art": "infinite_generator",
+     "colour": "5ae26a",
+     "text": [
+      "Rarity 15 of 15",
+      "",
+      ":green: **How to get it** break 80,000 blocks with one tool",
+      ":coin: **Blocks sell for** 5 times the normal price",
+      ":blue: **The next block comes** after 0.1 seconds (rarer blocks take a bit longer)",
+      ":red: **Mining speed** Haste III while you mine at your generator",
+      "",
+      "**3 blocks of this rarity**",
+      "**Pickaxe** Block of Echo",
+      "**Axe** Warped Hyphae",
+      "**Shovel** Purple Concrete Powder",
+      "-# You also need the right Core for each block."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "farming",
+   "name": "Farming",
+   "line": "Grow crops and sell them.",
+   "art": "i_sun_corn",
+   "film": "farming",
+   "says": [
+    [
+     0,
+     "Plant seeds in the ground."
+    ],
+    [
+     1.4,
+     "Wait until the crops are ripe."
+    ],
+    [
+     3.8,
+     "Harvest them and plant again."
+    ]
+   ],
+   "pages": [
+    {
+     "name": "How it works",
+     "title": "Farming",
+     "art": "npc_clover",
+     "colour": "d9b45a",
+     "text": [
+      "Plant seeds on your plot, wait, and harvest. Your crops keep growing while you are away.",
+      "",
+      ":green: **8 crops** to grow. Better ones open with a better Core.",
+      ":gold: **Every plant has a rarity.** You see it while it grows. An Infinite plant gives 10 times as much.",
+      ":blue: **Look at a crop** and a small box shows its rarity and how long it still needs.",
+      ":red: **Harvest by hand or with a hoe.** Copper to Emerald hoes take 3 x 3 plants at once, Diamond and better take 5 x 5.",
+      ":gray: A harvest takes the whole plant and gives you the crop and a seed, so plant again. In a raid, others can break your crops."
+     ]
+    },
+    {
+     "name": "Wheat",
+     "title": "Wheat",
+     "art": "i_sun_corn",
+     "colour": "d9b45a",
+     "text": [
+      ":green: **Opens** from the start",
+      ":blue: **Seeds** Wheat Seeds, 10 Coins for 8",
+      ":gray: **Grows in** about 6 minutes",
+      ":coin: **Sells for** 5 Coins each",
+      ":gold: **Golden Wheat** sells for 40 Coins",
+      ":red: **Likes** Carrot right beside it: 30% more crops"
+     ]
+    },
+    {
+     "name": "Carrot",
+     "title": "Carrot",
+     "art": "i_sun_corn",
+     "colour": "ef8a2e",
+     "text": [
+      ":green: **Opens** from the start",
+      ":blue: **Seeds** Carrots, 16 Coins for 4",
+      ":gray: **Grows in** about 5 minutes",
+      ":coin: **Sells for** 3 Coins each",
+      ":gold: **Golden Carrot** sells for 24 Coins",
+      ":red: **Likes** Wheat right beside it: 30% more crops"
+     ]
+    },
+    {
+     "name": "Sun Corn",
+     "title": "Sun Corn",
+     "art": "i_sun_corn",
+     "colour": "f2c02e",
+     "text": [
+      ":green: **Opens** with the Copper Core",
+      ":blue: **Seeds** Sun Corn Seeds, 240 Coins for 8",
+      ":gray: **Grows in** about 4 minutes",
+      ":coin: **Sells for** 1 Coin each",
+      ":gold: **Golden Sun Corn** sells for 8 Coins",
+      ":red: **Likes** Wheat right beside it: 30% more crops"
+     ]
+    },
+    {
+     "name": "Ember Pepper",
+     "title": "Ember Pepper",
+     "art": "i_ember_pepper",
+     "colour": "d8362c",
+     "text": [
+      ":green: **Opens** with the Golden Core",
+      ":blue: **Seeds** Ember Pepper Seeds, 480 Coins for 8",
+      ":gray: **Grows in** about 5 minutes",
+      ":coin: **Sells for** 2 Coins each",
+      ":gold: **Golden Ember Pepper** sells for 16 Coins",
+      ":red: **Likes** Sun Corn right beside it: 30% more crops"
+     ]
+    },
+    {
+     "name": "Frost Mint",
+     "title": "Frost Mint",
+     "art": "i_frost_mint",
+     "colour": "6fe0c4",
+     "text": [
+      ":green: **Opens** with the Iron Core",
+      ":blue: **Seeds** Frost Mint Seeds, 2,000 Coins for 8",
+      ":gray: **Grows in** about 7 minutes",
+      ":coin: **Sells for** 8 Coins each",
+      ":gold: **Golden Frost Mint** sells for 64 Coins",
+      ":red: **Likes** Ember Pepper right beside it: 30% more crops"
+     ]
+    },
+    {
+     "name": "Crystal Bloom",
+     "title": "Crystal Bloom",
+     "art": "i_crystal_bloom",
+     "colour": "e27ad6",
+     "text": [
+      ":green: **Opens** with the Emerald Core",
+      ":blue: **Seeds** Crystal Bloom Seeds, 6,000 Coins for 8",
+      ":gray: **Grows in** about 9 minutes",
+      ":coin: **Sells for** 24 Coins each",
+      ":gold: **Golden Crystal Bloom** sells for 192 Coins",
+      ":red: **Likes** Frost Mint right beside it: 30% more crops"
+     ]
+    },
+    {
+     "name": "Ender Berry",
+     "title": "Ender Berry",
+     "art": "i_ender_berry",
+     "colour": "9a3ee0",
+     "text": [
+      ":green: **Opens** with the Ender Core",
+      ":blue: **Seeds** Ender Berry Seeds, 28,000 Coins for 8",
+      ":gray: **Grows in** about 12 minutes",
+      ":coin: **Sells for** 120 Coins each",
+      ":gold: **Golden Ender Berry** sells for 960 Coins",
+      ":red: **Likes** Crystal Bloom right beside it: 30% more crops"
+     ]
+    },
+    {
+     "name": "Echo Gourd",
+     "title": "Echo Gourd",
+     "art": "i_echo_gourd",
+     "colour": "2aa0a8",
+     "text": [
+      ":green: **Opens** with the Echo Core",
+      ":blue: **Seeds** Echo Gourd Seeds, 60,000 Coins for 8",
+      ":gray: **Grows in** about 15 minutes",
+      ":coin: **Sells for** 250 Coins each",
+      ":gold: **Golden Echo Gourd** sells for 2,000 Coins",
+      ":red: **Likes** Ender Berry right beside it: 30% more crops"
+     ]
+    },
+    {
+     "name": "Golden and giant crops",
+     "title": "Golden and giant crops",
+     "art": "i_golden",
+     "colour": "ffd23e",
+     "text": [
+      ":gold: **Golden crops** are worth 8 times as much. 2% of harvests are golden.",
+      ":green: **A scarecrow** close by adds another 3%.",
+      ":blue: **Giant crops.** Grow a 3 x 3 square of one crop until all of it is ripe. Then use Fertilizer on the middle plant, and all nine become one giant.",
+      ":red: **Pumpkins and melons** can grow giant too: use Fertilizer on one next to its stem. It works about 1 time in 4.",
+      ":gray: One giant gives more than all nine plants together."
+     ]
+    },
+    {
+     "name": "Sprinklers",
+     "title": "Sprinklers",
+     "art": "b_sprinkler_emerald",
+     "colour": "42e074",
+     "text": [
+      "A sprinkler keeps the soil wet and makes crops grow faster.",
+      "",
+      ":red: **Copper Sprinkler** 3 x 3 blocks, 1,500 Coins, Copper Core",
+      ":gray: **Iron Sprinkler** 5 x 5 blocks, 12,000 Coins, Iron Core",
+      ":green: **Emerald Sprinkler** 7 x 7 blocks, 40,000 Coins, Emerald Core"
+     ]
+    },
+    {
+     "name": "Farm helpers",
+     "title": "Farm helpers",
+     "art": "b_compost_bin",
+     "colour": "7ccf5a",
+     "text": [
+      ":green: **Fertilizer** makes a crop grow one step at once and gives half as much more at harvest.",
+      ":gray: **Compost bin** turns 8 crops into 1 fertilizer.",
+      ":red: **Rich soil** makes crops grow faster on it.",
+      ":gold: **Scarecrow** brings more golden harvests.",
+      ":blue: **Shipping crate** sells the crops you use on it.",
+      ":green: **Harvest basket** brings you orders.",
+      ":gray: **Cooking pot** cooks meals.",
+      "",
+      "You find them all in the shop's Farm tab."
+     ]
+    },
+    {
+     "name": "Farm orders",
+     "title": "Farm orders",
+     "art": "b_basket",
+     "colour": "e8903c",
+     "text": [
+      "Look at your harvest basket: somebody wants crops and pays extra for them.",
+      "",
+      ":gold: **They pay** 2, 3 or 5 times the normal price, plus fertilizer.",
+      ":blue: **A new order** comes every 15 minutes, also while you are away. Up to 3 can wait.",
+      ":green: **No rush.** Orders never run out, and saying no costs nothing.",
+      ":gray: Use the crops on the basket to fill an order."
+     ]
+    },
+    {
+     "name": "Cooking",
+     "title": "Cooking",
+     "art": "b_cooking_pot",
+     "colour": "c8643c",
+     "text": [
+      "Hold the first crop of a meal and use it on the cooking pot. Then eat the meal. Only one works at a time, and most last a whole raid.",
+      "",
+      ":gold: **Corn bread** (6 Sun corn)\nSpeed for 3 minutes",
+      ":red: **Ember stew** (6 Ember pepper and 2 Potato)\nStrength and fire resistance for 3 minutes",
+      ":blue: **Frost tea** (6 Frost mint)\nJump boost and slow falling for 3 minutes",
+      ":green: **Crystal salad** (4 Crystal bloom and 2 Carrot)\nExtra hearts for 3 minutes",
+      ":gray: **Ender toast** (4 Ender berry and 1 Bread)\nSpeed II for 3 minutes",
+      ":blue: **Echo pie** (4 Echo gourd and 2 Wheat)\nRegeneration, and resistance for 3 minutes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "raids",
+   "name": "Raids",
+   "line": "Break another Core.",
+   "art": "clash",
+   "film": "raids",
+   "says": [
+    [
+     0,
+     "Land on another plot."
+    ],
+    [
+     1.1,
+     "Hit the Core again and again."
+    ],
+    [
+     4.6,
+     "It breaks. Take your Coins and Shards!"
+    ]
+   ],
+   "pages": [
+    {
+     "name": "How it works",
+     "title": "Raids",
+     "art": "npc_hal",
+     "colour": "dc4650",
+     "text": [
+      "Drop onto another plot and break its Core. You have 3 minutes.",
+      "",
+      ":blue: **1. Scout.** Open Raid Scout in the menu and press Scout. You see a plot from above and what you can win.",
+      ":gray: **2. Next** shows another plot. **Attack** starts the raid. Sneak to leave.",
+      ":green: **3. Land.** You float down from the sky. Now you can break and place blocks and open chests.",
+      ":red: **4. Hit the Core** until it breaks. That wins the raid.",
+      ":gold: **5. Keep going.** With the Core broken, you can hit the generators too and stop them for a while.",
+      "",
+      ":gray: Hal has a practice raid at the portal where nothing is lost."
+     ]
+    },
+    {
+     "name": "Scouting",
+     "title": "Scouting",
+     "art": "clash",
+     "colour": "c98a4a",
+     "text": [
+      "Every look at a plot costs a few Coins. The better your own Core, the more it costs.",
+      "",
+      ":armor_leather: Leather Core: 50 Coins",
+      ":armor_copper: Copper Core: 100 Coins",
+      ":armor_golden: Golden Core: 200 Coins",
+      ":armor_chainmail: Chainmail Core: 400 Coins",
+      ":armor_iron: Iron Core: 800 Coins",
+      ":armor_emerald: Emerald Core: 1,100 Coins",
+      ":armor_diamond: Diamond Core: 1,500 Coins",
+      ":armor_netherite: Netherite Core: 3,000 Coins",
+      ":armor_ender: Ender Core: 4,500 Coins",
+      ":armor_echo: Echo Core: 6,500 Coins",
+      "",
+      ":gray: You can't raid the same plot again for 12 hours."
+     ]
+    },
+    {
+     "name": "What you win",
+     "title": "What you win",
+     "art": "core_shard",
+     "colour": "9fd8ff",
+     "text": [
+      ":coin: **Coins** You take a share of what the owner has. They lose 8% of their Coins.",
+      ":shard: **Core Shards** Use them on your own Core.",
+      ":gold: **Trophies** From 6 to 40. You get more when the other plot has more Trophies than you.",
+      ":green: **Chest keys** You get a key for the Core you broke.",
+      ":blue: **Chests** You can take what is in the chests on the plot.",
+      "",
+      ":gray: **Pick someone your size.** A Core 2 steps under yours gives half. 3 or more steps under gives a quarter.",
+      ":red: **Poor plots** give no Coins and no Shards. The scout shows it before you attack."
+     ]
+    },
+    {
+     "name": "Combos",
+     "title": "Combos",
+     "art": "clash",
+     "colour": "ff8a3c",
+     "text": [
+      "Hit at a steady pace and your combo grows. It also works in a fight with a player.",
+      "",
+      ":green: **Keep going.** Hit again within 1 second and the combo grows. After 2 seconds without a hit it is gone.",
+      ":red: **Stronger hits.** In a raid, each hit on a Core adds 2%, up to 40% at 20 hits. At 100 hits it is 80%.",
+      ":coin: **Coins.** A new combo rarity pays you a few Coins.",
+      "",
+      "**Combo rarities by hits**",
+      "Common 1, Uncommon 5, Rare 10, Epic 15, Legendary 20, Mythic 25, Exotic 30, Divine 35, Celestial 40, Astral 50, Cosmic 60, Ethereal 70, Cendent 80, Godlike 90, Infinite 100"
+     ]
+    },
+    {
+     "name": "Weapons",
+     "title": "Weapons",
+     "art": "i_sword",
+     "colour": "5ce4e2",
+     "text": [
+      "Better swords break a Core faster. This is what one hit does:",
+      "",
+      "`   5` Wooden sword",
+      "`   5` Golden sword",
+      "`   6` Stone sword",
+      "`   6` Copper sword",
+      "` 6.5` Chainmail sword",
+      "`   7` Iron sword",
+      "` 7.5` Emerald sword",
+      "`   8` Diamond sword",
+      "`   9` Netherite sword",
+      "`10.5` Ender sword",
+      "`  12` Echo sword",
+      "",
+      ":gray: Axes are a little weaker than swords. Core Armor makes every hit weaker."
+     ]
+    },
+    {
+     "name": "Defend your plot",
+     "title": "Defend your plot",
+     "art": "shield_big",
+     "colour": "4f9de0",
+     "text": [
+      ":blue: **Shield.** Press Shield on your Core. Nobody can raid you while it is on.",
+      ":green: **When you log off,** your shield turns on by itself. Not if it is still charging, or if you are in a fight.",
+      ":gold: **After a raid** you get a free shield for 30 minutes.",
+      ":red: **Careful:** if you raid somebody, your own shield turns off.",
+      ":gray: **Build walls** around your Core and generators. Every block costs a raider time. What they break stays broken.",
+      ":red: **If your Core breaks** you lose some Coins and Trophies, and up to 20% of what you put into your next upgrade. Your Core comes back after the raid."
+     ]
+    },
+    {
+     "name": "Raid rules",
+     "title": "Raid rules",
+     "art": "treasure",
+     "colour": "b0733a",
+     "text": [
+      ":green: **Plots can be raided** while their owner is offline too, if no shield is on.",
+      ":red: **After a fight with a player** you can't use the menu, your shield or a teleport for 60 seconds.",
+      ":gray: **If you lose** a raid, you lose half the Trophies you could have won.",
+      ":blue: **Give up early** with Retreat in the menu. It counts as a lost raid.",
+      ":red: **No auto clickers in raids.** A raid with one counts for nothing. On your own plot they are fine."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "crates",
+   "name": "Crates",
+   "line": "Win looks with keys.",
+   "art": "infinite_chest",
+   "film": "crates",
+   "says": [
+    [
+     0,
+     "Use a key on the chest."
+    ],
+    [
+     1.6,
+     "The chest opens."
+    ],
+    [
+     2.6,
+     "You win something!"
+    ]
+   ],
+   "pages": [
+    {
+     "name": "How it works",
+     "title": "Crates",
+     "art": "legendary_chest",
+     "colour": "8cc8f0",
+     "text": [
+      "Crates are the glowing chests at the spawn. Use a key on one and it rolls a prize.",
+      "",
+      ":green: **Free every day.** Your first Common Chest each day needs no key.",
+      ":gold: **Get keys** from the story, from breaking a Core in a raid, from lucky blocks, and from giveaways on our Discord.",
+      ":blue: **Trade keys up.** 3 keys of one kind make 1 key of the next kind.",
+      ":red: **Luck meter.** Bad luck ends: when the meter is full, your next roll is one of the rarest prizes in that chest.",
+      ":green: **Bonus keys** for opening 5, 15, 30, 60 and 100 chests of a kind. At 100 you also get a special tag.",
+      ":gold: **Chest Stars.** Every chest gives Stars. Use them to unlock the look you really want.",
+      ":blue: **Community chest.** After every 100 chests that all players open together, a big one lands at the spawn. Everyone gets a free Epic roll for 10 minutes.",
+      ":gray: You can open up to 5 at once."
+     ]
+    },
+    {
+     "name": "Common Chest",
+     "title": "Common Chest",
+     "art": "common_chest",
+     "colour": "b2b8c1",
+     "text": [
+      "Chest 1 of 7",
+      "",
+      "**Where keys come from**",
+      "- One free roll every day",
+      "- Story chapters",
+      "- Breaking a Leather or Copper Core in a raid",
+      "- Lucky blocks (Common or Uncommon)",
+      "",
+      "**What's inside**",
+      "` 34%` Coin pouch",
+      "` 16%` Seed bundle",
+      "` 12%` Coin stash",
+      "` 10%` Fertilizer",
+      "`  8%` Golden apple",
+      "`  6%` Message gradient",
+      "`  5%` Interface outline",
+      "`  5%` Uncommon key",
+      "`  4%` Tag",
+      "",
+      ":red: **Luck meter** at the latest every 25 rolls you get one of the rarest prizes",
+      ":gold: **Chest Stars** 1 for each one you open. A look from here costs 8."
+     ]
+    },
+    {
+     "name": "Uncommon Chest",
+     "title": "Uncommon Chest",
+     "art": "uncommon_chest",
+     "colour": "58dc4b",
+     "text": [
+      "Chest 2 of 7",
+      "",
+      "**Where keys come from**",
+      "- 3 Common keys traded up",
+      "- Common Chest (5% chance)",
+      "- Story chapters",
+      "- Breaking a Golden or Chainmail Core in a raid",
+      "- Lucky blocks (Rare or Epic)",
+      "",
+      "**What's inside**",
+      "` 24%` Coin pouch",
+      "` 22%` Coin stash",
+      "` 12%` Seed bundle x2",
+      "`  8%` Fertilizer x2",
+      "`  8%` Rare key",
+      "`  7%` Experience bottle x6",
+      "`  6%` Message gradient",
+      "`  5%` Interface outline",
+      "`  4%` Name gradient",
+      "`  4%` Tag",
+      "",
+      ":red: **Luck meter** at the latest every 9 rolls you get one of the rarest prizes",
+      ":gold: **Chest Stars** 2 for each one you open. A look from here costs 14."
+     ]
+    },
+    {
+     "name": "Rare Chest",
+     "title": "Rare Chest",
+     "art": "rare_chest",
+     "colour": "3f8df6",
+     "text": [
+      "Chest 3 of 7",
+      "",
+      "**Where keys come from**",
+      "- 3 Uncommon keys traded up",
+      "- Uncommon Chest (8% chance)",
+      "- Story chapters",
+      "- Breaking a Iron or Emerald Core in a raid",
+      "- Lucky blocks (Legendary or Mythic)",
+      "",
+      "**What's inside**",
+      "` 26%` Coin stash",
+      "` 14%` Coin vault",
+      "` 10%` Seed bundle x2",
+      "`  8%` Rich soil",
+      "`  7%` Farm machine",
+      "`  7%` Epic key",
+      "`  6%` Experience bottle x8",
+      "`  6%` Message gradient",
+      "`  6%` Interface outline",
+      "`  5%` Name gradient",
+      "`  5%` Tag",
+      "",
+      ":red: **Luck meter** at the latest every 12 rolls you get one of the rarest prizes",
+      ":gold: **Chest Stars** 3 for each one you open. A look from here costs 24."
+     ]
+    },
+    {
+     "name": "Epic Chest",
+     "title": "Epic Chest",
+     "art": "epic_chest",
+     "colour": "ae4cf6",
+     "text": [
+      "Chest 4 of 7",
+      "",
+      "**Where keys come from**",
+      "- 3 Rare keys traded up",
+      "- Rare Chest (7% chance)",
+      "- Story chapters",
+      "- Breaking a Diamond or Netherite Core in a raid",
+      "- Lucky blocks (Exotic or Divine)",
+      "",
+      "**What's inside**",
+      "` 22%` Coin vault",
+      "` 20%` Coin stash",
+      "`  9%` Seed bundle x3",
+      "`  7%` Rich soil x2",
+      "`  7%` Interface outline",
+      "`  7%` Legendary key",
+      "`  6%` Coin trove",
+      "`  6%` Sprinkler",
+      "`  6%` Name gradient",
+      "`  5%` Message gradient",
+      "`  5%` Tag",
+      "",
+      ":red: **Luck meter** at the latest every 21 rolls you get one of the rarest prizes",
+      ":gold: **Chest Stars** 4 for each one you open. A look from here costs 40."
+     ]
+    },
+    {
+     "name": "Legendary Chest",
+     "title": "Legendary Chest",
+     "art": "legendary_chest",
+     "colour": "ffb021",
+     "text": [
+      "Chest 5 of 7",
+      "",
+      "**Where keys come from**",
+      "- 3 Epic keys traded up",
+      "- Epic Chest (7% chance)",
+      "- Story chapters",
+      "- Breaking a Ender or Echo Core in a raid",
+      "- Lucky blocks (Celestial to Cosmic)",
+      "",
+      "**What's inside**",
+      "` 24%` Coin vault",
+      "` 22%` Coin trove",
+      "`  8%` Seed bundle x4",
+      "`  8%` Sprinkler",
+      "`  7%` Name gradient",
+      "`  6%` Farm machine",
+      "`  6%` Interface outline",
+      "`  5%` Coin hoard",
+      "`  5%` Message gradient",
+      "`  5%` Mythic key",
+      "`  4%` Tag",
+      "",
+      ":red: **Luck meter** at the latest every 25 rolls you get one of the rarest prizes",
+      ":gold: **Chest Stars** 5 for each one you open. A look from here costs 70."
+     ]
+    },
+    {
+     "name": "Mythic Chest",
+     "title": "Mythic Chest",
+     "art": "mythic_chest",
+     "colour": "f53442",
+     "text": [
+      "Chest 6 of 7",
+      "",
+      "**Where keys come from**",
+      "- 3 Legendary keys traded up",
+      "- Legendary Chest (5% chance)",
+      "- Story chapters",
+      "- Lucky blocks (Ethereal to Godlike)",
+      "",
+      "**What's inside**",
+      "` 24%` Coin trove",
+      "` 22%` Coin hoard",
+      "`  9%` Interface outline",
+      "`  8%` Seed bundle x6",
+      "`  8%` Sprinkler x2",
+      "`  7%` Name gradient",
+      "`  6%` Rich soil x4",
+      "`  6%` Tag",
+      "`  6%` Infinite key",
+      "`  4%` Grand jackpot",
+      "",
+      ":red: **Luck meter** at the latest every 25 rolls you get one of the rarest prizes",
+      ":gold: **Chest Stars** 6 for each one you open. A look from here costs 120."
+     ]
+    },
+    {
+     "name": "Infinite Chest",
+     "title": "Infinite Chest",
+     "art": "infinite_chest",
+     "colour": "5ae26a",
+     "text": [
+      "Chest 7 of 7",
+      "",
+      "**Where keys come from**",
+      "- 3 Mythic keys traded up",
+      "- Mythic Chest (6% chance)",
+      "- Lucky blocks (Infinite)",
+      "",
+      "**What's inside**",
+      "` 26%` Coin hoard",
+      "` 14%` Grand jackpot",
+      "` 14%` Interface outline",
+      "` 10%` Tag",
+      "`  8%` Seed bundle x8",
+      "`  8%` Sprinkler x3",
+      "`  6%` Farm machine x2",
+      "`  5%` Name gradient",
+      "`  5%` Message gradient",
+      "`  4%` Infinite fortune",
+      "",
+      ":red: **Luck meter** at the latest every 5 rolls you get one of the rarest prizes",
+      ":gold: **Chest Stars** 7 for each one you open. A look from here costs 200."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shop",
+   "name": "Shop and gear",
+   "line": "Sell and buy things.",
+   "art": "npc_bramble",
+   "film": "shop",
+   "says": [
+    [
+     0,
+     "Bring your things to the shop."
+    ],
+    [
+     1.2,
+     "Sell them."
+    ],
+    [
+     2.6,
+     "You get Coins."
+    ]
+   ],
+   "pages": [
+    {
+     "name": "Coins",
+     "title": "Coins",
+     "art": "npc_bramble",
+     "colour": "f2c14e",
+     "text": [
+      "Coins pay for almost everything. This is how you get them:",
+      "",
+      ":blue: **Sell blocks** from your generator. Rarer tools sell for up to 5 times as much.",
+      ":green: **Sell crops** and fill farm orders.",
+      ":gold: **Quests** pay a lot, and more with every chapter.",
+      ":red: **Raid** other plots and hit long combos.",
+      ":gray: **Trade** with other players and in the Auction House."
+     ]
+    },
+    {
+     "name": "Selling",
+     "title": "Selling",
+     "art": "npc_bramble",
+     "colour": "e0a94a",
+     "text": [
+      ":blue: **Press Shop** in the menu and close your inventory. The shop opens, then press Sell.",
+      ":green: **Click a thing** to sell it, or press Sell all.",
+      ":gold: **Shipping crate.** On your farm, use crops on it to sell them right there.",
+      "",
+      ":gray: Bread is worth more than the Wheat in it. Bake first, then sell!"
+     ]
+    },
+    {
+     "name": "Blocks",
+     "title": "Blocks",
+     "art": "npc_bramble",
+     "colour": "9a8f86",
+     "text": [
+      "The Blocks tab has 28 things to build with, from Dirt to Netherite Blocks.",
+      "",
+      ":green: **From the start** Dirt, Grass, Cobblestone, Stone, Oak Planks and Logs, Torches, Chests, Furnaces and Crafting Tables",
+      ":gold: **Later** Copper, Glass, Gold, Stone Bricks, Iron, Emerald, Obsidian, Diamond and Netherite",
+      "",
+      ":gray: Each block needs the right Core. The Core pages show when each one opens."
+     ]
+    },
+    {
+     "name": "Gear and tools",
+     "title": "Gear and tools",
+     "art": "i_armor",
+     "colour": "42e074",
+     "text": [
+      "For every Core there is a set of armor and tools.",
+      "",
+      ":blue: **10 armors** Leather, Copper, Golden, Chainmail, Iron, Emerald, Diamond, Netherite, Ender and Echo",
+      ":green: **Free set.** Every Core upgrade gives you its full armor for free. Take it on your Core's Kit page.",
+      ":gold: **Tools** Sword, Pickaxe, Axe, Shovel and Hoe in every kind from Copper to Echo",
+      ":red: **More** Bow and Arrows with the Golden Core, a Shield with the Iron Core",
+      ":gray: Ender and Echo armor come with Protection."
+     ]
+    },
+    {
+     "name": "Extra hearts",
+     "title": "Extra hearts",
+     "art": "i_heart",
+     "colour": "f0384a",
+     "text": [
+      "You can buy more hearts, and you keep them for good.",
+      "",
+      ":red: **Up to 10 more hearts**",
+      ":coin: **The first costs** 2,500 Coins. Each next one costs more.",
+      ":gray: Find them in the shop's Gear tab."
+     ]
+    },
+    {
+     "name": "Crafting",
+     "title": "Crafting",
+     "art": "npc_bramble",
+     "colour": "b07a48",
+     "text": [
+      "You get one Crafting Table for free. It shows a list of everything you can make:",
+      "",
+      "- **Block Generator** 8 Dirt and 1 Coal",
+      "- **Bread** 3 Wheat",
+      "- **4 Torches** 1 Coal and 1 Stick",
+      "- **Chest** 8 Planks",
+      "- **Furnace** 8 Cobblestone",
+      "- **Hay Block** 9 Wheat",
+      "- **Crafting Table** 4 Planks",
+      "",
+      ":gray: Everything else comes from the shop, your generator, chests and other players."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "clash",
+   "name": "Clash",
+   "line": "Play as a team of two.",
+   "art": "npc_twill",
+   "film": "clash",
+   "says": [
+    [
+     0,
+     "Two players share one plot and one Core."
+    ],
+    [
+     2.2,
+     "You both work for it."
+    ],
+    [
+     4.2,
+     "And you both win."
+    ]
+   ],
+   "pages": [
+    {
+     "name": "What is a Clash?",
+     "title": "What is a Clash?",
+     "art": "clash",
+     "colour": "4f9de0",
+     "text": [
+      "A Clash is a team of 2. You share one plot, one Core and your Trophies. Each of you keeps your own generator.",
+      "",
+      ":green: **Good** Core Armor is 1.5 times as strong, and upgrades cost 20% less.",
+      ":red: **Less good** Shields are 25% shorter, and your plot is 25% less tall.",
+      ":blue: **Together** You both build, farm and defend."
+     ]
+    },
+    {
+     "name": "Join and leave",
+     "title": "Join and leave",
+     "art": "npc_twill",
+     "colour": "f08cc0",
+     "text": [
+      ":blue: **Invite** a player on the Clash page in your Profile. They have 5 minutes to say yes.",
+      ":green: **The plot is the host's.** Who joins moves in with the host.",
+      ":gold: **Take your things.** Who joins can carry their chests over for 10 minutes. Then their old plot goes away.",
+      ":gray: **Leaving** The host keeps the plot. The partner gets a plot of their own again, with the Core they had before."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trade",
+   "name": "Trading",
+   "line": "Swap with players.",
+   "art": "npc_quill",
+   "film": "trade",
+   "says": [
+    [
+     0,
+     "Meet another player."
+    ],
+    [
+     1.4,
+     "You both put something in."
+    ],
+    [
+     3.4,
+     "You swap when both say yes."
+    ]
+   ],
+   "pages": [
+    {
+     "name": "Trade with a player",
+     "title": "Trade with a player",
+     "art": "npc_quill",
+     "colour": "42e074",
+     "text": [
+      "Swap things and Coins with somebody, safely.",
+      "",
+      ":blue: **Ask.** Press Trade, then Player, close your inventory and pick a name. Or sneak and use the player. They have a minute to say yes.",
+      ":green: **Offer.** Both put in items, Coins or looks from chests.",
+      ":gold: **Accept.** Both have to accept. If anything changes, both must accept again.",
+      ":gray: **No tricks.** Nothing moves until you both said yes, and then all of it moves at once."
+     ]
+    },
+    {
+     "name": "Auction House",
+     "title": "Auction House",
+     "art": "npc_quill",
+     "colour": "c9a86a",
+     "text": [
+      "Sell to every player, even while you are offline. Press Trade, then Auction House, or go to Quill.",
+      "",
+      ":gold: **Auction** Players bid. The highest bid wins. It costs you 5% of your first price.",
+      ":green: **Buy now** Set a price. The first one who pays gets it. It costs you 1%.",
+      ":blue: **How long** 1, 6, 12, 24 or 48 hours. You can have 7 things in at once.",
+      ":red: **Outbid?** You get your Coins back right away.",
+      ":gray: **Last second bids** set the clock back to 2 minutes, so everybody has a fair chance."
+     ]
+    },
+    {
+     "name": "Sell your looks",
+     "title": "Sell your looks",
+     "art": "npc_quill",
+     "colour": "e8b0ff",
+     "text": [
+      "Looks you won in chests can be sold and traded too: tags, name colors, message colors and menu outlines.",
+      "",
+      ":red: **You give it away for real.** Once it is sold, you can't wear it any more.",
+      ":green: **You can win it again** in a chest.",
+      ":gray: Looks you earned by playing, like rank tags, stay yours and can't be sold."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "looks",
+   "name": "Wardrobe",
+   "line": "Skins, capes and tags.",
+   "art": "w_skin_cosmic",
+   "film": "wardrobe",
+   "says": [
+    [
+     0,
+     "Pick a skin in the Wardrobe."
+    ],
+    [
+     2.2,
+     "There are 49 skins and 49 capes."
+    ],
+    [
+     4.4,
+     "You get them by playing."
+    ]
+   ],
+   "pages": [
+    {
+     "name": "The Wardrobe",
+     "title": "The Wardrobe",
+     "art": "npc_twill",
+     "colour": "f08cc0",
+     "text": [
+      "Everything you can wear is in the Wardrobe. Open it from your Profile, or ask Twill.",
+      "",
+      ":gold: **From chests** tags, name colors, message colors and menu outlines",
+      ":green: **From playing** skins, capes, name plates and backgrounds. A better generator, a better Core or a better rank opens more.",
+      ":blue: **Chest Stars** unlock the chest look you really want.",
+      "",
+      ":gray: Looks only change how you look. They never make you stronger."
+     ]
+    },
+    {
+     "name": "Skins",
+     "title": "Skins",
+     "art": "w_skin_cosmic",
+     "colour": "9a7af0",
+     "text": [
+      "29 whole outfits that everybody sees on you.",
+      "",
+      ":gold: **15 rarity skins** open with your generator's rarity",
+      ":green: **10 armor skins** open with your Core",
+      ":blue: **4 rank skins** change as you climb the ranks",
+      ":gray: Pick one of 4 skin colors for them."
+     ]
+    },
+    {
+     "name": "Capes",
+     "title": "Capes",
+     "art": "w_cape_ender",
+     "colour": "9a3ee0",
+     "text": [
+      "29 capes that move when you walk.",
+      "",
+      ":gold: **15 rarity capes** open with your generator's rarity",
+      ":green: **10 armor capes** open with your Core",
+      ":blue: **4 rank capes** change as you climb the ranks"
+     ]
+    },
+    {
+     "name": "Tags",
+     "title": "Tags",
+     "art": "w_skin_cosmic",
+     "colour": "d9b45a",
+     "text": [
+      "A tag stands before your name, in the chat and over your head.",
+      "",
+      ":gold: **42 funny tags** from chests",
+      ":blue: **Rank tags** for every rank you reach",
+      ":green: **Special tags** for opening 100 chests of a kind"
+     ]
+    },
+    {
+     "name": "Names and messages",
+     "title": "Names and messages",
+     "art": "w_skin_cosmic",
+     "colour": "e2708a",
+     "text": [
+      ":gold: **Name colors** Your name in a color blend, from chests",
+      ":blue: **Message colors** The same for what you write",
+      ":green: **Name plates** The plate behind your name in the menu, 29 of them. The rare ones move."
+     ]
+    },
+    {
+     "name": "Your menu",
+     "title": "Your menu",
+     "art": "w_skin_cosmic",
+     "colour": "6fb0e8",
+     "text": [
+      ":gold: **Menu outline** A colored edge around your menu, from chests. Your chests and other windows get it too.",
+      ":blue: **Player outline** An edge around your player in the menu",
+      ":green: **Backgrounds** What stands behind your player in the menu. 15 places are free for everyone:",
+      "",
+      "Ocean, Coral reef, Shipwreck, Ocean monument, Deep sea, Frozen sea, Beach, Waterfall, Swamp, Jungle, Plains, Cherry grove, Snowy woods, Mushroom island, Amethyst cave"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "quests",
+   "name": "Quests",
+   "line": "Little tasks with a story.",
+   "art": "npc_fenn",
+   "film": "quests",
+   "says": [
+    [
+     0,
+     "Talk to somebody in town."
+    ],
+    [
+     3.2,
+     "Do what they ask."
+    ],
+    [
+     4.4,
+     "Get your reward."
+    ]
+   ],
+   "pages": [
+    {
+     "name": "How quests work",
+     "title": "How quests work",
+     "art": "npc_fenn",
+     "colour": "c98a4a",
+     "text": [
+      "Quests show you what to do next and pay Coins. The one you are on stands on your screen.",
+      "",
+      ":green: **11 chapters.** The first is the tutorial. The others tell the story of the island.",
+      ":blue: **Press Start** on the Quests page to begin a chapter. Then somebody in town tells you a part of the story.",
+      ":gold: **A better Core** ends most chapters and opens the next one.",
+      ":gray: Click the quest bar in the menu to see them all."
+     ]
+    },
+    {
+     "name": "What you will do",
+     "title": "What you will do",
+     "art": "npc_fenn",
+     "colour": "58c79a",
+     "text": [
+      "Quests take you through the whole game:",
+      "",
+      ":green: **Farm** Fill an order and cook a meal",
+      ":red: **Raid** Scout a plot, break Cores and win Trophies",
+      ":blue: **Mine** Find a lucky block",
+      ":gold: **Trade** Put something in the Auction House",
+      ":gray: **Collect** Open chests with your keys",
+      "",
+      "The rewards grow from 50 Coins up to 1 million."
+     ]
+    },
+    {
+     "name": "The book",
+     "title": "The book",
+     "art": "npc_fenn",
+     "colour": "8f6bd8",
+     "text": [
+      "The story is also a book. You find it on the Quests page.",
+      "",
+      ":blue: **It fills up as you play.** Finish a chapter and its pages open.",
+      ":gray: No spoilers here. Go and find out!"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ranks",
+   "name": "Ranks",
+   "line": "Four ladders to climb.",
+   "art": "treasure",
+   "pages": [
+    {
+     "name": "Tiers, rarities, ranks",
+     "title": "Tiers, rarities and ranks",
+     "art": "treasure",
+     "colour": "f2c14e",
+     "text": [
+      "Three words you will see a lot:",
+      "",
+      ":blue: **Tier** is how good your Core is. There are 10, from Leather to Echo.",
+      ":gold: **Rarity** is how rare a thing is. There are 15, from Common to Infinite.",
+      ":green: **Rank** is what you have done. There are four ladders: Trophy, Crit, Crop and Economy.",
+      "",
+      "You never lose a rank. When you reach one, you can wear it as a tag."
+     ]
+    },
+    {
+     "name": "Trophy rank",
+     "title": "Trophy rank",
+     "art": "clash",
+     "colour": "4f9de0",
+     "text": [
+      "Win Trophies by breaking Cores in raids. Spending them does not lower your rank.",
+      "",
+      "**The six ranks**",
+      ":gray: **Rookie** you start here",
+      ":green: **Raider** 20 Trophies",
+      ":blue: **Veteran** 60 Trophies",
+      ":gold: **Champion** 120 Trophies",
+      ":red: **Conqueror** 220 Trophies",
+      ":gold: **Legend** 400 Trophies"
+     ]
+    },
+    {
+     "name": "Crit rank",
+     "title": "Crit rank",
+     "art": "i_sword",
+     "colour": "dc4650",
+     "text": [
+      "Every steady hit gives Critical Points. The higher your combo, the more you get.",
+      "",
+      "**The six ranks**",
+      ":gray: **Brawler** you start here",
+      ":green: **Fighter** 200 points",
+      ":blue: **Striker** 1,000 points",
+      ":gold: **Slayer** 4,000 points",
+      ":red: **Warlord** 15,000 points",
+      ":gold: **Gladiator** 50,000 points"
+     ]
+    },
+    {
+     "name": "Crop rank",
+     "title": "Crop rank",
+     "art": "i_sun_corn",
+     "colour": "f2c02e",
+     "text": [
+      "Every plant you harvest gives crop points. Rarer plants give more. Better ranks also give you more crops.",
+      "",
+      "**The six ranks**",
+      ":gray: **Sower** you start here",
+      ":green: **Grower** 100 points, 10% more crops",
+      ":blue: **Farmer** 500 points, 20% more crops",
+      ":gold: **Slicer** 2,000 points, 30% more crops, 1% more golden",
+      ":red: **Reaper** 6,000 points, 40% more crops, 2% more golden",
+      ":gold: **Croplord** 15,000 points, 50% more crops, 3% more golden"
+     ]
+    },
+    {
+     "name": "Economy rank",
+     "title": "Economy rank",
+     "art": "treasure",
+     "colour": "42c06a",
+     "text": [
+      "For all the Coins you ever earned. Spending them does not lower your rank.",
+      "",
+      "**The six ranks**",
+      ":gray: **Trader** you start here",
+      ":green: **Merchant** 10,000 Coins",
+      ":blue: **Broker** 100,000 Coins",
+      ":gold: **Tycoon** 1 million Coins",
+      ":red: **Magnate** 10 million Coins",
+      ":gold: **Mogul** 40 million Coins"
+     ]
+    },
+    {
+     "name": "Trophy Shop",
+     "title": "Trophy Shop",
+     "art": "treasure",
+     "colour": "f2c14e",
+     "text": [
+      "Trophies buy more places in your generator, so it can make more kinds of blocks.",
+      "",
+      ":gold: **Place 4** 10 Trophies",
+      ":gold: **Place 5** 20 Trophies",
+      ":gold: **Place 6** 40 Trophies",
+      "",
+      ":gray: In a Clash, you and your partner share your Trophies."
+     ]
+    },
+    {
+     "name": "Leaderboards",
+     "title": "Leaderboards",
+     "art": "infinite_generator",
+     "colour": "9a7af0",
+     "text": [
+      "There are 4 boards: Coins, Crit, Raids and Trophies.",
+      "",
+      ":blue: **Find them** in your Profile under Leaderboards.",
+      ":gold: **At the end of a season** the best three of each board are written down and get a title.",
+      ":gray: Then the Coins, Crit and Raids boards start again from zero."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "town",
+   "name": "The town",
+   "line": "Meet the people.",
+   "art": "npc_skerry",
+   "pages": [
+    {
+     "name": "The town",
+     "title": "The town",
+     "art": "sky_ship",
+     "colour": "8cc8f0",
+     "text": [
+      "The spawn is a floating town. No raids here, and nobody can break it.",
+      "",
+      ":gold: **Market street** has the little shops",
+      ":green: **The farm** is Clover's",
+      ":blue: **The purple portal** takes you to your plot",
+      ":red: **The glowing chests** are Latch's",
+      ":gray: **The big ship** lies at the pier. That is how you got here.",
+      "",
+      "You can sit on the benches. The arrows at the top of your screen show the way."
+     ]
+    },
+    {
+     "name": "The little shops",
+     "title": "The little shops",
+     "art": "npc_skerry",
+     "colour": "f2c14e",
+     "text": [
+      "Click the things on a counter to shop there. Their prices are lower than in the big Shop, and what they have changes.",
+      "",
+      ":blue: **Dot** 5 am to 4 pm",
+      ":blue: **Clover** 6 am to 6 pm",
+      ":blue: **Cobb** 7 am to 5 pm",
+      ":blue: **Twill** 8 am to 7 pm",
+      ":blue: **Fenn** 10 am to 10 pm",
+      ":green: **Bramble** always open, wherever Bramble walks",
+      "",
+      ":red: **Corrupted finds.** Now and then a shop has something strange and purple. It is only for fun.",
+      ":gray: A whole day in the game takes 20 minutes."
+     ]
+    },
+    {
+     "name": "Skerry",
+     "title": "Skerry",
+     "art": "npc_skerry",
+     "colour": "4f9de0",
+     "text": [
+      "*Skipper*",
+      "",
+      "Skerry finds you when you arrive and always stands on the pier.",
+      "",
+      ":green: **Go to Skerry** for your first steps"
+     ]
+    },
+    {
+     "name": "Dot",
+     "title": "Dot",
+     "art": "npc_dot",
+     "colour": "f2c14e",
+     "text": [
+      "*Baker*",
+      "",
+      "Dot makes sure everybody eats.",
+      "",
+      ":green: **Sells** bread, apples, cookies, cake and more",
+      ":blue: **Open** 5 am to 4 pm, game time",
+      ":red: **Corrupted find** Bread that makes your footprints purple"
+     ]
+    },
+    {
+     "name": "Clover",
+     "title": "Clover",
+     "art": "npc_clover",
+     "colour": "7ccf5a",
+     "text": [
+      "*Farmer*",
+      "",
+      "Clover runs the farm and knows all about crops.",
+      "",
+      ":green: **Sells** seeds, fertilizer, soil, flowers and plants",
+      ":blue: **Open** 6 am to 6 pm, game time",
+      ":red: **Corrupted find** A pumpkin that stares"
+     ]
+    },
+    {
+     "name": "Latch",
+     "title": "Latch",
+     "art": "npc_latch",
+     "colour": "8f9bb0",
+     "text": [
+      "*Key keeper*",
+      "",
+      "Latch watches the reward chests.",
+      "",
+      ":green: **Go to Latch** for keys and chests. Your first key comes from Latch.",
+      ":blue: **Open** 6 am to 7 pm, game time"
+     ]
+    },
+    {
+     "name": "Twill",
+     "title": "Twill",
+     "art": "npc_twill",
+     "colour": "f08cc0",
+     "text": [
+      "*Tailor*",
+      "",
+      "Twill sews the skins and capes.",
+      "",
+      ":green: **Sells** wool, carpets, leather and paintings",
+      ":blue: **Open** 8 am to 7 pm, game time",
+      ":red: **Corrupted find** Wool that glows in the dark"
+     ]
+    },
+    {
+     "name": "Cobb",
+     "title": "Cobb",
+     "art": "npc_cobb",
+     "colour": "9a8f86",
+     "text": [
+      "*Ore dealer*",
+      "",
+      "Cobb digs and loves rocks.",
+      "",
+      ":green: **Sells** coal, ingots, gems, lanterns and a rock with a name",
+      ":blue: **Open** 7 am to 5 pm, game time",
+      ":red: **Corrupted find** A diamond that hums"
+     ]
+    },
+    {
+     "name": "Fenn",
+     "title": "Fenn",
+     "art": "npc_fenn",
+     "colour": "58c79a",
+     "text": [
+      "*Potion maker*",
+      "",
+      "Fenn cooks potions. Some of them work.",
+      "",
+      ":green: **Sells** potions, candles, berries and things for brewing",
+      ":blue: **Open** 10 am to 10 pm, game time",
+      ":red: **Corrupted find** A brew that gives you the hiccups"
+     ]
+    },
+    {
+     "name": "Quill",
+     "title": "Quill",
+     "art": "npc_quill",
+     "colour": "c9a86a",
+     "text": [
+      "*Auctioneer*",
+      "",
+      "Quill runs the Auction House and writes everything down.",
+      "",
+      ":green: **Go to Quill** to learn how to sell and bid",
+      ":blue: **Open** 8 am to 8 pm, game time"
+     ]
+    },
+    {
+     "name": "Bramble",
+     "title": "Bramble",
+     "art": "npc_bramble",
+     "colour": "e8903c",
+     "text": [
+      "*Trader*",
+      "",
+      "Bramble never stands still and walks around the whole island.",
+      "",
+      ":green: **Sells** chests, furniture, a spyglass, clocks and music discs",
+      ":red: **Corrupted find** A lantern that never goes out"
+     ]
+    },
+    {
+     "name": "Hal",
+     "title": "Hal",
+     "art": "npc_hal",
+     "colour": "dc4650",
+     "text": [
+      "*Raid captain*",
+      "",
+      "Hal guards the portal and teaches raiding.",
+      "",
+      ":green: **Go to Hal** for the practice raid"
+     ]
+    },
+    {
+     "name": "Rocky",
+     "title": "Rocky",
+     "art": "npc_rocky",
+     "colour": "9a8f86",
+     "text": [
+      "*Cobb's little mole*",
+      "",
+      "Rocky follows Cobb around, digs when the way is blocked, and sits at Fenn's counter in the evening. With sunglasses.",
+      "",
+      ":green: **Click Rocky** to say hi"
+     ]
+    },
+    {
+     "name": "Ping",
+     "title": "Ping",
+     "art": "npc_ping",
+     "colour": "7d8ff2",
+     "text": [
+      "*The parrot*",
+      "",
+      "Ping flies around the town and tells everybody about our Discord.",
+      "",
+      ":green: **Find Ping** on a barrel at the pier"
+     ]
+    },
+    {
+     "name": "Parkour",
+     "title": "Parkour",
+     "art": "npc_skerry",
+     "colour": "f08cc0",
+     "text": [
+      "Colored stones hang in the sky around the town.",
+      "",
+      ":blue: **It starts at the ship.** Go once around its balloon, then from one sky island to the next.",
+      ":green: **It leads around the whole town** and back to the ship.",
+      ":gray: If you fall, just try again."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "chat",
+   "name": "Chat",
+   "line": "Talk and use emojis.",
+   "art": "npc_ping",
+   "pages": [
+    {
+     "name": "Chat",
+     "title": "Chat",
+     "art": "npc_ping",
+     "colour": "7d8ff2",
+     "text": [
+      "Your messages show your tag and your colors. On the Chat page in your Profile you pick who reads them: everyone, your Clash, trade, or players within 48 blocks.",
+      "",
+      "**Start a message with a sign**",
+      "- `!` Shout: everyone sees it, in gold",
+      "- `#` Clash: only your Clash partner",
+      "- `$` Trade: for buying and selling",
+      "",
+      ":gold: **Call somebody** with `@name`. They hear a sound.",
+      ":blue: **Show your item** Write `[item]` to show what you hold."
+     ]
+    },
+    {
+     "name": "Emojis",
+     "title": "Emojis",
+     "art": "i_heart",
+     "colour": "f0384a",
+     "text": [
+      "Write one of these in the game's chat and it turns into a picture:",
+      "",
+      "`​:smile:`  `​:lol:`  `​:cool:`  `​:sad:`  `​:mad:`  `​:creeper:`  `​:pig:`  `​:heart:`  `​:fire:`  `​:star:`  `​:gem:`  `​:crown:`  `​:gg:`  `​:wheat:`  `​:skull:`  `​:cake:`"
+     ]
+    },
+    {
+     "name": "Commands",
+     "title": "Commands",
+     "art": "npc_skerry",
+     "colour": "4f9de0",
+     "text": [
+      "You never need these, but they are quick:",
+      "",
+      "- `/haven:menu` the menu",
+      "- `/haven:home` to your plot",
+      "- `/haven:lobby` to the town",
+      "- `/haven:trade` trade with a player",
+      "- `/haven:ah` the Auction House",
+      "- `/haven:redeem` use a key code from our Discord"
+     ]
+    },
+    {
+     "name": "Key codes",
+     "title": "Key codes",
+     "art": "uncommon_key",
+     "colour": "5cd65c",
+     "text": [
+      "On our Discord you can win codes for chest keys, and for **chat looks**: your name, your messages and a tag in one rarity. A **cosmetic collection** gives you everything of a rarity, with its skin and cape. You can also buy one with Coins in the Clicker: `/play`.",
+      "",
+      ":blue: **Get one** when you verify, and in giveaways",
+      ":green: **Use it** in game: type `/haven:redeem` and your code",
+      ":red: **Each code works once.** Don't show it to anybody before you used it."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "more",
+   "name": "Settings and more",
+   "line": "Weather and rules.",
+   "art": "shield_big",
+   "pages": [
+    {
+     "name": "Settings",
+     "title": "Settings",
+     "art": "shield_big",
+     "colour": "9aa4b8",
+     "text": [
+      "Click the gear in the menu. Every setting is only for you.",
+      "",
+      ":green: **Is the game slow?** Set everything to low with one click.",
+      ":blue: **Effects** particles, rain, storm, sounds and camera shake",
+      ":gold: **World** fog, name tags, Cores, plants and big text",
+      ":red: **Screen** navigator, logo, tips, cards and menu",
+      ":gray: **Social** pop-ups, mentions, speech and requests. Turn off requests and nobody can ask you to trade or clash."
+     ]
+    },
+    {
+     "name": "The navigator",
+     "title": "The navigator",
+     "art": "shield_big",
+     "colour": "f2c14e",
+     "text": [
+      "The bar at the top of your screen.",
+      "",
+      ":blue: **In town** its arrows point to the places there: the market, the chests, the farm and the portal.",
+      ":gold: **The gold arrow** shows where your quest is.",
+      ":gray: You can turn it off in Settings."
+     ]
+    },
+    {
+     "name": "Weather",
+     "title": "Weather",
+     "art": "shield_big",
+     "colour": "8f6bd8",
+     "text": [
+      "It rains a lot on the islands, and the wind comes and goes.",
+      "",
+      ":red: **The purple storm** stands far away when it rains. It is part of the story.",
+      ":blue: **Fog** lies around every plot.",
+      ":gray: Too much? Turn rain, storm and fog down in Settings."
+     ]
+    },
+    {
+     "name": "Fair play",
+     "title": "Fair play",
+     "art": "npc_hal",
+     "colour": "dc4650",
+     "text": [
+      ":red: **No cheating.** HaveN has its own anti-cheat. Flying, speeding or having items nobody can have gets you banned. Chat spam gets a warning first.",
+      ":green: **Auto clickers** are fine on your own plot and at the spawn, but not extremely fast ones, and never in a raid.",
+      ":blue: **Saw something?** Tell the staff on our Discord.",
+      ":gray: Be nice. Everybody is here to have fun."
+     ]
+    }
+   ]
+  }
+ ]
+}

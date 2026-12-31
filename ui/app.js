@@ -4,8 +4,10 @@ const content = (name) => fetch(`content/${name}.json`).then((r) => r.json());
 const PAGES = [["home", "Home", "sky_ship"], ["realm", "The realm", "portal"], ["friends", "Friends", "chat"], ["story", "Season 1", "skerry"], ["book", "The book", "book"], ["learn", "How to play", "generator"], ["settings", "Settings", "gear"]];
 const DEV = ["dev", "Developer", "hal"]; // (only with Developer mode switched on)
 const VIEWS = ["friends", "island", "dock", "market", "farm", "chests", "auction", "evening"];
+/** these fill the whole window, as a menu of the game does: no bar at the side */
+const WHOLE = ["worlds", "going"];
 const BEHIND = { friends: "friends", story: "dock", book: "evening", learn: "farm", realm: "island", settings: "auction", dev: "market" };
-const state = { page: "home", start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, text: {}, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, part: "main", mine: { cool: true, room: true, meter: false, corner: "top right", apple: false, buffer: false, dev: false, auto: true, realm: null, realms: false, packs: null, game: "minecraft", newest: true, quick: false, direct: false }, ready: [], newer: null, coming: null, stopped: false, got: "" };
+const state = { page: "home", start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, part: "main", mine: { cool: true, room: true, meter: false, corner: "top right", apple: false, buffer: false, dev: false, auto: true, realm: null, realms: false, packs: null, menu: true, cover: true, game: "minecraft", newest: true, quick: false, direct: false }, ready: [], newer: null, coming: null, stopped: false, got: "" };
 /** the launcher's own switches are remembered here; what the player wished for inside Minecraft waits until the game is closed.
  *  draft: what was changed in the settings and is not saved yet. It is still there after the launcher was closed */
 const keep = () => { for (const k of ["mine", "hopes", "draft"]) localStorage[k] = JSON.stringify(state[k]); };
@@ -20,7 +22,7 @@ const way = () => (CINNABAR && state.mine.dev ? state.mine.game : "minecraft");
 // ------------------------------------------------------------------ what the big button does now (green goes, blue opens something, as in the realm)
 function step() {
   const { start, me } = state;
-  if (state.game) return { word: "Playing", line: state.to ? `Going to ${state.to}. If you see the menu, press Play, then Friends: the world is there.` : "Have fun!", off: true };
+  if (state.game) return { word: "Playing", line: state.missed && state.to ? `Minecraft opened its menu. Press Play there: ${small(state.to)} is in the list.` : "Have fun!", off: true };
   if (state.busy) return state.coming ? { word: "Not now", line: state.stopped ? "Stopping it..." : far(state.load === null ? state.says : `Getting the new Minecraft ${state.coming}`), hue: "blue", off: state.stopped, turns: true, go: notNow } : { word: "Wait", line: far(state.says || "Working on it..."), off: true, turns: true };
   if (way() === "cinnabar" && start) return start.cinnabar ? { word: "Play", line: state.note || "Cinnabar is ready. The first time, you sign in inside it.", hue: "green", go: () => ask("play_cinnabar").then(() => tell("Cinnabar opens now.")).catch((e) => tell(String(e))) }
     : { word: "Get it", line: state.note || "Downloads Cinnabar, about 100 MB. It is free.", hue: "blue", go: () => long("get_cinnabar") };
@@ -31,7 +33,7 @@ function step() {
   if (me.failed) return { word: "Try again", line: me.failed, hue: "blue", go: refresh };
   if (!me.signedIn || !me.store) return { word: "Sign in", line: state.note || (me.signedIn ? "One step is missing: the Microsoft Store has to know that you own Minecraft." : "Sign in with the Microsoft account that owns Minecraft."), hue: "blue", go: signIn, marks: true };
   if (!me.game) return { word: "Get game", line: state.note || "Downloads your own Minecraft from the Microsoft Store.", hue: "blue", go: () => getGame(null), marks: true };
-  return { word: "Play", line: state.note || `Minecraft ${me.game} is ready`, hue: "green", go: play, tip: true };
+  return { word: "Play", line: state.note || `Minecraft ${me.game} is ready`, hue: "green", go: open_, tip: true };
 }
 
 // ------------------------------------------------------------------ the pieces
@@ -48,20 +50,20 @@ const empty = (art, title, line, more = "") => `<div class="empty"><img src="art
 // ------------------------------------------------------------------ the settings: where each lives, what it may be, what it says
 const LEVEL = { low: 1, medium: 2, high: 3 };
 const level = (l) => (LEVEL[l] ? `<span class="${l}"><span class="blocks">${[1, 2, 3].map((n) => `<i class="${n <= LEVEL[l] ? "lit" : ""}"></i>`).join("")}</span>${l}</span>` : `<span class="soft">${l}</span>`);
-const flip = (yes, word = yes ? "on" : "off") => `<span class="${yes ? "on" : "off"}"><span class="switch"></span>${word}</span>`;
+const flip = (yes, word = yes ? "on" : "off") => `<span class="flip ${yes ? "on" : "off"}">${word}<span class="switch"></span></span>`;
 const plain = (names = {}) => (v) => `<span class="value">${names[v] ?? v}</span>`;
-/** the frames: one choice for the player, two values for the engine (fps, vsync). More than the screen shows can only be drawn without waiting for it */
+/** the most frames, and vsync. The engine takes only both together. With vsync the screen itself is the limit: 0 is "as many as it shows"; without it 0 is no limit */
 const hz = () => state.start?.mac.hz || 60;
-const rate = ({ fps, vsync }) => (!fps ? (vsync ? "screen" : "none") : fps >= hz() && vsync ? "screen" : fps);
-const rates = () => [...[30, 60, 90, 120].filter((n) => n < hz()), "screen", "none"];
-const frames = (v) => (v === "none" ? { fps: 0, vsync: false } : { fps: v === "screen" ? 0 : v, vsync: true });
+const most = (fps, vsync) => (vsync && fps >= hz() ? 0 : fps);
+const rates = () => [...[30, 60, 90, 120, 240].filter((n) => (value(ROWS.vsync) ? n < hz() : n <= 2 * hz())), 0];
 // at: "me" the engine, "inside" Minecraft's own (0 and 1), "mine" this launcher, "look" the debug display. art: icons.js
 const S = (at, id, art, name, note, list = null, show = null, more = {}) => ({ at, id, art, name, note, list: list ?? (at === "inside" ? [0, 1] : [false, true]), show: show ?? ((v) => flip(!!v)), ...more });
 /** the hub: what matters most, the first part of the settings */
 const HUB = [
   S("inside", "graphics", "gem", "graphics", "vibrant is slowest", [0, 1, 2], plain({ 0: "simple", 1: "fancy", 2: "vibrant" })),
   S("inside", "distance", "eye", "view distance", "6 to 10 is plenty", [80, 96, 128, 160, 192, 256, 352, 512], (v) => plain()(`${Math.round(v / 16)} chunks`)),
-  S("me", "rate", "film", "frames", "how smooth it looks", rates, (v) => plain({ screen: `${hz()} (screen)`, none: "no limit" })(v)),
+  S("me", "rate", "film", "most frames", "how smooth", rates, (v) => plain()(v ? `${v} fps` : value(ROWS.vsync) ? `${hz()} (screen)` : "no limit")),
+  S("me", "vsync", "screen", "vsync", "no torn picture"),
   S("me", "scale", "resize", "speed boost", "a softer picture", ["off", "1.5", "1.75", "2"], (v) => flip(v !== "off", v === "off" ? "off" : `x${v}`)),
   S("mine", "meter", "chart", "debug display", "control + option + d"),
 ];
@@ -70,12 +72,12 @@ const SETTINGS = [
     S("me", "sharp", "sparkle", "full retina picture", "sharper but slower"),
     S("me", "edge", "pencil", "sharpen", "clears up the speed boost", ["auto", "0", "10", "15", "25"], plain({ auto: "by itself", 0: "off", 10: "a little", 15: "more", 25: "a lot" }), { if: () => { const v = value(ROWS.scale); return !!v && v !== "off"; } }),
     S("mine", "buffer", "layers", "extra frame in line", "a steadier picture"),
-    S("mine", "room", "windows", "room for other apps", "when minecraft is hidden"),
+    S("mine", "room", "windows", "room for other apps", "if the game is hidden"),
     S("mine", "cool", "cold", "keep my mac cool", "fewer frames when it gets hot", null, null, { if: () => state.start?.engine.cools }),
   ]],
   ["inside minecraft", [
     S("inside", "edges", "stairs", "smooth edges", "for slanted lines", [1, 2, 4], plain({ 1: "off", 2: "x2", 4: "x4" })),
-    S("inside", "light", "bulb", "smooth light", "soft shadows in corners"),
+    S("inside", "light", "bulb", "smooth light", "soft dark corners"),
     S("inside", "leaves", "leaf", "see through leaves", "off is faster"),
     S("inside", "sky", "sun", "nice sky", "sun and sunrise glow"),
     S("inside", "clouds", "cloud", "clouds", "off is a little faster"),
@@ -104,18 +106,20 @@ const SETTINGS = [
   ["how it starts", [
     S("mine", "newest", "download", "newest minecraft", "comes by itself"),
     S("mine", "direct", "castle", "start in my realm", "new. play opens your realm", null, null, { if: () => state.start?.engine.realm && state.mine.realm }),
+    S("mine", "menu", "cube", "HaveN world menu", "your worlds, here"),
+    S("mine", "cover", "film", "HaveN loading screen", "instead of minecraft's"),
     S("engine", "own", "cog", "engine", "HaveN's can do more", [false, true], plain({ false: "blockintosh", true: "HaveN" }), { if: () => state.start?.engine.found && state.start.engine.other }),
     S("me", "fex", "chip", "run with", "fex is newer", [false, true], (on) => plain({ false: "rosetta", true: "fex" })(on) + (on && parseInt(state.start?.mac.system) < 27 ? `<span class="needs">macos 27 required</span>` : "")),
     S("me", "draw", "brush", "who draws", "mullion is not finished", ["apple", "mullion"], plain()),
     S("mine", "quick", "glass", "faster waiting", "off if it freezes", null, null, { if: () => state.start?.engine.quick && !state.me?.fex }),
   ]],
   ["help", [
-    S("me", "older", "back", "older metal", "if the picture flickers"),
+    S("me", "older", "back", "older metal", "if it flickers"),
     S("me", "fresh", "reload", "fresh start", "if the start hangs"),
     S("report", "report", "page", "problem report", "for whoever helps you", null, () => plain()("make one"), { if: () => true }),
   ]],
   ["for makers", [
-    S("mine", "dev", "code", "developer mode", "packs, import and reload", null, null, { if: () => true }),
+    S("mine", "dev", "code", "developer mode", "for making packs", null, null, { if: () => true }),
     S("mine", "game", "cube", "play with", "cinnabar is off for now", ["minecraft", "cinnabar"], plain(), { off: !CINNABAR, if: () => state.mine.dev && state.start && "cinnabar" in state.start }),
   ]],
 ];
@@ -125,14 +129,14 @@ const TABS = { main: [], picture: ["picture"], minecraft: ["inside minecraft", "
 const LIVE = ["meter", "corner", "dev", "auto", "link"];
 /** the rows of the debug display (meter.js), to pick from */
 const PARTS = { slowest: "slowest frame", picture: "picture", chip: "graphics chip", work: "game's work", helper: "wine helper", memory: "memory", disk: "disk", heat: "heat", tip: "tips" };
-const picks = () => `<div class="picks">${Object.entries(PARTS).map(([id, name]) => { const on = !state.look.out.includes(id); return `<button class="btn ${on ? "green" : ""}" data-part="${id}" aria-pressed="${on}">${name}</button>`; }).join("")}</div>`;
+const picks = () => `<div class="picks" data-help="out">${Object.entries(PARTS).map(([id, name]) => { const on = !state.look.out.includes(id); return `<button class="btn ${on ? "green" : ""}" data-part="${id}" aria-pressed="${on}">${name}</button>`; }).join("")}</div>`;
 const ROWS = Object.fromEntries([...HUB, ...SETTINGS.flatMap(([, rows]) => rows)].map((r) => [r.id, r]));
 /** a value as it is saved, and as the player sees it: with what they changed and did not save yet */
-const saved = (r) => (r.id === "rate" ? (state.me?.fps === undefined || state.me.fps === null ? undefined : rate(state.me)) : r.at === "engine" ? state.start?.engine?.[r.id] : r.at === "inside" ? state.hopes[r.id] ?? state.me?.inside?.[r.id] : state[r.at]?.[r.id]);
-const value = (r) => state.draft[r.id] ?? saved(r);
+const saved = (r) => (r.id === "rate" ? (state.me?.fps === undefined || state.me.fps === null ? undefined : most(state.me.fps, state.me.vsync)) : r.at === "engine" ? state.start?.engine?.[r.id] : r.at === "inside" ? state.hopes[r.id] ?? state.me?.inside?.[r.id] : state[r.at]?.[r.id]);
+const value = (r) => { const v = state.draft[r.id] ?? saved(r); return r.id === "rate" && v ? most(v, value(ROWS.vsync)) : v; };
 const unsaved = () => Object.keys(state.draft).length;
-/** a plan with the player's one choice for the frames in place of the engine's two */
-const wishes = (p) => { const { fps, vsync, ...rest } = p.wish; return { rate: rate({ fps, vsync }), ...rest, ...p.inside }; };
+/** a plan, as the rows name its values */
+const wishes = (p) => { const { fps, ...rest } = p.wish; return { rate: most(fps, rest.vsync), ...rest, ...p.inside }; };
 /** which of the plans is set: everything a plan names counts, as far as this Minecraft has it */
 const planned = () => state.start.plans.find((p) => Object.entries(wishes(p)).every(([id, v]) => id === "edge" || value(ROWS[id]) === undefined || value(ROWS[id]) === null || String(value(ROWS[id])) === String(v)))?.id ?? "mixed";
 
@@ -145,10 +149,34 @@ function choice(id, title) {
 }
 const choices = () => (state.start?.engine?.found ? `<div class="choices">${choice("game", "play with")}${choice("own", "engine")}</div>` : "");
 
+/** a line of the Index: a colored square before it, a **strong** beginning, "- " for a list, "-# " for a small note, `12%` before a prize */
+const HUES = { blue: "8cc8f0", green: "86d858", red: "ff8a7a", gold: "f7c24e", gray: "a8acb8", coin: "f7c24e", shard: "7fe0f0" };
+function said(line) {
+  const strong = (x) => safe(small(x)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/&#96;|`/g, "");
+  if (!line) return `<p class="gap"></p>`;
+  const [, dot, rest] = line.match(/^:([a-z_]+): (.*)$/) ?? [], [, odds, prize] = line.match(/^`([^`]+)` (.*)$/) ?? [];
+  if (dot && (HUES[dot] || /^(armor|shield)_/.test(dot))) return `<p class="dot" style="--dot:#${HUES[dot] ?? LOOKS.tier[dot.split("_")[1]]?.[0] ?? "a8acb8"}">${strong(rest)}</p>`;
+  if (odds) return `<p class="odds"><span>${safe(odds.trim())}</span>${strong(prize)}</p>`;
+  if (/^\*\*[^*]+\*\*$/.test(line)) return `<h3>${strong(line.slice(2, -2))}</h3>`;
+  return line.startsWith("- ") ? `<p class="dot" style="--dot:#6d7280">${strong(line.slice(2))}</p>` : line.startsWith("-# ") ? `<p class="soft">${strong(line.slice(3))}</p>` : `<p>${strong(line)}</p>`;
+}
+/** the film of a topic's first page. (Read whole and played from memory: the launcher's own files can't be asked for piece by piece, as a video player wants it) */
+const FILMS = {};
+async function film() {
+  const box = $("film"), topic = state.text.guide.topics.find((x) => x.id === state.topic);
+  if (!box) return;
+  const name = box.dataset.film;
+  try { FILMS[name] ??= URL.createObjectURL(new Blob([await (await fetch(`art/clips/${name}.mp4`)).arrayBuffer()], { type: "video/mp4" })); } catch { return box.parentElement.remove(); }
+  if (!box.isConnected) return;
+  box.src = FILMS[name];
+  box.addEventListener("timeupdate", () => { const now = small(topic.says.findLast(([at]) => box.currentTime >= at)?.[1] ?? topic.says[0][1]); if ($("says") && $("says").textContent !== now) $("says").textContent = now; });
+  box.play().catch(() => (box.controls = true));
+}
+
 const draw = {
   home() {
     const s = step(), here = state.friends?.friends?.filter((f) => f.online).length ?? 0, { realm, tips } = state.text;
-    return `<div class="views" aria-hidden="true">${VIEWS.map((v, k) => `<img src="art/view_${v}.jpg" alt="" style="animation-delay:${k * 8 - 1.3}s">`).join("")}</div>
+    return `<div class="views" id="views" aria-hidden="true"><img src="art/view_${VIEWS[state.view]}.jpg" alt=""></div>
       <div class="bar top" data-tauri-drag-region></div><div class="bar low"></div><img class="title" src="art/title.png" alt="HaveN Clash">
       <div class="deck"><div class="corner l"><div>${tinted("HaveN Clash", "brand")}</div><div class="soft">season 1</div>${state.mine.realm && state.realms.one ? `<button data-to="realm" data-tab="mine" title="${safe(state.realms.one.name)}">realm: ${state.realms.one.count ?? "?"} playing</button>` : `<button data-to="realm">${realm.code ? "the realm is open" : "realm opens soon"}</button>`}</div>
       <div class="corner r">${plate() || `<button class="plate" id="signin">sign in</button>`}${state.me?.signedIn ? `<button data-to="friends">${here || "no"} friend${here === 1 ? "" : "s"} ${online(true)}</button>` : ""}</div>
@@ -194,8 +222,33 @@ const draw = {
       <div class="read" id="read" tabindex="0">${open.map((c) => `<section data-n="${c.n}">${first(c) < 0 ? "" : `<p class="plain">book ${ORDER[first(c)]}: ${words(b.books[first(c)].name)}</p>`}<h2>${c.n}. ${words(c.name)}</h2>${c.text.map((x) => `<p>${words(x)}</p>`).join("")}</section>`).join("")}
       <section class="ends"><img src="art/lock.png" alt=""><p class="plain">${words(b.sealed)}</p><p class="plain">${open.length} of ${all.length} chapters are open</p></section></div></div>`);
   },
+  /** the game's menu, but ours: HaveN clash first, one's own worlds with their pictures, then realms and friends. A click goes right in */
+  worlds() {
+    const { list } = state.realms, code = state.text.realm.code, known = list?.realms ?? [], haven = known.find(isHaven), rest = known.filter((x) => x !== haven), fr = (state.friends?.friends ?? []).filter((f) => f.world && !f.world.closed && !f.world.full && fits(f.world.version));
+    const MODE = ["survival", "creative", "adventure"], some = state.worlds;
+    const card = (w, k) => `<button class="world" data-go="${k}"><span class="shot-in">${w.face ? `<img src="${safe(w.face)}" alt="" decoding="async">` : `<img class="none" src="art/sky_ship.png" alt="">`}</span><b>${safe(w.name.toLowerCase())}</b><span class="soft">${MODE[w.mode] ?? "survival"}, ${w.played ? ago(w.played) : "never played"}</span></button>`;
+    const line = (name, note, attrs) => `<button class="row tall" ${attrs}><span class="what"><span class="name">${safe(name.toLowerCase())}</span><span class="soft name">${safe(small(note))}</span></span></button>`;
+    const far = [...rest.map((x) => line(x.name, x.open && !x.over ? `realm${x.count === null || x.count === undefined ? "" : `, ${x.count} playing`}` : "this realm is closed", x.open && !x.over ? `data-into="${safe(x.id)}"` : "disabled")), ...fr.map((f) => line(f.world.name, `${f.name.toLowerCase()}'s world`, `data-join="${safe(f.world.key)}"`))];
+    const open = haven && haven.open && !haven.over;
+    return `<img class="back" src="art/view_evening.jpg" alt=""><div class="bar top" data-tauri-drag-region></div><div class="bar low"></div><img class="title" src="art/title.png" alt="HaveN Clash">
+      <section class="menu"><div class="mine fill"><button class="first" ${open ? `data-into="${safe(haven.id)}"` : code && !haven ? 'id="join"' : 'data-to="realm"'}><img src="art/view_island.jpg" alt=""><span><b>${tinted("HaveN clash", "brand")}</b><span class="soft">${open ? `${haven.count ?? 0} playing now. press to play` : code && !haven ? "press to join the realm" : haven ? "the realm is closed right now" : "the realm opens soon"}</span></span></button>
+        <h2>your worlds</h2><div class="shelf">${some === null ? `<p class="soft">looking for your worlds...</p>` : some.length ? some.map(card).join("") : `<p class="soft">no worlds yet. make your first one in Minecraft's menu.</p>`}</div></div>
+        <div class="panel fill list"><div class="row top">realms and friends</div>${far.join("") || `<div class="row soft">${!state.mine.realms && !list ? "no friend has an open world right now." : "nobody is playing right now."}</div>`}${state.mine.realms || list ? "" : `<button class="row tall" data-realm="connect"><span class="what"><span>show my realms</span><span class="soft">looks them up at microsoft</span></span></button>`}</div></section>
+      <div class="menu-foot">${btn("", "Back", 'data-to="home"')}${btn("blue", "Minecraft's menu", 'data-plain="1"')}<span class="soft">make a new world there</span>${plate()}</div>`;
+  },
+  /** until Minecraft's window is there: the same picture as the loading screen over the game (cover.html) */
+  going() {
+    return `<img class="back clear" src="art/view_${VIEWS[state.view]}.jpg" alt=""><div class="bar top" data-tauri-drag-region></div><div class="bar low"></div><img class="title" src="art/title.png" alt="HaveN Clash">
+      <div class="on-way"><div class="big">${/^haven clash$/i.test(state.to ?? "") ? tinted("HaveN clash", "brand") : safe(small(state.to ?? "minecraft"))}</div><div class="xp" role="progressbar" aria-label="loading"><i></i></div><div id="on-way" aria-live="polite">${words(state.says || "getting ready...")}</div></div>`;
+  },
+  /** the Index of the Discord, the same pages: all topics first, then one topic with its list of pages, and its little film on the first */
   learn() {
-    return window_("How to play", `<div class="fill parts">${state.text.play.parts.map((p) => `<article class="panel"><span class="slot"><img src="art/${p.art}.png" alt=""></span><h2>${words(p.name)}</h2><p>${words(p.text)}</p></article>`).join("")}</div>`);
+    const all = state.text.guide.topics, one = all.find((x) => x.id === state.topic), pic = (n) => `<span class="slot"><img src="art/guide/${n}.png" alt=""></span>`;
+    if (!one) return window_("How to play", `<div class="fill parts">${all.map((x) => `<button class="panel" data-topic="${x.id}">${pic(x.art)}<span class="what"><b>${safe(small(x.name))}</b><span class="soft">${safe(small(x.line))}</span></span></button>`).join("")}</div>`);
+    const k = Math.min(state.leaf, one.pages.length - 1), p = one.pages[k];
+    return window_(one.name, `<div class="guide"><nav class="panel fill" aria-label="pages">${one.pages.map((x, n) => `<button data-leaf="${n}" ${n === k ? 'aria-current="true"' : ""}>${safe(small(x.name))}</button>`).join("")}</nav>
+      <div class="panel fill told" id="leaf" tabindex="0">${k === 0 && one.film ? `<figure><video id="film" data-film="${one.film}" muted loop playsinline aria-label="a little film: ${safe(small(one.line))}"></video><figcaption id="says">${safe(small(one.says[0][1]))}</figcaption></figure>` : ""}
+      <header>${pic(p.art)}<h2 style="color:#${p.colour}">${safe(small(p.title))}</h2></header>${p.text.map(said).join("")}</div></div>`, btn("blue", "All topics", 'data-topic=""'));
   },
   realm() {
     const r = state.text.realm, tab = state.tab, one = state.realms.one, own = !!one?.mine, making = own || tab === "packs" || tab === "news";
@@ -213,7 +266,7 @@ const draw = {
     const row = (r) => (r.id === "out" ? picks() : `<button class="row set ${r.id in state.draft ? "fresh" : ""}" data-set="${r.id}" ${r.off ? "disabled" : ""}>${line(r.art, r.name, r.note, r.show(value(r)))}</button>`);
     const groups = SETTINGS.filter(([t]) => TABS[part].includes(t)).map(([t, rows]) => [t, rows.filter(seen)]).filter(([, rows]) => rows.length);
     const list = {
-      main: () => (set ? `<button class="row set" data-set="all">${line("speed", "everything", "all in one click", level(planned()))}</button>${HUB.filter(seen).map(row).join("")}` : `<div class="row">${words(me?.failed ?? (start && !start.engine.found ? "Press Set up on the home page first, then your settings are here." : "Looking..."))}</div>`),
+      main: () => (set ? `<button class="row set" data-set="all" data-name="everything">${line("speed", "everything", "all in one click", level(planned()))}</button>${HUB.filter(seen).map(row).join("")}` : `<div class="row">${words(me?.failed ?? (start && !start.engine.found ? "Press Set up on the home page first, then your settings are here." : "Looking..."))}</div>`),
       display: () => (ROWS.meter ? row(ROWS.meter) : ""),
       more: () => `<div class="row set">${line("person", me?.signedIn ? safe(String(me.name ?? "signed in").toLowerCase()) : "not signed in", me?.signedIn ? `<span class="marks">${mark(me.signedIn, "xbox")}${mark(me.store, "store")}</span>` : "on microsoft's own page", me?.signedIn ? btn("red", "Sign out", 'id="signout"') : btn("blue", "Sign in", 'id="signin"'))}</div>
         <div class="row set">${line("screen", start ? safe(start.mac.chip.toLowerCase()) : "your mac", start ? `${start.mac.memory} gb, macos ${safe(start.mac.system)}` : "", "")}</div>
@@ -222,7 +275,7 @@ const draw = {
     const tabs = `<div class="places tabs-in" style="grid-template-columns:repeat(${Object.keys(TABS).length},minmax(0,1fr))">${Object.keys(TABS).map((id) => `<button class="btn ${id === part ? "green" : ""}" data-part-of="${id}" ${id === part ? 'aria-current="true"' : ""}>${id}</button>`).join("")}</div>`;
     const save = `${wait ? btn("", "Undo", 'id="undo"') : ""}${btn("green", "Save changes", `id="save" ${wait ? "" : "disabled"}`)}`;
     return window_("Settings", `${tabs}<div class="panel fill">${list}${groups.map(([t, rows], k) => `${groups.length > 1 && (k || list) ? `<h2 class="row top">${t}</h2>` : ""}${rows.map(row).join("")}`).join("")}</div>
-      ${part === "main" && set ? `<div class="foot">${btn("blue", "Best for my Mac", 'data-set="best"')}${me.inside?.graphics !== undefined ? btn("gold", "Smooth vibrant", 'data-set="vibrant"') : ""}</div>` : ""}
+      ${part === "main" && set ? `<div class="foot">${btn("blue", "Best for my Mac", 'data-set="best" data-name="best for my mac"')}${me.inside?.graphics !== undefined ? btn("gold", "Smooth vibrant", 'data-set="vibrant" data-name="smooth vibrant"') : ""}</div>` : ""}
       <p class="under note">${state.game ? "minecraft is open: changes count from its next start.<br>" : ""}NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>`, save);
   },
   dev() {
@@ -242,7 +295,7 @@ const draw = {
 };
 
 // ------------------------------------------------------------------ the realm page's three parts
-const ago = (ms) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`; };
+const ago = (ms) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`; };
 /** is this one HaveN Clash itself? By its number, once the realm is open; before that its owner sees it by its name */
 const isHaven = (x) => (state.text.realm.id ? x.id === state.text.realm.id : x.mine && /haven/i.test(x.name));
 const realms = {
@@ -431,12 +484,15 @@ async function onRealm(b) {
   }
 }
 
+let drawn = "", tabbed = "";
 function show(page = state.page, quiet = false) {
   const moved = page !== state.page || !quiet;
   if (state.page === "settings" && page !== "settings" && page !== "home" && unsaved()) tell("Your new settings are not saved yet. Go back and press save changes.");
   state.page = page;
+  document.body.classList.toggle("whole", WHOLE.includes(page));
   watch();
-  $("tabs").innerHTML = [...PAGES, ...(state.mine.dev ? [DEV] : [])].map(([id, name, art]) => `<button data-to="${id}" ${id === page ? 'aria-current="page"' : ""}><span class="slot"><img src="art/${art}.png" alt=""></span><span>${words(name)}</span></button>`).join("");
+  const tabs = [...PAGES, ...(state.mine.dev ? [DEV] : [])].map(([id, name, art]) => `<button data-to="${id}" ${id === page ? 'aria-current="page"' : ""}><span class="slot"><img src="art/${art}.png" alt=""></span><span>${words(name)}</span></button>`).join("");
+  if (tabs !== tabbed) $("tabs").innerHTML = tabbed = tabs;
   // (on the home page only what is told changes while it is open: its pictures go on moving)
   if (!moved && page === "home" && document.querySelector(".deck")) {
     const next = document.createElement("div");
@@ -444,12 +500,56 @@ function show(page = state.page, quiet = false) {
     return document.querySelector(".deck").replaceWith(next.querySelector(".deck"));
   }
   const at = moved ? 0 : (document.querySelector(".fill")?.scrollTop ?? 0);
-  $("main").innerHTML = draw[page]();
+  const page_ = draw[page]();
+  // (told again, and nothing is new: then nothing is drawn anew)
+  if (!moved && page_ === drawn) return hint();
+  $("main").innerHTML = drawn = page_;
   if (document.querySelector(".fill")) document.querySelector(".fill").scrollTop = at;
   if (page === "book") reading();
+  if (page === "learn") film();
+  hint(moved);
   if (page === "realm") preview();
   if (moved && page === "dev") look();
   if (moved && page === "realm") enter(state.tab);
+  if (moved && page === "worlds") { look_up(); if (signedIn() && state.mine.realms) askRealms(true).then(() => state.page === "worlds" && show("worlds", true)); }
+}
+/** the worlds are read in the background, long before the player presses Play: so the menu is there at once */
+async function look_up() {
+  const now = await ask("my_worlds").catch(() => []), same = JSON.stringify(now) === JSON.stringify(state.worlds);
+  state.worlds = now;
+  if (!same && state.page === "worlds") show("worlds", true);
+}
+/** Play: to our own world menu, or right on, as the player has it in the settings */
+const open_ = () => (state.mine.menu && !(state.mine.direct && state.mine.realm) ? show("worlds") : play());
+/** the pictures on the home page: only the one that is seen, and the next one for the moment they change. Every one is unpacked before it comes,
+ *  so a change of page or picture never waits for it. While Minecraft runs or the window can't be seen, nothing moves */
+const ready = {};
+const unpack = (name) => (ready[name] ??= Object.assign(new Image(), { src: `art/view_${name}.jpg` })).decode().catch(() => {});
+async function nextView() {
+  if (state.page !== "home" || state.game || document.hidden) return;
+  const next = (state.view + 1) % VIEWS.length;
+  await unpack(VIEWS[next]);
+  const box = $("views"), old = box?.lastElementChild;
+  if (!box) return;
+  const img = Object.assign(new Image(), { src: `art/view_${VIEWS[next]}.jpg`, alt: "", className: "new" });
+  await img.decode().catch(() => {});
+  state.view = next;
+  box.append(img);
+  setTimeout(() => old?.remove(), 1300);
+}
+/** what a setting does, beside the mouse as with an item in Minecraft, or under the row that the keyboard is on. Its last line: what it does to the speed */
+let mouse = null;
+function hint(gone = false) {
+  const box = $("hint"), under = !gone && mouse && document.elementFromPoint(mouse.x, mouse.y), key = !mouse && document.activeElement;
+  const row = state.page === "settings" && (under || key)?.closest?.("[data-set],[data-help]"), help = row && state.text.help[row.dataset.set ?? row.dataset.help];
+  box.classList.toggle("on", !!help);
+  if (!help) return;
+  const id = row.dataset.set ?? row.dataset.help;
+  if (box.dataset.id !== id) { box.dataset.id = id; box.innerHTML = `<b>${ROWS[id]?.name || row.dataset.name || "what it shows"}</b><p>${safe(help.text)}</p><p class="speed ${help.kind}"><span>speed</span>${safe(help.speed)}</p>`; }
+  const r = row.getBoundingClientRect(), at = mouse ?? { x: r.left + 40, y: r.bottom - 12 }, w = box.offsetWidth, h = box.offsetHeight;
+  const low = at.y + 22 + h > innerHeight - 8;
+  box.style.left = `${Math.min(at.x + 18, innerWidth - w - 8)}px`;
+  box.style.top = `${Math.max(8, low ? at.y - h - 14 : at.y + 22)}px`;
 }
 /** what a part of the realm page needs to know, asked when it is opened */
 function enter(tab) {
@@ -495,6 +595,7 @@ async function refresh() {
   if (!state.me.failed) localStorage.me = JSON.stringify(state.me); // (the next opening shows this at once, and asks meanwhile)
   show(state.page, true);
   await tune();
+  if (state.me.game && state.worlds === null) look_up();
   if (state.me.signedIn) await meet();
 }
 /** what would make Minecraft slow right now: asked while the home page is open, and never while the game runs */
@@ -515,11 +616,8 @@ const fits = (version) => !version || !state.me?.game || same(version) === same(
 async function joinWorld(key) {
   const who = state.friends?.friends?.find((f) => f.world?.key === key)?.name ?? "your friend";
   if (state.game) return tell(`Minecraft is open: press Play there, then Friends. ${who}'s world is in the list.`);
-  if (step().go !== play) { show("home"); return step().go?.(); }
-  state.to = who;
-  show("home");
-  await play(key);
-  state.to = null;
+  if (!step().tip) { show("home"); return step().go?.(); }
+  await play({ world: key }, `${who.toLowerCase()}'s world`);
 }
 async function long(what, args) {
   if (state.busy) return tell("One moment, I'm still busy with the last thing.");
@@ -577,11 +675,24 @@ async function signIn() {
   await fill();
   if (again && state.me?.game) await play(); // (they pressed Play before: it goes on by itself, once)
 }
-async function play(world = null) {
+/** to: where it starts, {load: one's own world}, {realm} or {world: a friend's}; nothing: Minecraft's own menu. name: what the loading screen calls it */
+async function play(to = {}, name = "") {
   state.tip += 1;
   await (unsaved() ? save() : flush());
   const { cool, room, apple, buffer, quick, direct, realm } = state.mine;
-  if (!(await long("play", { extras: { cool, room, apple, buffer, quick, realm: direct && !world ? realm : null, world } })) && !signedIn()) state.wants = true;
+  // (without vsync only two frames in line would still hold Minecraft at the screen's own number: measured, 60 instead of 118)
+  if (state.busy) return tell("One moment, I'm still busy with the last thing.");
+  const plain = !to.load && !to.realm && !to.world, into = plain && direct && realm ? { realm } : to;
+  state.to = name || (into.realm && state.realms.one?.name) || "";
+  localStorage.view = state.view;
+  state.says = "";
+  state.missed = false;
+  if (state.mine.cover) show("going");
+  const went = await long("play", { extras: { cool, room, apple, buffer: buffer || state.me?.vsync === false, quick, realm: into.realm ?? null, world: into.world ?? null, load: into.load ?? null, cover: state.mine.cover ? state.to : null } });
+  state.to = null;
+  if (!went && !signedIn()) state.wants = true;
+  if (state.page === "going") show("home");
+  look_up();
 }
 /** the player's choices are written once they stop clicking, one after the other, and always before the game starts */
 let due = {}, timer, trouble = false, saving = Promise.resolve();
@@ -623,7 +734,7 @@ function put(values, now = state.page !== "settings") {
   for (const [id, v] of Object.entries(values)) {
     const r = ROWS[id] ?? { at: id === "link" ? "inside" : "mine" };
     if (!now && !LIVE.includes(id)) { if (String(saved(r)) === String(v)) delete state.draft[id]; else state.draft[id] = v; }
-    else if (id === "rate") { const two = frames(v); Object.assign(state.me, two); Object.assign(due, two); }
+    else if (id === "rate" || id === "vsync") { const vsync = values.vsync ?? state.me.vsync, two = { fps: most(values.rate ?? state.me.fps, vsync), vsync }; Object.assign(state.me, two); Object.assign(due, two); }
     else if (r.at === "mine") state.mine[id] = v;
     else if (r.at === "inside") state.hopes[id] = v;
     else { state.me[id] = v; due[id] = v; }
@@ -671,7 +782,7 @@ async function tune() {
   if (localStorage.tuned || state.me.failed || state.me.fps === undefined || state.busy) return;
   localStorage.tuned = "2";
   const p = state.start.plans.find((x) => x.id === state.start.mac.best);
-  if (state.me.fps === null || state.me.sharp) { const { fps, vsync, ...rest } = p.wish; put({ rate: rate({ fps, vsync }), ...rest }, true); }
+  if (state.me.fps === null || state.me.sharp) { const { fps, ...rest } = p.wish; put({ rate: fps, ...rest }, true); }
 }
 
 // ------------------------------------------------------------------ Developer mode
@@ -701,9 +812,12 @@ const reload = (all) => ask("dev_reload", { all }).catch((e) => tell(String(e)))
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button");
   if (!b || b.disabled) return;
+  if (b.dataset.to === "learn") state.topic = "";
   if (b.dataset.to) { if (b.dataset.to === "realm") state.tab = b.dataset.tab ?? "all"; return show(b.dataset.to); }
   if (b.dataset.open) return ask("open", { what: b.dataset.open }).catch((x) => tell(String(x)));
   if (b.dataset.chapter) { state.chapter = +b.dataset.chapter; return show("story", true); }
+  if (b.dataset.topic !== undefined) { state.topic = b.dataset.topic; state.leaf = 0; return show("learn"); }
+  if (b.dataset.leaf) { state.leaf = +b.dataset.leaf; show("learn", true); return void ($("leaf").scrollTop = 0); }
   if (b.dataset.tab) { state.tab = b.dataset.tab; state.news.said = ""; show("realm", true); return enter(state.tab); }
   if (b.dataset.news) return onNews(b);
   if (b.dataset.pick) { const id = b.dataset.pick, now = chosen().map((p) => `${p.kind}/${p.folder}`); state.mine.packs = now.includes(id) ? now.filter((x) => x !== id) : [...now, id]; keep(); return show("realm", true); }
@@ -725,6 +839,9 @@ document.addEventListener("click", async (e) => {
   if (b.dataset.read) return $("read").scrollTo({ top: document.querySelector(`[data-n="${b.dataset.read}"]`).offsetTop - 14, behavior: "smooth" });
   if (b.dataset.partOf) { state.part = b.dataset.partOf; document.querySelector(".fill").scrollTop = 0; return show("settings", true); }
   if (b.dataset.join) return joinWorld(b.dataset.join);
+  if (b.dataset.go) { const w = state.worlds[+b.dataset.go]; return play({ load: w.id }, w.name); }
+  if (b.dataset.into) return play({ realm: b.dataset.into }, state.realms.list?.realms.find((x) => x.id === b.dataset.into)?.name ?? "");
+  if (b.dataset.plain) return play();
   if (b.id === "save") return save();
   if (b.id === "undo") { state.draft = {}; keep(); return show("settings", true); }
   if (b.id === "play") return step().go?.();
@@ -736,16 +853,23 @@ document.addEventListener("click", async (e) => {
   // (closing Minecraft from outside loses what is not saved: it asks once, in the button itself)
   if (b.id === "stop") { if (b.dataset.sure) return ask("stop").catch((x) => tell(String(x))); b.dataset.sure = 1; b.textContent = "sure?"; }
 });
+document.addEventListener("pointermove", (e) => { mouse = { x: e.clientX, y: e.clientY }; if (state.page === "settings") hint(); });
+document.addEventListener("scroll", () => state.page === "settings" && hint(), { passive: true, capture: true });
+document.documentElement.addEventListener("pointerleave", () => hint(true));
+document.addEventListener("focusin", () => state.page === "settings" && !mouse && hint());
 document.addEventListener("input", (e) => { const id = { "news-title": "title", "news-text": "text" }[e.target.id]; if (id) { state.news[id] = e.target.value; preview(); } });
 document.addEventListener("keydown", (e) => {
-  const box = $("read"), by = { ArrowDown: 72, ArrowUp: -72, PageDown: box?.clientHeight - 48, PageUp: 48 - box?.clientHeight, " ": box?.clientHeight - 48 }[e.key];
+  if (e.key === "Tab") mouse = null;
+  if (e.key === "Escape" && state.page === "worlds") return show("home");
+  const box = $("read") ?? $("leaf"), by = { ArrowDown: 72, ArrowUp: -72, PageDown: box?.clientHeight - 48, PageUp: 48 - box?.clientHeight, " ": box?.clientHeight - 48 }[e.key];
   if (box && by && !e.target.closest("button")) { e.preventDefault(); box.scrollBy({ top: by, behavior: "smooth" }); }
   if (state.page === "settings" && e.key === "s" && e.metaKey) { e.preventDefault(); save(); }
 });
-hear("say", (t) => { state.says = t; if (state.load === 100) Object.assign(state, { load: null, got: "" }); if (state.page === "home") show("home", true); });
+hear("say", (t) => { state.says = t; if (state.load === 100) Object.assign(state, { load: null, got: "" }); if (state.page === "home") show("home", true); if ($("on-way")) $("on-way").innerHTML = words(t); });
 const gb = (n) => (n / 1e9).toFixed(1);
 hear("load", (l) => { state.load = Math.min(100, Math.round((100 * l.done) / l.all)); state.got = `: ${gb(l.done)} of ${gb(l.all)} GB`; if (state.page === "home") show("home", true); });
-hear("game", (on) => { state.game = on; state.load = null; show(state.page, true); });
+hear("game", (on) => { state.game = on; state.load = null; if (on && state.page === "going") state.page = "home"; show(state.page, true); });
+hear("arrived", (yes) => { if (yes || !state.to) return; state.missed = true; if (state.page === "home") show("home", true); });
 hear("display", ({ on, wrong }) => { if (wrong) tell(wrong); state.mine.meter = on; watched = on && state.mine.corner; keep(); show(state.page, true); });
 hear("look", (l) => { state.look = l; if (state.page === "settings") show("settings", true); });
 hear("link", (l) => { state.line = l; if (l.fine === false) tell(`Minecraft says: ${l.said || "that did not work."}`); if (state.page === "dev") show("dev", true); });
@@ -757,10 +881,10 @@ hear("changed", (c) => {
 hear("tauri://drag-drop", ({ paths }) => { if (state.mine.dev && paths?.length) { show("dev"); paths.reduce((before, p) => before.then(() => bring(p)), Promise.resolve()); } });
 
 (async () => {
-  const names = ["season", "book", "play", "realm", "tips", "colours"];
+  const names = ["season", "book", "guide", "realm", "tips", "colours", "help"];
   (await Promise.all([...names.map(content), document.fonts.load("16px HaveN")])).slice(0, names.length).forEach((t, k) => (state.text[names[k]] = t));
   Object.assign(LOOKS, state.text.colours);
-  try { state.me = JSON.parse(localStorage.me ?? "null"); state.start = JSON.parse(localStorage.start ?? "null"); Object.assign(state.mine, JSON.parse(localStorage.mine ?? "{}")); state.hopes = JSON.parse(localStorage.hopes ?? "{}"); state.draft = Object.fromEntries(Object.entries(JSON.parse(localStorage.draft ?? "{}")).filter(([id]) => ROWS[id])); } catch { /* (nothing remembered) */ }
+  try { state.me = JSON.parse(localStorage.me ?? "null"); state.start = JSON.parse(localStorage.start ?? "null"); Object.assign(state.mine, JSON.parse(localStorage.mine ?? "{}")); state.hopes = JSON.parse(localStorage.hopes ?? "{}"); state.draft = Object.fromEntries(Object.entries(JSON.parse(localStorage.draft ?? "{}")).filter(([id, v]) => ROWS[id] && (id !== "rate" || +v >= 0))); } catch { /* (nothing remembered) */ }
   if (state.mine.realm) state.mine.realms = true; // (connected before there was a list)
   show("home");
   if (state.mine.dev) listen();
@@ -774,6 +898,8 @@ hear("tauri://drag-drop", ({ paths }) => { if (state.mine.dev && paths?.length) 
   check();
   fill().then(askNewer);
   setInterval(askNewer, 3 * 3600 * 1000);
+  setInterval(nextView, 9000);
+  for (const v of new Set([...Object.values(BEHIND), "evening"])) await unpack(v);
   setInterval(() => !document.hidden && state.page === "home" && check(), 30000);
   addEventListener("focus", check);
   setInterval(() => { state.tip += 1; if (state.page === "home" && !document.hidden) show("home", true); }, 12000);
