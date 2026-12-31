@@ -1,4 +1,7 @@
 {
+  "0.9.1": [
+    ["sparkle", "packs open better", "More kinds of pack files work. If one does not, I say what is wrong with it."]
+  ],
   "0.9.0": [
     ["glass", "benchmark", "Press control, option and B in a world. It counts for a minute how well your game runs."],
     ["sparkle", "shader packs", "Drop one on this window. You see how heavy it is before it is on."],

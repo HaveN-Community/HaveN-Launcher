@@ -112,19 +112,64 @@ pub fn export(packs: &[PathBuf], into: &Path) -> Answer<PathBuf> {
     out.exists().then_some(out).ok_or("I couldn't write the file.".into())
 }
 
+/// why a file can't be opened, in words that help. (Only asked once it went wrong)
+fn trouble(file: &Path) -> &'static str {
+    use std::io::{ErrorKind, Read};
+    let mut head = Vec::new();
+    match std::fs::File::open(file).and_then(|f| f.take(512).read_to_end(&mut head)) {
+        Err(e) if e.kind() == ErrorKind::NotFound => return "This file is not there any more. Download it again.",
+        Err(e) if e.kind() == ErrorKind::PermissionDenied => return "Your Mac does not let me read this file. Put it on your Desktop, or allow HaveN Launcher under System Settings, Privacy & Security, Files & Folders.",
+        Err(_) => return "I couldn't read this file.",
+        Ok(_) => {}
+    }
+    let text = String::from_utf8_lossy(&head).trim_start_matches('\u{feff}').trim_start().to_lowercase();
+    if head.is_empty() {
+        "This file is empty. The download did not work, so try it again."
+    } else if text.starts_with('<') {
+        "This is a web page and not the pack. Go to the page of the pack again and press its real download button."
+    } else if locked(&head) {
+        "This file is locked with a password. I can't open it."
+    } else if head.starts_with(b"PK") {
+        "Only a part of this file is here. Download it again and wait until it is done."
+    } else {
+        "There is no pack in this file. Look for one that ends with .mcpack or .mcaddon."
+    }
+}
+fn locked(head: &[u8]) -> bool {
+    head.starts_with(b"PK\x03\x04") && head.get(6).is_some_and(|b| b & 1 == 1)
+}
+
 /// everything out of an archive, after a look at what it wants to write and where
 pub(crate) fn unpack(file: &Path, into: &Path) -> Answer<()> {
-    let names = run("/usr/bin/unzip", &["-Z1".as_ref(), file.as_os_str()], None)?;
+    use std::io::Read;
+    let (zip, tar) = ("/usr/bin/unzip", "/usr/bin/bsdtar");
+    let mut head = Vec::new();
+    let _ = std::fs::File::open(file).and_then(|f| f.take(8).read_to_end(&mut head));
+    if locked(&head) {
+        return Err(trouble(file).into());
+    }
+    // (some makers pack with RAR or 7z and only change the end of the name)
+    let other = head.starts_with(b"Rar!") || head.starts_with(b"7z\xbc\xaf");
+    let why = |_| trouble(file).to_string();
+    let names = if other { run(tar, &["-tf".as_ref(), file.as_os_str()], None) } else { run(zip, &["-Z1".as_ref(), file.as_os_str()], None) }.map_err(why)?;
     let bad = |n: &str| n.starts_with('/') || n.split(['/', '\\']).any(|p| p == "..") || n.contains(':');
     if names.lines().count() > MOST_FILES || names.lines().any(bad) {
         return Err("This file wants to write where it may not. I left it alone.".into());
     }
-    let sum = run("/usr/bin/unzip", &["-Zt".as_ref(), file.as_os_str()], None)?;
-    if sum.split_once(" bytes uncompressed").and_then(|(a, _)| a.split(' ').next_back()?.parse::<u64>().ok()).is_none_or(|n| n > MOST_BYTES) {
+    let size = if other {
+        let list = run(tar, &["-tvf".as_ref(), file.as_os_str()], None).map_err(why)?;
+        list.lines().map(|l| l.split_whitespace().nth(4)?.parse::<u64>().ok()).try_fold(0u64, |a, n| a.checked_add(n?))
+    } else {
+        run(zip, &["-Zt".as_ref(), file.as_os_str()], None).map_err(why)?.split_once(" bytes uncompressed").and_then(|(a, _)| a.split(' ').next_back()?.parse().ok())
+    };
+    if size.is_none_or(|n| n > MOST_BYTES) {
         return Err("This file is too big.".into());
     }
     std::fs::create_dir_all(into).map_err(|_| "I couldn't unpack this file.".to_string())?;
-    run("/usr/bin/unzip", &["-qq".as_ref(), "-o".as_ref(), file.as_os_str(), "-d".as_ref(), into.as_os_str()], None)?;
+    // (unzip knows only the usual way of packing. The Mac's other program knows the newer ones as well)
+    if other || run(zip, &["-qq".as_ref(), "-o".as_ref(), file.as_os_str(), "-d".as_ref(), into.as_os_str()], None).is_err() {
+        run(tar, &["-xf".as_ref(), file.as_os_str(), "-C".as_ref(), into.as_os_str()], None).map_err(why)?;
+    }
     Ok(())
 }
 /// the packs in a folder; archives inside of an archive are opened too, once
@@ -307,6 +352,45 @@ mod tests {
         std::fs::write(p.join("mojang/development_behavior_packs/one/main.js"), "new").unwrap();
         let again = changed(&p.join("mojang"));
         assert!(again.0 > code && again.1 == rest && rest.is_some());
+        std::fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
+    fn says_what_is_wrong_with_a_file() {
+        let p = std::env::temp_dir().join(format!("haven-unpack-{}", std::process::id()));
+        std::fs::create_dir_all(&p).unwrap();
+        let made = Command::new("/usr/bin/python3").current_dir(&p).args(["-I", "-c", r#"
+import zipfile
+M = '{"header":{"name":"x"},"modules":[{"type":"resources"}]}'
+def make(name, how):
+    with zipfile.ZipFile(name, "w", how) as z:
+        z.writestr("Sun/manifest.json", M); z.writestr("Sun/textures/a.png", "x" * 9000)
+make("usual.mcpack", 8); make("newer.mcpack", 14); make("other.mcpack", 12)
+d = open("usual.mcpack", "rb").read()
+open("part.mcpack", "wb").write(d[:-40])
+open("locked.mcpack", "wb").write(d[:6] + bytes([d[6] | 1]) + d[7:])
+open("page.mcpack", "w").write("<!DOCTYPE html><html></html>")
+open("empty.mcpack", "w").close()
+open("words.mcpack", "w").write("hello")
+with zipfile.ZipFile("out.mcpack", "w") as z: z.writestr("../evil.txt", "x")
+"#]).status().unwrap();
+        assert!(made.success());
+        assert!(Command::new("/usr/bin/bsdtar").current_dir(&p).args(["--format=7zip", "-cf", "seven.mcpack", "usual.mcpack"]).status().unwrap().success());
+        for name in ["usual", "newer", "other"] {
+            let (into, mut all) = (p.join(name), Vec::new());
+            unpack(&p.join(format!("{name}.mcpack")), &into).unwrap();
+            found(&into, 0, &mut all).unwrap();
+            assert_eq!((all.len(), std::fs::metadata(into.join("Sun/textures/a.png")).unwrap().len()), (1, 9000), "{name}");
+        }
+        let mut all = Vec::new();
+        unpack(&p.join("seven.mcpack"), &p.join("seven")).unwrap();
+        found(&p.join("seven"), 0, &mut all).unwrap();
+        assert_eq!(all.len(), 1);
+        for (name, word) in [("part", "Only a part"), ("locked", "password"), ("page", "web page"), ("empty", "empty"), ("words", "no pack"), ("gone", "not there"), ("out", "may not")] {
+            let said = unpack(&p.join(format!("{name}.mcpack")), &p.join("no")).unwrap_err();
+            assert!(said.contains(word), "{name}: {said}");
+        }
+        assert!(!p.join("evil.txt").exists());
         std::fs::remove_dir_all(p).unwrap();
     }
 }
