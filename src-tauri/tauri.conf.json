@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "HaveN Launcher",
+  "version": "0.4.1",
+  "identifier": "gg.havenclash.launcher",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "HaveN Launcher",
+        "width": 1180,
+        "height": 740,
+        "minWidth": 960,
+        "minHeight": 620,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "backgroundColor": "#050508"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: https://images-eds-ssl.xboxlive.com https://images-eds.xboxlive.com; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "category": "Game",
+    "copyright": "AGPL-3.0. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns"],
+    "macOS": { "minimumSystemVersion": "15.0", "signingIdentity": "-" }
+  }
+}

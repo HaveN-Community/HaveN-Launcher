@@ -1,0 +1,52 @@
+{
+  "season": "Season 1",
+  "name": "HaveN Clash",
+  "line": "Ten friends, one island, and a storm that never left.",
+  "chapters": [
+    {
+      "name": "Waking up",
+      "who": "skerry",
+      "text": "Your ship fell out of a purple storm and you wake up on a strange island. Skerry finds you on the pier. Meet the town, step through the portal and wake your plot. This chapter is also the tutorial."
+    },
+    {
+      "name": "The corrupted typhoon",
+      "who": "twill"
+    },
+    {
+      "name": "The field that glowed",
+      "who": "clover"
+    },
+    {
+      "name": "Don't drink the purple one",
+      "who": "fenn"
+    },
+    {
+      "name": "The first plot",
+      "who": "bramble"
+    },
+    {
+      "name": "A machine with a heart",
+      "who": "cobb"
+    },
+    {
+      "name": "Fifty good years",
+      "who": "quill"
+    },
+    {
+      "name": "The offering",
+      "who": "latch"
+    },
+    {
+      "name": "The night I hit one",
+      "who": "skerry"
+    },
+    {
+      "name": "The clash",
+      "who": "hal"
+    },
+    {
+      "name": "The night you came",
+      "who": "dot"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "code": null,
+  "id": null,
+  "plans": [
+    { "name": "core", "look": "rarity.uncommon", "price": "$3.99", "who": "you + 2 players", "room": "5 gb", "note": "a small realm for close friends", "where": "game" },
+    { "name": "plus", "look": "rarity.rare", "price": "$7.99", "who": "you + 10 players", "room": "10 gb", "note": "the first month is free, once", "where": "game" },
+    { "name": "pro", "look": "rarity.legendary", "price": "$29.99", "who": "you + 50 players", "room": "25 gb", "note": "the first 14 days cost $1. this is the size HaveN Clash is made for", "where": "web" }
+  ],
+  "steps": [
+    "Press Play and wait until Minecraft is open.",
+    "Open the list of Realms in Minecraft.",
+    "Choose to join with a code, and type it in.",
+    "Next time HaveN Clash is already in your list."
+  ],
+  "rules": [
+    "Be nice to everybody.",
+    "No cheats and no auto clickers in raids.",
+    "Never share your password with anybody."
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "name": "The HaveN Clash trilogy",
+  "sealed": "Still sealed. Finish this chapter in game to read it.",
+  "books": [
+    {
+      "name": "The typhoon",
+      "chapters": [
+        {
+          "n": 1,
+          "name": "Waking up",
+          "text": [
+            "There is an old map that ends at the Far Lands, where the world breaks into walls and the sea falls off the edge. Everyone who saw it had the same thought. Somebody should go and look.",
+            "Skerry got it from an old sailor, who said that there was one more just like it somewhere, and that the two should never meet. Skerry laughed about that for years.",
+            "Ten friends went. Skerry had a ship that could fly, and they named it the Frying Pan. Twill packed coats. Dot packed bread. Bramble packed things to sell.",
+            "For weeks there was only blue sky. On the last evening they danced on the deck, because the walls of the Far Lands were finally in sight.",
+            "Then the sky ahead of them went dark. It did not look like weather. It looked like it was waiting.",
+            "The clouds closed over the ship. A bolt of purple lightning hit the balloon, and instead of burning out it began to spread.",
+            "The ship fell out of the sky for a very long time. When it stopped, there was an island under it that was not on the map."
+          ]
+        },
+        {
+          "n": 2
+        },
+        {
+          "n": 3
+        },
+        {
+          "n": 4
+        }
+      ]
+    },
+    {
+      "name": "The angels",
+      "chapters": [
+        {
+          "n": 5
+        },
+        {
+          "n": 6
+        },
+        {
+          "n": 7
+        },
+        {
+          "n": 8
+        }
+      ]
+    },
+    {
+      "name": "The clash",
+      "chapters": [
+        {
+          "n": 9
+        },
+        {
+          "n": 10
+        },
+        {
+          "n": 11
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,241 @@
+{
+ "rarity": {
+  "common": [
+   "8b929d",
+   "c4cad2"
+  ],
+  "uncommon": [
+   "3ecb56",
+   "b8f56a"
+  ],
+  "rare": [
+   "3a76f0",
+   "62ceff"
+  ],
+  "epic": [
+   "7a3cf2",
+   "ae4cf6",
+   "f49cff"
+  ],
+  "legendary": [
+   "ff8e20",
+   "ffc832",
+   "fff2a4"
+  ],
+  "mythic": [
+   "ff7460",
+   "f2243a",
+   "b02f47"
+  ],
+  "exotic": [
+   "ff8cd2",
+   "ff4fae",
+   "b140ea"
+  ],
+  "divine": [
+   "ffde45",
+   "fffbe2"
+  ],
+  "celestial": [
+   "38d8ff",
+   "ff86dc"
+  ],
+  "astral": [
+   "10b0bc",
+   "74f58a"
+  ],
+  "cosmic": [
+   "6a78ff",
+   "b062ff",
+   "ff84ce"
+  ],
+  "ethereal": [
+   "f6f7ff",
+   "62daff",
+   "a070ff"
+  ],
+  "cendent": [
+   "ff7a38",
+   "ffe068",
+   "38d6f6"
+  ],
+  "godlike": [
+   "dc2440",
+   "ff5632",
+   "ffce48"
+  ],
+  "infinite": [
+   "ff4f6e",
+   "ffb52e",
+   "5ae26a",
+   "2ec4f8",
+   "9a62ff",
+   "ff64d2"
+  ]
+ },
+ "tier": {
+  "leather": [
+   "f6cc92",
+   "b87648"
+  ],
+  "copper": [
+   "e88e5a",
+   "8e4630"
+  ],
+  "golden": [
+   "ffee7a",
+   "f69e26"
+  ],
+  "chainmail": [
+   "c0c7d3",
+   "70768a"
+  ],
+  "iron": [
+   "ffffff",
+   "b4c0d6"
+  ],
+  "emerald": [
+   "a4ff90",
+   "16ae62"
+  ],
+  "diamond": [
+   "9effec",
+   "2aaae2"
+  ],
+  "netherite": [
+   "c07ee6",
+   "643696"
+  ],
+  "ender": [
+   "fabaff",
+   "984ae4"
+  ],
+  "echo": [
+   "5cf4e6",
+   "12769e"
+  ]
+ },
+ "place": {
+  "dock": [
+   "ff7a3c",
+   "ffb04a",
+   "fff0c0"
+  ],
+  "auction": [
+   "22a894",
+   "3fe0c0",
+   "e8fff4"
+  ],
+  "chests": [
+   "9a5cff",
+   "c88aff",
+   "ffc2f4"
+  ],
+  "market": [
+   "22b8a0",
+   "3fe0c0",
+   "ffe27a"
+  ],
+  "farm": [
+   "6cc83c",
+   "a4e04a",
+   "ffe45c"
+  ],
+  "plot": [
+   "ff4a5a",
+   "ff7a4a",
+   "ffd27a"
+  ],
+  "sky": [
+   "7a9cff",
+   "a8c8ff",
+   "ffffff"
+  ]
+ },
+ "brand": [
+  "3f8ff0",
+  "58c8ff",
+  "e8f6ff"
+ ],
+ "means": {
+  "go": [
+   "c2f58e",
+   "86d858",
+   "46b45a"
+  ],
+  "money": [
+   "ffdc6a",
+   "f7b32e",
+   "ef8a2c"
+  ],
+  "stop": [
+   "ffa294",
+   "f0524a",
+   "c0303c"
+  ]
+ },
+ "people": {
+  "skerry": [
+   "b9dcff",
+   "6da0e6",
+   "4c86dc"
+  ],
+  "twill": [
+   "ffd0e2",
+   "e486b0",
+   "d8679a"
+  ],
+  "clover": [
+   "ffeab0",
+   "e6b65f",
+   "dca03c"
+  ],
+  "bramble": [
+   "ffd9a8",
+   "f39e58",
+   "ee8436"
+  ],
+  "fenn": [
+   "e4d0ff",
+   "b089e9",
+   "9a6ae0"
+  ],
+  "hal": [
+   "ffc4b4",
+   "dd6f6d",
+   "cf4a4e"
+  ],
+  "quill": [
+   "bff5e4",
+   "5abeb0",
+   "2fa69a"
+  ],
+  "cobb": [
+   "f4ecb8",
+   "cbba71",
+   "b9a552"
+  ],
+  "latch": [
+   "dfcbff",
+   "a482dd",
+   "8a63cf"
+  ],
+  "dot": [
+   "fff0c4",
+   "efc370",
+   "e8b04c"
+  ]
+ },
+ "trade": {
+  "skerry": "skipper",
+  "twill": "tailor",
+  "clover": "farmer",
+  "bramble": "trader",
+  "fenn": "potion maker",
+  "hal": "raid captain",
+  "quill": "auctioneer",
+  "cobb": "ore dealer",
+  "latch": "key keeper",
+  "dot": "baker"
+ }
+}

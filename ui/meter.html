@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>HaveN debug display</title><link rel="stylesheet" href="style.css">
+<style>
+html,body{height:auto;background:var(--dark)}
+body{display:block;cursor:grab}body:active{cursor:grabbing}
+#all{width:336px;border:var(--p) solid;border-image:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66) 1}
+header{display:flex;align-items:center;gap:10px;height:42px;padding:0 8px 0 12px;background:var(--head)}header img{width:26px;height:26px;image-rendering:pixelated}
+#tools{display:flex;gap:4px;margin-left:auto}#tools button{width:28px;height:28px;display:grid;place-items:center;text-align:center;cursor:pointer}#tools button:hover{background:#4b505b}#tools #off:hover{background:#8f4340}#tools :disabled{opacity:.3}#tools .sign{width:16px;height:18px}
+.big{display:flex;align-items:baseline;gap:10px;padding:8px 12px 2px}.big b{font-size:48px;line-height:48px;text-shadow:4px 4px 0 #3f3f3f}
+.big .end{margin-left:auto;text-align:right}
+canvas{display:block;width:306px;height:102px;margin:4px 12px 0;image-rendering:pixelated}
+.key{display:flex;gap:16px;padding:2px 12px 6px}.key i{display:inline-block;width:9px;height:9px;margin-right:7px;background:#4a9fe0}.key .w i{height:3px;margin-bottom:3px;background:#c98500}
+dl{display:grid;grid-template-columns:1fr auto;margin:0}dl>*{margin:0;padding:1px 12px;min-height:24px}dd{text-align:right}
+dl>:nth-child(4n+1),dl>:nth-child(4n+2){background:var(--dark2)}
+#why{display:flex;align-items:center;min-height:82px;padding:4px 12px;background:#050508;color:#fff}
+.good{color:#86d858}.fair{color:#f7a82e}.bad{color:#f0524a}
+/* how much it shows: only the number, with the graph, or everything */
+#all:not([data-much=all]) :is(dl,#why),#all[data-much=fps] :is(canvas,.key,#mark,#off,#less,.end),[hidden]{display:none!important}
+#all[data-much=fps]{display:flex;align-items:center;width:max-content;background:var(--head)}
+#all[data-much=fps] header{order:2;padding:0 6px 0 0;gap:0}#all[data-much=fps] header img{display:none}
+#all[data-much=fps] .big{align-items:center;height:42px;padding:0 4px 0 12px;gap:8px}#all[data-much=fps] b{min-width:3ch;font-size:32px;line-height:32px;text-align:right}
+#word{min-height:44px}#all[data-much=fps] #word{min-height:0}
+</style>
+<body><div id="all" data-much="all"><header><img src="art/h.png" alt=""><span id="mark"></span><span id="tools"><button id="less" title="show less"></button><button id="more" title="show more"></button><button id="off" title="turn off">x</button></span></header>
+<div class="big"><b id="fps">-</b><span class="soft">fps</span><span class="end" id="word"></span></div>
+<canvas id="graph" width="306" height="102" role="img" aria-label="time between frames, the last minute"></canvas>
+<div class="key soft"><span><i></i>each frame</span><span class="w"><i></i>slowest one</span></div>
+<dl id="rows"></dl><p id="why"></p></div>
+<script src="looks.js"></script><script src="ask.js"></script><script src="meter.js"></script></body></html>

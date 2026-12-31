@@ -1,0 +1,172 @@
+/* The realm's own interface, drawn by the page: gray windows, slots, flat buttons, dark panels, the loading screen's bars. --p is one of the realm's pixels. The colours are those of the pack (flat.py HUES, book_page.py, settings_page.py). */
+@font-face{font-family:HaveN;src:url(art/haven.ttf)}
+:root{--p:3px;--window:#c6c6c6;--ink:#404040;--dark:#1c1d21;--dark2:#24262b;--head:#33353c;--soft:#a8acb8;color-scheme:dark}
+*{box-sizing:border-box;margin:0;font-weight:400;font-synthesis:none}
+html,body{height:100%;overflow:hidden}
+body{display:grid;grid-template-columns:220px minmax(0,1fr);background:#050508;color:#fff;font:16px/22px HaveN,ui-monospace,monospace;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;cursor:default;text-shadow:2px 2px 0 #3f3f3f}
+button{font:inherit;color:inherit;text-shadow:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:disabled{cursor:default}
+:focus-visible{outline:var(--p) solid #fff;outline-offset:0}
+main{position:relative;height:100vh;overflow:hidden;outline:0}
+h1,h2,h3{font-size:inherit;line-height:inherit}
+.tint{background:linear-gradient(rgba(255,255,255,.2) 37.5%,rgba(255,255,255,.1) 37.5% 50%,rgba(255,255,255,.04) 50% 62.5%,rgba(0,0,0,.05) 62.5% 75%,rgba(0,0,0,.12) 75%),var(--ink);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(.125em .125em 0 rgba(10,8,18,.75))}
+.soft{color:var(--soft)}
+/* slots and buttons */
+.slot{display:grid;place-items:center;background:#8b8b8b;box-shadow:inset var(--p) var(--p) #373737,inset calc(-1*var(--p)) calc(-1*var(--p)) #fff}
+.slot img{object-fit:contain;max-width:100%;max-height:100%;pointer-events:none}
+.slot.gold{background:linear-gradient(#a8843f,#dcc68d)}.slot.green{background:linear-gradient(#4a7044,#9dc296)}
+.slot.shut{background:#5e5e62;box-shadow:inset var(--p) var(--p) #373737,inset calc(-1*var(--p)) calc(-1*var(--p)) #8a8a8e}
+.slot[aria-pressed=true],.slot:not(.shut):hover{box-shadow:inset 0 0 0 var(--p) #fff}
+.sign{width:24px;height:27px}
+.btn{--line:#2b2b2b;--rim:#a8a8a8;--face:#757575;--foot:#505050;display:inline-grid;grid-auto-flow:column;place-content:center;align-items:center;gap:10px;min-height:48px;padding:0 20px var(--p);text-align:center;background:var(--face);border:var(--p) solid var(--line);box-shadow:inset 0 calc(-2*var(--p)) var(--foot),inset 0 var(--p) var(--rim),inset var(--p) 0 var(--rim)}
+.btn.green{--line:#1a2c1c;--rim:#97b983;--face:#557f45;--foot:#335632}.btn.blue{--line:#17223a;--rim:#8caace;--face:#4a6c9c;--foot:#2c4570}
+.btn.gold{--line:#33200f;--rim:#d0ac5c;--face:#a67a30;--foot:#6c431d}.btn.red{--line:#2e141b;--rim:#c98070;--face:#8f4340;--foot:#5a2832}
+.btn:not(:disabled):hover{filter:brightness(1.12)}
+.btn:not(:disabled):active{padding-bottom:0;box-shadow:inset 0 calc(-1*var(--p)) var(--foot),inset 0 calc(2*var(--p)) var(--line),inset 0 calc(3*var(--p)) var(--rim),inset var(--p) 0 var(--rim)}
+.btn:disabled{--line:#2b2b2b;--rim:#a8a8a8;--face:#757575;--foot:#505050;color:#c6c6c6}
+.plate{max-width:290px;padding:2px 9px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#474c6b;border:var(--p) solid #d8dbdf;border-bottom-color:#787092}
+/* the side: black as the loading screen's bars, with their blue line at its edge. One flat bar a page, its picture in a slot; settings stand at the foot */
+.side{position:relative;z-index:2;display:flex;flex-direction:column;height:100vh;padding:46px 13px 13px 10px;background:#050508}
+.side::after{content:"";position:absolute;top:0;right:0;bottom:0;width:var(--p);background:linear-gradient(#1c3a66,#9fdcff,#1c3a66)}
+.grip{position:absolute;inset:0 0 auto;height:46px}
+.mark{display:block;flex:none;width:112px;margin:0 auto 18px;pointer-events:none}
+.tabs{flex:1;display:flex;flex-direction:column;gap:4px;min-height:0}
+.tabs button{display:grid;grid-template-columns:50px minmax(0,1fr);flex:none;align-items:center;gap:11px;padding:3px;color:#b6bac6;background:var(--dark);border:var(--p) solid #2b2d34;white-space:nowrap}
+.tabs .slot{width:50px;height:50px;padding:6px}
+.tabs .slot img,.parts .slot img{width:100%;height:100%;min-height:0;min-width:0}
+.tabs [data-to=settings]{margin-top:auto}
+.tabs button:hover{color:#fff;background:var(--head);border-color:#4a4d58}
+.tabs [aria-current],.tabs [aria-current]:hover{color:#fff;background:#557f45;border-color:#97b983 #335632 #335632 #97b983;text-shadow:2px 2px 0 #26361f}
+.tabs [aria-current] .slot{background:linear-gradient(#4a7044,#9dc296)}
+/* home: the realm's loading screen */
+.views{position:absolute;inset:0}
+.views img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;animation:view 64s infinite}
+@keyframes view{0%{opacity:0;transform:scale(1.01)}2%,12.5%{opacity:1}15%,100%{opacity:0;transform:scale(1.06)}}
+.bar{position:absolute;left:0;right:0;background:#050508}
+.bar::after{content:"";position:absolute;left:0;right:0;height:var(--p);background:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66)}
+.bar.top{top:0;height:92px}.bar.top::after{bottom:0}.bar.low{bottom:0;height:86px}.bar.low::after{top:0}
+.title{position:absolute;top:10px;left:50%;width:min(44%,470px);translate:-50% 0;pointer-events:none}
+.corner{position:absolute;top:20px;max-width:27%}.corner.l{left:20px}.corner.r{right:20px;text-align:right;display:grid;justify-items:end;gap:4px}
+.corner button:hover{text-decoration:underline;text-underline-offset:4px}
+.box{position:absolute;left:50%;bottom:26px;translate:-50% 0;width:min(660px,calc(100% - 40px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;align-items:center;padding:20px 22px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66) 1}
+.box p{margin-top:8px;text-wrap:pretty}
+.now{display:flex;gap:12px;align-items:center;color:var(--soft)}
+.play{min-width:232px;height:88px;font-size:32px;line-height:32px;text-shadow:4px 4px 0 #26361f;padding:0 26px var(--p)}
+.play.blue{text-shadow:4px 4px 0 #1f2f48}.play:disabled{text-shadow:4px 4px 0 #3a3a3a}.play.long{font-size:24px}
+.marks{display:flex;flex-wrap:wrap;gap:4px 18px}.marks span{display:inline-flex;align-items:center;gap:7px}.marks .sign{width:16px;height:18px}
+.squares{display:grid;grid-template-columns:repeat(3,8px);gap:3px;flex:none}
+.squares i{height:8px;background:#263229;animation:sq 1.2s infinite}
+.squares i:nth-child(5){visibility:hidden}
+@keyframes sq{0%{background:#f4ffdf}12%{background:#aeee7a}35%{background:#3b7d46}60%,100%{background:#263229}}
+.xp{position:relative;height:15px;margin-top:10px;background:linear-gradient(#273329 33%,#13201a 33% 66%,#263229 66%);border:var(--p) solid #0e1110}
+.xp i{display:block;height:100%;background:linear-gradient(#74a74a 33%,#aeee7a 33% 66%,#699843 66%)}
+.xp::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 3px),#0e1110 calc(10% - 3px) 10%)}
+/* a window of the realm */
+.back{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.42)}
+.win{position:absolute;inset:34px 22px 22px;display:flex;flex-direction:column;padding:15px 21px 21px;background:var(--window)}
+.win>header{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:34px;margin-bottom:9px}
+.win h1{font-size:24px;line-height:28px;color:var(--ink);text-shadow:none}
+.win>header>*{pointer-events:none}
+.fill{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8b8b8b #373737}
+.panel{background:var(--dark);border:var(--p) solid;border-color:#373737 #fff #fff #373737}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 14px;text-align:left}
+.row:nth-child(odd){background:var(--dark2)}
+.row.top{background:var(--head);color:var(--soft)}
+button.row:not(:disabled):hover{background:#3a3e48}
+.row .end{margin-left:auto;flex:none}
+.foot{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;margin-top:9px}
+.foot .btn{min-height:54px}
+.under{color:var(--ink);text-shadow:none;margin-top:12px}
+.under button{text-decoration:underline;text-underline-offset:4px}
+/* season 1: the quests page */
+.quests{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;flex:1;min-height:0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);min-height:0}
+.grid .slot{position:relative;min-height:0;min-width:0;padding:10px;overflow:hidden}
+.grid .slot>img:first-child{width:100%;height:100%}
+.grid .shut>img:first-child{filter:brightness(.6) saturate(.6)}
+.grid .lock{position:absolute;right:9px;bottom:9px;height:44px}
+.card{display:flex;flex-direction:column;position:relative;overflow-y:auto}
+.card::before{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:var(--stripe)}
+.card .who{display:flex;gap:14px;align-items:flex-end;padding:14px 16px 0 22px;background:linear-gradient(transparent 60%,rgba(0,0,0,.35))}
+.card .who img{height:min(26vh,210px);object-fit:contain;object-position:bottom;min-width:0;max-width:55%}
+.card .who div{padding-bottom:18px}
+.card .told{padding:14px 18px 18px 22px;display:grid;gap:10px}
+.card h2{font-size:24px;line-height:28px}
+/* the book */
+.shelf{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:0;flex:1;min-height:0}
+.book{--b:4px;position:relative;min-height:0;color:#3d2b1a;text-shadow:none;background:#f3e6c8;border:var(--b) solid #4a3019;box-shadow:inset 0 0 0 var(--b) #6b4a2b,inset calc(-2*var(--b)) calc(-2*var(--b)) #e2d0a8,inset calc(2*var(--b)) 0 #e2d0a8;cursor:pointer}
+.book::before{content:"";position:absolute;inset:var(--b) 0;left:calc(50% - 4*var(--b));width:calc(8*var(--b));background:linear-gradient(90deg,#ecdebc 12.5%,#e4d4ae 12.5% 25%,#d3bf93 25% 37.5%,#a98f63 37.5% 62.5%,#d3bf93 62.5% 75%,#e4d4ae 75% 87.5%,#ecdebc 87.5%)}
+.heads{position:absolute;inset:16px 32px auto;display:grid;grid-template-columns:1fr 1fr;gap:56px}
+.heads span{padding-bottom:7px;border-bottom:var(--b) solid #cbb588}.heads span:last-child{text-align:right}
+.pages{position:absolute;inset:62px 32px 22px;overflow:hidden}
+.flow{height:100%;columns:2;column-gap:56px;column-fill:auto;line-height:24px;transition:none}
+.flow section{break-before:column}.flow section:first-child{break-before:auto}
+.flow p{text-indent:16px;margin-bottom:0;orphans:1;widows:1}.flow h2,.flow .plain{text-indent:0}
+.arrows{display:grid;align-content:start;gap:0;margin:0 0 0 12px;padding:9px;background:#484848;border:var(--p) solid #000;box-shadow:inset 0 0 0 var(--p) #2e2d30}
+.arrows .slot{width:48px;height:48px}.arrows .slot:disabled{background:#5e5e62;box-shadow:inset var(--p) var(--p) #373737,inset calc(-1*var(--p)) calc(-1*var(--p)) #8a8a8e}.arrows .slot:disabled .sign{opacity:.25}
+/* how to play, the realm, friends */
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:9px;align-content:start}
+.parts article{display:grid;grid-template-columns:72px 1fr;gap:2px 14px;align-content:start;padding:11px 14px 9px}
+.parts .slot{width:72px;height:72px;padding:8px}
+.parts h2{align-self:center;font-size:24px;line-height:28px}.parts p{grid-column:1/-1;margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;flex:1;min-height:0}
+.shot{width:100%;height:100%;min-height:0;object-fit:cover;border:var(--p) solid #000}
+.list{display:flex;flex-direction:column;overflow-y:auto}.list .row{flex:none}
+.num{flex:none;width:26px}
+.face{flex:none;width:38px;height:38px;background:#5d6070;display:grid;place-items:center;box-shadow:0 0 0 var(--p) #0e0f12;overflow:hidden}.face img{width:100%;height:100%}
+.name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;padding:20px;height:100%}
+.empty img{height:min(32vh,230px)}.empty p{max-width:46ch;color:var(--soft)}
+/* the realm page: its three parts, the dashboard, the plans */
+.two.dash{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.count{display:flex;align-items:center;gap:18px;padding:14px 18px;background:linear-gradient(#24262b,#16171b)}
+.count b{font-size:56px;line-height:56px;color:#86d858;text-shadow:4px 4px 0 #1d3315}.count>span{min-width:0}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:9px}
+.plan{display:flex;flex-direction:column;gap:8px;padding:14px}.plan h2{font-size:32px;line-height:36px}.plan b{font-size:24px;line-height:28px}.plan .btn{margin-top:auto;padding:0 8px var(--p)}
+.field{min-width:0;min-height:54px;padding:0 16px;font:inherit;color:#fff;text-shadow:inherit;background:#16171b;border:var(--p) solid;border-color:#373737 #fff #fff #373737;border-radius:0;-webkit-user-select:text;user-select:text}
+.field::placeholder{color:#a8acb8}
+/* settings and the Developer page: a name over a short plain note */
+.row.tall{min-height:62px}.what{display:grid;min-width:0}.row .end{padding-left:14px}
+.what .soft{text-wrap:pretty}
+.value{color:#9fdcff}
+.fill>.row{flex:none}
+.places{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(5,minmax(0,1fr));gap:3px;margin-bottom:9px}
+.places .btn,.acts .btn{min-height:40px;padding:0 12px var(--p)}.places .btn{padding:0 0 var(--p)}
+.acts{display:flex;gap:3px}
+.pack .slot{flex:none;width:46px;height:46px}
+.code{color:#86d858;text-decoration:underline;text-underline-offset:4px}
+.blocks{display:inline-flex;gap:3px;margin-right:10px}.blocks i{width:9px;height:18px;background:#4b505b;box-shadow:2px 2px #0e0f12}.blocks .lit{background:currentColor}
+.low{color:#f0524a}.medium{color:#f7a82e}.high,.end .on{color:#86d858}.end .off{color:#a8acb8}
+.switch{display:inline-block;width:33px;height:18px;margin-right:10px;border:var(--p) solid currentColor;background:linear-gradient(90deg,transparent 50%,#fff 50%)}.off .switch{background:linear-gradient(90deg,#a8acb8 50%,transparent 50%)}
+.toast{position:fixed;z-index:9;left:calc(50% + 110px);top:22px;translate:-50% -90px;max-width:560px;padding:12px 18px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66) 1;transition:translate .2s}
+.toast.on{translate:-50% 0}
+@media (max-width:1100px){.quests{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.win h1,.card h2,.parts h2{font-size:24px}.play{min-width:180px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.views img:first-child{opacity:1}}
+@media (max-height:760px){.side{padding-top:40px}.mark{width:88px;margin-bottom:12px}.tabs{gap:3px}.tabs button{grid-template-columns:44px minmax(0,1fr);padding:2px}.tabs .slot{width:44px;height:44px;padding:5px}}
+@media (max-height:660px){.mark{width:66px;margin-bottom:8px}.tabs button{grid-template-columns:40px minmax(0,1fr)}.tabs .slot{width:40px;height:40px}}
+.heed{color:var(--gold,#ffd24a)}
+.heed button{text-decoration:underline;text-underline-offset:4px}
+.picks{flex-wrap:wrap;gap:4px;padding:8px 14px}.picks .btn{min-height:36px;padding:0 10px var(--p)}
+/* HaveN Clash's own card, always first: a frame in the logo's colours, purple over blue to white */
+.hero{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:20px;align-items:center;min-height:176px;margin-bottom:9px;padding:20px 24px;overflow:hidden;background:#0b0c12;border:6px solid;border-image:linear-gradient(90deg,#b45cff,#7d8ff2 30%,#58c8ff 65%,#e8f6ff) 1}
+.hero>*{position:relative}.hero-back{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.42)}
+.hero-mark{width:96px;image-rendering:auto}.hero h2{font-size:32px;line-height:38px;margin-bottom:4px}.hero-go{display:grid;gap:4px;min-width:200px}
+/* a message to the players */
+.write{display:flex}.write .field{flex:none;border-width:0 0 var(--p);border-color:#373737}.write textarea.field{flex:1;min-height:120px;padding:14px 16px;resize:none;line-height:22px}
+.letter{margin:14px;padding:12px 16px;background:#2b2d31;border-left:6px solid #7d8ff2}.letter b{display:block;font-size:24px;line-height:28px;margin-bottom:6px;overflow-wrap:anywhere}.letter p{white-space:pre-wrap;overflow-wrap:anywhere}
+/* what play starts: a green word, and its choices above it while the mouse is there */
+.choices{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:8px;color:var(--soft)}
+.choice{position:relative;white-space:nowrap}.choice .chosen,.choice .only{color:#86d858}
+.chosen:hover,.choice:focus-within .chosen{text-decoration:underline;text-underline-offset:4px}
+.others{position:absolute;z-index:3;left:0;bottom:100%;display:none;min-width:200px;padding:6px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66) 1}
+.choice:hover .others,.choice:focus-within .others{display:grid}
+.others button{display:flex;align-items:center;gap:10px;padding:7px 10px;color:#fff}.others .sign,.others i{flex:none;width:16px;height:18px}
+.others button[aria-pressed=true]{color:#86d858}.others button:not(:disabled):hover{background:#3a3e48}.others button:disabled{color:#7d818c}
+/* the words in the play panel start on one line at the left, and stand as one block in the middle of their side */
+.box>div:first-child{width:fit-content;justify-self:center}.box>div:has(.xp){width:100%}
+/* (the tip is as wide as the lines above it, so the block stays in its place when the tip changes) */
+.choices~p{width:0;min-width:100%}
+/* (the bar at the top has room for three lines, so none of them may wrap) */
+.corner.l>*{white-space:nowrap}
+.needs{display:block;margin-top:4px;color:#f0524a}
+.row .end:has(.needs){text-align:right}

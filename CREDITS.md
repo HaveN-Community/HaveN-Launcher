@@ -1,0 +1,12 @@
+# Credits
+
+- [Blockintosh](https://github.com/multision/BedrockOnMacOS) (AGPL-3.0-only) runs the game, the sign-in and the friends list. HaveN Launcher is not made or approved by its team. Its engine is a copy of theirs with small changes, made on the player's Mac; nothing of it is included here. All changes and their source: `src-tauri/src/own.rs`.
+- Blockintosh itself builds on Wine, FEX, Xodus and Apple's Game Porting Toolkit. Their licenses come with it.
+- [Cinnabar](https://github.com/cinnabar-mc/cinnabar) (PolyForm Noncommercial 1.0.0), the other way to play, with its owner's permission. Its official release is downloaded, nothing of it is included here.
+- How Microsoft's Realms service is asked was learned from [gophertunnel](https://github.com/Sandertv/gophertunnel) and [prismarine-realms](https://github.com/PrismarineJS/prismarine-realms) (both MIT). No code of theirs is in here.
+- The ideas for the look before playing and the cleaned report come from [BedrockOnLinux](https://github.com/Wyze3306/BedrockOnLinux) (MIT) and [Prism Launcher](https://github.com/PrismLauncher/PrismLauncher) (GPL-3.0). No code of theirs is in here.
+- [Tauri](https://tauri.app) (MIT or Apache-2.0) is the app's frame. Its global-shortcut plugin has the same licenses.
+- [serde and serde_json](https://serde.rs) (MIT or Apache-2.0).
+- [tungstenite](https://github.com/snapview/tungstenite-rs), [base64](https://github.com/marshallpierce/rust-base64) (MIT or Apache-2.0) and [objc2](https://github.com/madsmtm/objc2) (MIT).
+
+Minecraft is a trademark of Microsoft. No Minecraft files are included.
