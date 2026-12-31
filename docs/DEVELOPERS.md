@@ -58,13 +58,16 @@ python3 -m http.server 8461 --directory ui
 | `src-tauri/src/mac.rs` | which settings suit which Mac |
 | `src-tauri/src/inside.rs` | Minecraft's own settings (options.txt) |
 | `src-tauri/src/calm.rs` | room for other apps |
-| `src-tauri/src/meter.rs`, `ui/meter.*` | the debug display |
+| `src-tauri/src/display/` | the debug display: its choices (`mod.rs`), its drawing (`face.rs`, `paint.rs`) and its window (`panel.rs`) |
+| `src-tauri/src/meter.rs`, `sensors.rs` | its numbers: from the game's log, and from macOS, without starting other programs |
+| `src-tauri/src/activity.rs` | what Discord shows (`discord-application.txt`: the public number of the application there) |
+| `src-tauri/src/ran.rs` | how each game ran, and the next try for vibrant visuals |
 | `src-tauri/src/dev.rs`, `link.rs` | Developer mode: packs, and the line to the game |
 | `src-tauri/src/raise.rs` | a new version of the packs, everywhere the old number stands |
 | `src-tauri/src/news.rs` | messages to the players on Discord |
 | `docs/pictures/`, `docs/make/` | the pictures of the front page, and how to take them again: `bash docs/make/make.sh` |
 
-To try the debug display and the new pages for a few seconds, with what they show written in the terminal: `cd src-tauri && HAVEN_TRY=1 cargo run`
+To try a part for a few seconds without anything on your screen, with what it does written in the terminal: `cd src-tauri && HAVEN_TRY=display cargo run` (or `cover`, or `rest` for the pages and the window that rests while the game runs). To look at the debug display's drawings: `HAVEN_FACES=/some/folder cargo test pictures -- --ignored`. Its letters come from `docs/make/letters.py`
 
 **When the realm opens:** put its code into `ui/content/realm.json` (`"code"`), and its number (`"id"`), so that the launcher knows which of a player's realms it is.
 **When a chapter opens:** put its text into `season.json` and `book.json`.

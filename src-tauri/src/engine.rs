@@ -280,11 +280,19 @@ with (DATA / 'operation.lock').open('a') as lock:
         }
         let mut told = short(&all);
         *GAME.lock().unwrap() = told["game"].as_str().unwrap_or("").into();
+        told["face"] = json!(all["xbox"]["avatarPath"].as_str().and_then(face));
         if let Some(place) = all["contentPath"].as_str().map(shared) {
             told["inside"] = crate::inside::file(&place).and_then(|f| std::fs::read_to_string(f).ok()).map(|t| crate::inside::read(&t)).into();
             *PLACE.lock().unwrap() = Some(place);
         }
         Ok(told)
+    }
+
+    /// the player's own Xbox picture, fetched anew when the kept one is older than a day (the engine asks Xbox for it, as its own window does)
+    pub fn face(&self) -> Option<String> {
+        let account = self.ask(&["status"]).ok()?["effectiveAccount"].as_str()?.to_string();
+        self.ask(&["account-picture", "--account", &account]).ok()?;
+        self.ask(&["status"]).ok()?["xbox"]["avatarPath"].as_str().and_then(face)
     }
 
     /// the realm page's questions (realms.py). Only an answer comes back, never the pass it was asked with
@@ -454,6 +462,12 @@ fn kind(words: &str) -> String {
     }
 }
 
+/// a small picture as the page can show it: without its place on this Mac
+fn face(file: &str) -> Option<String> {
+    let all = std::fs::read(file).ok().filter(|b| b.len() < 1_500_000)?;
+    let kind = if all.starts_with(b"\x89PNG") { "png" } else if all.starts_with(&[0xff, 0xd8]) { "jpeg" } else { return None };
+    Some(format!("data:image/{kind};base64,{}", base64::Engine::encode(&base64::engine::general_purpose::STANDARD, all)))
+}
 /// from Blockintosh's long answer only what this launcher shows; no ids, no paths to accounts
 fn short(all: &Value) -> Value {
     let build = newest(&all["installed"]);
@@ -509,6 +523,16 @@ fn plain(text: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_face_is_a_picture_or_nothing() {
+        let file = std::env::temp_dir().join(format!("haven-face-{}", std::process::id()));
+        let say = |what: &[u8]| { std::fs::write(&file, what).unwrap(); face(file.to_str().unwrap()) };
+        assert_eq!(say(b"\x89PNG").as_deref(), Some("data:image/png;base64,iVBORw=="));
+        assert_eq!(say(b"<html>"), None);
+        std::fs::remove_file(&file).unwrap();
+        assert_eq!(face(file.to_str().unwrap()), None);
+    }
 
     #[test]
     fn packs_are_in_the_shared_folder() {

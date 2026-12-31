@@ -16,12 +16,17 @@
  },
  "rate": {
   "text": "Your Mac draws many pictures every second. That is called fps. More pictures look smoother. This is the most it may draw. A lower number keeps your Mac cool and quiet.",
-  "speed": "this is only a limit. it does not make minecraft faster",
+  "speed": "only a limit. with vsync you see only numbers your screen can show evenly",
   "kind": "none"
  },
  "vsync": {
   "text": "On: your screen always shows a whole picture. Off: Minecraft may draw more pictures than your screen can show, but the picture can look cut in half when you turn fast. Leave it on if you are not sure.",
   "speed": "on is smooth and steady. off can give more fps, and makes your mac hotter",
+  "kind": "mix"
+ },
+ "sync": {
+  "text": "How pictures wait for your screen. Balanced is good for most. Quick answer: the mouse feels faster. Extra smooth: hides small jumps, but the mouse feels a bit later. Steady: half as many pictures, and each one comes right on time.",
+  "speed": "steady is the calmest for a slow mac. quick answer has the least delay",
   "kind": "mix"
  },
  "scale": {
@@ -43,11 +48,6 @@
   "text": "The speed boost makes the picture soft. This makes it clear again. Too much of it can look grainy.",
   "speed": "almost no change",
   "kind": "none"
- },
- "buffer": {
-  "text": "One more picture waits in line. If one picture takes too long, you don't see a stop. Your mouse can feel a tiny bit later.",
-  "speed": "steadier. can help when fps jumps up and down",
-  "kind": "fast"
  },
  "room": {
   "text": "When another window covers Minecraft, it works less, so your other apps run better. You get the full speed back when you go back to the game.",
@@ -145,7 +145,7 @@
   "kind": "none"
  },
  "much": {
-  "text": "How much the debug display tells you. Only fps, fps with a line that shows how steady it is, or the things you pick.",
+  "text": "How much the debug display shows. Only fps is the smallest. Everything has all numbers your Mac can tell. While you play, control + option + up or down does the same.",
   "speed": "no change",
   "kind": "none"
  },
@@ -230,9 +230,9 @@
   "kind": "fast"
  },
  "vibrant": {
-  "text": "Turns on vibrant visuals and makes them as light as they can be. The prettiest look that a small Mac can run.",
-  "speed": "slower than fancy, faster than normal vibrant",
-  "kind": "slow"
+  "text": "Turns on vibrant visuals and makes them light. Play for a while and press it again: the launcher saw how fast it ran and makes it fit your Mac better.",
+  "speed": "slower than fancy, much faster than normal vibrant",
+  "kind": "mix"
  },
  "menu": {
   "text": "Play first shows your worlds, realms and friends right here. Click one and you go straight in. Turn it off and Play opens Minecraft's own menu.",
@@ -242,6 +242,46 @@
  "cover": {
   "text": "Shows our own loading screen until your world is ready. Minecraft still loads behind it. Turn it off to see Minecraft's own loading screens.",
   "speed": "no change",
+  "kind": "none"
+ },
+ "rest": {
+  "text": "While you play, the launcher closes its own window, so Minecraft gets that memory. It comes back when you close the game, or when you click it in the Dock.",
+  "speed": "frees about 100 mb while you play",
+  "kind": "fast"
+ },
+ "discord": {
+  "text": "Your friends on Discord see that HaveN Launcher is open, and when you play. It shows no names, no worlds and no realm. Discord has to be open on this Mac.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "say": {
+  "text": "Your own line for Discord, while you are in the launcher. Leave it empty for a plain one.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "saygame": {
+  "text": "Your own line for Discord, while Minecraft is open. Leave it empty for a plain one.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "pic": {
+  "text": "The picture that Discord shows beside it.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "graph": {
+  "text": "How the debug display draws your frames: one bar for each second, or one line.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "hue": {
+  "text": "The colour of the debug display's frame and graph.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "last": {
+  "text": "How your last game ran, counted while you were in a world. When slow: one of ten seconds was slower than this. A stop: the picture stood still for a moment.",
+  "speed": "above 50 feels smooth",
   "kind": "none"
  }
 }

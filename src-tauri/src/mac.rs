@@ -46,10 +46,11 @@ pub struct Plan {
     /// Minecraft's own settings that go with it (inside.rs)
     pub inside: Value,
 }
-/// (frames: 0 with vsync is as many as the screen shows, on a screen of 120 too; low and vibrant stay at 60)
+/// (frames: 0 is as many as the screen shows; the page picks the nearest number the screen can show evenly)
 /// low, medium and high, as the realm's own settings have them, and "vibrant": vibrant visuals for a small Mac. There the size of
 /// the drawing decides most (Retina draws four times the pixels), then what the game's own lightest tables leave out: fog and
-/// mirrors off and light at half size, as on a Switch in the hand.
+/// mirrors off and light at half size, as on a Switch in the hand. How big the picture is drawn is only the first try: ran.rs
+/// looks at the real games and goes on from there.
 /// Medium draws one pixel for each point of the screen, the way
 /// this Mac's quick starts did. (Until 2026-12-30 medium and high drew at the full Retina size: that was slow)
 pub fn plans() -> Vec<Plan> {
@@ -57,7 +58,7 @@ pub fn plans() -> Vec<Plan> {
     vec![
         plan("low", 60, false, "1.5", json!({ "graphics": 0, "distance": 96, "edges": 1, "light": 1, "leaves": 0, "sky": 0, "clouds": 0 })),
         plan("medium", 0, false, "off", json!({ "graphics": 1, "distance": 160, "edges": 2, "light": 1, "leaves": 1, "sky": 1, "clouds": 1 })),
-        plan("vibrant", 60, false, "off", json!({ "graphics": 2, "preset": 2, "vsize": 75, "vsoft": 1, "vfar": 8, "shadows": 0, "fog": 0, "mirror": 0, "lamps": 0, "vclouds": 0, "half": 1 })),
+        plan("vibrant", 60, false, "off", json!({ "graphics": 2, "preset": 2, "vsize": 66, "vsoft": 1, "vfar": 8, "shadows": 0, "fog": 0, "mirror": 0, "lamps": 0, "vclouds": 0, "half": 1 })),
         plan("high", 0, true, "1.5", json!({ "graphics": 1, "distance": 256, "edges": 4, "light": 1, "leaves": 1, "sky": 1, "clouds": 1 })),
     ]
 }
@@ -73,7 +74,7 @@ pub struct Mac {
 }
 
 /// the main screen's. Some screens don't say it: then what nearly all have
-fn hz() -> u32 {
+pub fn hz() -> u32 {
     use std::ffi::c_void;
     #[link(name = "CoreGraphics", kind = "framework")]
     extern "C" {

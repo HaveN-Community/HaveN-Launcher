@@ -4,7 +4,7 @@ use crate::curtain::{Curtain, Step, To};
 use serde_json::{json, Value};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicPtr, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
@@ -33,7 +33,7 @@ impl Cover {
         *NOW.lock().unwrap() = json!({ "name": name.chars().take(60).collect::<String>(), "far": 20, "says": "Opening Minecraft...", "menu": to == To::Menu });
         let made = WebviewWindowBuilder::new(app, NAME, WebviewUrl::App("cover.html".into())).title("HaveN is loading").inner_size(960.0, 600.0).decorations(false).resizable(false).focused(false).visible(false).accept_first_mouse(true).shadow(false).background_color(tauri::window::Color(5, 5, 8, 255)).build();
         if let Ok(w) = made {
-            let _ = app.run_on_main_thread(move || crate::over_everything(&w));
+            let _ = app.run_on_main_thread(move || over_everything(&w));
         }
         Cover { app: app.clone(), to, turn }
     }
@@ -74,6 +74,54 @@ impl Drop for Cover {
     fn drop(&mut self) {
         if TURN.compare_exchange(self.turn, self.turn + 1, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
             lift(&self.app, self.turn + 1);
+        }
+    }
+}
+
+/// the launcher ends while it is still there
+pub fn end(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(NAME) {
+        plain_again(&w);
+    }
+}
+/// what kind of window it was before it became a panel. Before it closes it has to be that again: others hold on to it as that, and
+/// macOS ends the launcher otherwise
+static WAS: AtomicPtr<objc2::runtime::AnyClass> = AtomicPtr::new(std::ptr::null_mut());
+fn plain_again(window: &tauri::WebviewWindow) {
+    let was = WAS.swap(std::ptr::null_mut(), Ordering::SeqCst);
+    if let (false, Ok(w)) = (was.is_null(), window.ns_window()) {
+        // SAFETY: this window lives, this runs on the main thread, and the class is the window's own
+        unsafe {
+            let n = &*w.cast::<objc2::runtime::AnyObject>();
+            let _: () = objc2::msg_send![n, orderOut: std::ptr::null::<objc2::runtime::AnyObject>()];
+            objc2::ffi::object_setClass(w.cast(), was);
+        }
+    }
+}
+/// on every desktop, and over a program in full screen. That is a desktop of its own, and there macOS shows of another program only panels
+/// that don't wake it up, no plain windows. So this window is made one
+fn over_everything(window: &tauri::WebviewWindow) {
+    use objc2::{class, ffi::object_setClass, msg_send, runtime::{AnyClass, AnyObject}, sel};
+    const WAKES_NOBODY: usize = 1 << 7;
+    const JOIN_ALL: usize = 1 | 1 << 4 | 1 << 6 | 1 << 8;
+    const OVER_GAMES: isize = 1000;
+    if let Ok(w) = window.ns_window() {
+        // SAFETY: this window lives, and this runs on the main thread
+        unsafe {
+            let panel: &AnyClass = class!(NSPanel);
+            WAS.store(object_setClass(w.cast::<AnyObject>(), panel).cast_mut(), Ordering::SeqCst);
+            let w = &*w.cast::<AnyObject>();
+            let style: usize = msg_send![w, styleMask];
+            let _: () = msg_send![w, setStyleMask: style | WAKES_NOBODY];
+            // (macOS notes only while a window is made that it wakes nobody up. Made later, it has to be told again, or a click on it
+            // takes the player out of the full screen)
+            let knows: bool = msg_send![w, respondsToSelector: sel!(_setPreventsActivation:)];
+            if knows {
+                let _: () = msg_send![w, _setPreventsActivation: true];
+            }
+            let _: () = msg_send![w, setHidesOnDeactivate: false];
+            let _: () = msg_send![w, setCollectionBehavior: JOIN_ALL];
+            let _: () = msg_send![w, setLevel: OVER_GAMES];
         }
     }
 }
@@ -144,7 +192,7 @@ fn lift(app: &AppHandle, turn: u64) {
 fn close(app: &AppHandle) {
     if let Some(w) = app.get_webview_window(NAME) {
         let _ = app.run_on_main_thread(move || {
-            crate::plain_again(&w);
+            plain_again(&w);
             let _ = w.close();
         });
         // (its name is free only when it is really gone)

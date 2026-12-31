@@ -4,7 +4,7 @@
 *{box-sizing:border-box;margin:0;font-weight:400;font-synthesis:none}
 html,body{height:100%;overflow:hidden}
 img,svg,canvas,a{-webkit-user-drag:none}
-body{display:grid;grid-template-columns:220px minmax(0,1fr);background:#050508;color:#fff;font:16px/22px HaveN,ui-monospace,monospace;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;cursor:default;text-shadow:2px 2px 0 #3f3f3f}
+body{display:grid;grid-template-columns:234px minmax(0,1fr);background:#050508;color:#fff;font:16px/22px HaveN,ui-monospace,monospace;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;cursor:default;text-shadow:2px 2px 0 #3f3f3f}
 button{font:inherit;color:inherit;text-shadow:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
 button:disabled{cursor:default}
 :focus-visible{outline:var(--p) solid #fff;outline-offset:0}
@@ -26,18 +26,19 @@ h1,h2,h3{font-size:inherit;line-height:inherit}
 .btn:not(:disabled):active{padding-bottom:0;box-shadow:inset 0 calc(-1*var(--p)) var(--foot),inset 0 calc(2*var(--p)) var(--line),inset 0 calc(3*var(--p)) var(--rim),inset var(--p) 0 var(--rim)}
 .btn:disabled{--line:#2b2b2b;--rim:#a8a8a8;--face:#757575;--foot:#505050;color:#c6c6c6}
 .plate{max-width:290px;padding:2px 9px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#474c6b;border:var(--p) solid #d8dbdf;border-bottom-color:#787092}
-/* the side: black as the loading screen's bars, with their blue line at its edge. One flat bar a page, its picture in a slot; settings stand at the foot */
-.side{position:relative;z-index:2;display:flex;flex-direction:column;height:100vh;padding:46px 13px 13px 10px;background:#050508}
-.side::after{content:"";position:absolute;top:0;right:0;bottom:0;width:var(--p);background:linear-gradient(#1c3a66,#9fdcff,#1c3a66)}
-.grip{position:absolute;inset:0 0 auto;height:46px}
-.mark{display:block;flex:none;width:112px;margin:0 auto 18px;pointer-events:none}
-.tabs{flex:1;display:flex;flex-direction:column;gap:4px;min-height:0}
-.tabs button{display:grid;grid-template-columns:50px minmax(0,1fr);flex:none;align-items:center;gap:11px;padding:3px;color:#b6bac6;background:var(--dark);border:var(--p) solid #2b2d34;white-space:nowrap}
-.tabs .slot{width:50px;height:50px;padding:6px}
-.tabs .slot img,.parts .slot img{width:100%;height:100%;min-height:0;min-width:0}
-.tabs [data-to=settings]{margin-top:auto}
-.tabs button:hover{color:#fff;background:var(--head);border-color:#4a4d58}
-.tabs [aria-current],.tabs [aria-current]:hover{color:#fff;background:#557f45;border-color:#97b983 #335632 #335632 #97b983;text-shadow:2px 2px 0 #26361f}
+/* the side: the purple of the app's own icon, with the logo's colours down its edge. A page is a flat button as in the realm's windows, its picture in a slot; the open one is green */
+.side{position:relative;z-index:2;display:flex;flex-direction:column;height:100vh;padding:42px calc(12px + var(--p)) 12px 12px;background:linear-gradient(#411e7c,#1c0f38)}
+.side::after{content:"";position:absolute;top:0;right:0;bottom:0;width:var(--p);background:linear-gradient(#b45cff,#7d8ff2 30%,#58c8ff 65%,#e8f6ff)}
+.grip{position:absolute;inset:0 0 auto;height:42px}
+.mark{display:block;flex:none;width:104px;margin:0 auto 16px;pointer-events:none}
+.tabs{flex:1;display:flex;flex-direction:column;gap:14px;min-height:0}
+.tabs>div{display:grid;gap:4px}.tabs>div:last-child{margin-top:auto}
+.tabs button{--line:#170b2e;--rim:#7a59bd;--face:#4b2d8a;--foot:#2f1a5c;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:12px;height:56px;padding:0 8px var(--p) 7px;color:#e3dbf7;text-shadow:2px 2px 0 #1a0d35;white-space:nowrap;background:var(--face);border:var(--p) solid var(--line);box-shadow:inset 0 calc(-2*var(--p)) var(--foot),inset 0 var(--p) var(--rim),inset var(--p) 0 var(--rim)}
+.tabs .slot{width:40px;height:38px;padding:5px}
+.tabs .slot img{width:100%;height:100%;min-height:0;min-width:0}
+.tabs button:hover{color:#fff;filter:brightness(1.15)}
+.tabs button:active{padding-bottom:0;box-shadow:inset 0 calc(-1*var(--p)) var(--foot),inset 0 var(--p) var(--rim),inset var(--p) 0 var(--rim)}
+.tabs [aria-current]{--line:#1a2c1c;--rim:#97b983;--face:#557f45;--foot:#335632;color:#fff;text-shadow:2px 2px 0 #26361f}
 .tabs [aria-current] .slot{background:linear-gradient(#4a7044,#9dc296)}
 /* home: the realm's loading screen */
 .views{position:absolute;inset:0}
@@ -46,8 +47,13 @@ h1,h2,h3{font-size:inherit;line-height:inherit}
 .bar::after{content:"";position:absolute;left:0;right:0;height:var(--p);background:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66)}
 .bar.top{top:0;height:92px}.bar.top::after{bottom:0}.bar.low{bottom:0;height:86px}.bar.low::after{top:0}
 .title{position:absolute;top:10px;left:50%;width:min(38%,400px);translate:-50% 0;pointer-events:none}
-.corner{position:absolute;top:20px;max-width:27%}.corner.l{left:20px}.corner.r{right:20px;text-align:right;display:grid;justify-items:end;gap:4px}
-.corner button:hover{text-decoration:underline;text-underline-offset:4px}
+/* at the top left where one plays, at the right who plays: a picture and two lines each, the same on both sides */
+.badge{position:absolute;top:15px;display:grid;grid-auto-flow:column;align-items:center;gap:12px;max-width:calc(50% - min(19%,200px) - 26px);height:58px}.badge.l{left:20px}.badge.r{right:20px;text-align:right}
+.badge>span:not(.slot,.face){display:grid;gap:4px;min-width:0}.badge b{font-size:20px;line-height:24px;white-space:nowrap}.badge .soft{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge .slot{width:58px;height:58px;padding:7px}.badge .face{width:52px;height:52px;margin:3px}.badge .plate{justify-self:end;max-width:100%}
+.badge:hover .soft{color:#fff}.badge:hover .slot,.badge:hover .face{box-shadow:0 0 0 var(--p) #fff}
+.badge-in{position:absolute;top:20px;right:20px}
+.lamp{display:inline-block;flex:none;width:10px;height:10px;margin-right:8px;background:#6d7280;box-shadow:inset -3px -3px #0004,2px 2px #0e0f12}.lamp.on{background:#86d858}
 .box{position:absolute;left:50%;bottom:26px;translate:-50% 0;width:min(660px,calc(100% - 40px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;align-items:center;padding:20px 22px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66) 1}
 .box p{margin-top:8px;text-wrap:pretty}
 .now{display:flex;gap:12px;align-items:center;color:var(--soft)}
@@ -67,12 +73,12 @@ h1,h2,h3{font-size:inherit;line-height:inherit}
 .win>header{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:34px;margin-bottom:9px}
 .win h1{font-size:24px;line-height:28px;color:var(--ink);text-shadow:none}
 .win>header h1,.win>header .plate{pointer-events:none}
-.tools{display:flex;align-items:center;gap:6px;min-width:0}.hint{color:var(--ink);text-shadow:none;white-space:nowrap}.tools .btn{min-height:36px;padding:0 16px var(--p)}
+.tools{display:flex;align-items:center;gap:6px;min-width:0}.tools>.face{width:32px;height:32px;margin:0 3px 0 6px}.hint{color:var(--ink);text-shadow:none;white-space:nowrap}.tools .btn{min-height:36px;padding:0 16px var(--p)}
 .fill{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8b8b8b #373737}
 .panel{background:var(--dark);border:var(--p) solid;border-color:#373737 #fff #fff #373737}
 .row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 14px;text-align:left}
 .row:nth-child(odd){background:var(--dark2)}
-.row.top{background:var(--head);color:var(--soft)}
+.row.top{min-height:34px;padding-top:4px;padding-bottom:4px;background:var(--head);color:var(--soft)}
 button.row:not(:disabled):hover{background:#3a3e48}
 .row .end{margin-left:auto;flex:none}
 .foot{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;margin-top:9px}
@@ -108,6 +114,7 @@ button.row:not(:disabled):hover{background:#3a3e48}
 .read .ends{display:grid;justify-items:center;text-align:center;padding:16px 0 6px;border-top:var(--b) solid #cbb588}.read .ends img{height:52px;margin-bottom:8px}
 .read::-webkit-scrollbar{width:18px}.read::-webkit-scrollbar-track{background:#d3bf93;border:var(--b) solid #6b4a2b}.read::-webkit-scrollbar-thumb{background:#8a6238;border:var(--b) solid #6b4a2b;box-shadow:inset 2px 2px 0 #b58a55}
 /* how to play, the realm, friends */
+.parts .slot img{width:100%;height:100%;min-height:0;min-width:0}
 .parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:9px;align-content:start}
 .parts button{display:flex;min-height:104px;align-items:center;gap:14px;padding:9px 14px 9px 9px}
 .parts .what{flex:1}.parts .slot{flex:none;width:72px;height:72px;padding:6px}.parts b{font-size:20px;line-height:26px;color:#fff}.parts .what{gap:3px}
@@ -143,10 +150,19 @@ button.row:not(:disabled):hover{background:#3a3e48}
 .fill>.row{flex:none}
 /* one setting, one line: picture, name, a few words, value */
 .icon{flex:none;width:24px;height:26px}
-.set{display:grid;grid-template-columns:24px 240px minmax(0,1fr) auto;gap:16px;min-height:52px;padding:5px 16px}
+.set{display:grid;grid-template-columns:24px 186px minmax(0,1fr) auto;gap:14px;min-height:50px;padding:5px 16px}
 .set>*{min-width:0}.set>.soft{color:#868b98;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.set .btn{min-height:38px}.set .needs{display:inline;margin:0 0 0 14px}
-.set .marks{flex-wrap:nowrap}
+.set .marks{flex-wrap:nowrap}.set>.face{width:24px;height:24px}
+.set.own{grid-template-columns:24px 186px minmax(0,1fr)}.set.own .field{min-height:38px;padding:0 12px}
 .fresh{box-shadow:inset 6px 0 #86d858}
+/* their parts at the left, as the pages of the index */
+.sets{grid-template-columns:clamp(190px,23%,226px) minmax(0,1fr)}.side-by{display:flex;flex-direction:column;min-width:0;min-height:0}
+.guide.sets nav button{display:flex;align-items:center;gap:12px;min-height:46px;white-space:nowrap}.sets nav .lamp{margin:0 0 0 auto}
+.sets .icon{width:20px;height:22px}.sets .set .icon{width:24px;height:26px}
+/* the last game in three numbers, and what discord shows */
+.last{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 20px;padding:11px 16px 12px;background:var(--head)}.last span:not(.soft){color:#d3d6df}.last b{margin-right:8px;font-size:24px;line-height:28px}.last .soft{margin-right:auto}
+.faces .slot{width:52px;height:52px;padding:5px}.faces .slot img{width:100%;height:100%;min-height:0}
+.seen{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 16px;align-items:center;margin:14px 16px 16px;padding:14px;background:#2b2d31;border-left:6px solid #7d8ff2}.seen img{width:72px;height:72px;object-fit:contain}.seen div{display:grid;overflow-wrap:anywhere}.seen div span{color:#d3d6df}.seen>.soft{grid-column:1/-1;margin-top:6px}
 
 .places{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(5,minmax(0,1fr));gap:3px;margin-bottom:9px}
 .places .btn,.acts .btn{min-height:40px;padding:0 12px var(--p)}.places .btn{padding:0 0 var(--p)}
@@ -163,12 +179,12 @@ button.row:not(:disabled):hover{background:#3a3e48}
 .hint-box{position:fixed;z-index:8;left:0;top:0;width:430px;max-width:calc(100vw - 16px);padding:13px 17px 12px;pointer-events:none;background:#0b0c12;border:var(--p) solid;border-image:linear-gradient(#9fdcff,#1c3a66) 1;visibility:hidden}.hint-box.on{visibility:visible}
 .hint-box b{color:#9fdcff}.hint-box p{margin-top:5px;text-wrap:pretty}.hint-box .speed{display:grid;grid-template-columns:auto 1fr;gap:12px;margin-top:10px;padding-top:9px;border-top:var(--p) solid #2b2d38}.hint-box .speed span{color:#a8acb8}
 .speed.fast{color:#86d858}.speed.slow{color:#ff7a70}.speed.mix{color:#f7c24e}.speed.none{color:#c6cad6}
-.toast{position:fixed;z-index:9;left:calc(50% + 110px);top:22px;translate:-50% -90px;max-width:560px;padding:12px 18px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66) 1;transition:translate .2s,visibility .2s}.toast:not(.on){visibility:hidden}
+.toast{position:fixed;z-index:9;left:calc(50% + 117px);top:22px;translate:-50% -90px;max-width:560px;padding:12px 18px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66) 1;transition:translate .2s,visibility .2s}.toast:not(.on){visibility:hidden}
 .toast.on{translate:-50% 0}
 @media (max-width:1100px){.quests{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.play{min-width:180px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (max-height:760px){.side{padding-top:40px}.mark{width:88px;margin-bottom:12px}.tabs{gap:3px}.tabs button{grid-template-columns:44px minmax(0,1fr);padding:2px}.tabs .slot{width:44px;height:44px;padding:5px}}
-@media (max-height:660px){.mark{width:66px;margin-bottom:8px}.tabs button{grid-template-columns:40px minmax(0,1fr)}.tabs .slot{width:40px;height:40px}}
+@media (max-height:760px){.side{padding-top:36px}.mark{width:84px;margin-bottom:12px}.tabs{gap:11px}.tabs>div{gap:3px}.tabs button{height:52px}}
+@media (max-height:690px){.mark{width:62px;margin-bottom:9px}.tabs{gap:8px}.tabs button{height:47px;grid-template-columns:36px minmax(0,1fr)}.tabs .slot{width:36px;height:32px;padding:4px}}
 .heed{color:var(--gold,#ffd24a)}
 .heed button{text-decoration:underline;text-underline-offset:4px}
 .picks{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:var(--dark2)}.picks .btn{min-height:36px;padding:0 10px var(--p)}
@@ -191,15 +207,14 @@ button.row:not(:disabled):hover{background:#3a3e48}
 .box>div:first-child{width:fit-content;justify-self:center}.box>div:has(.xp){width:100%}
 /* (the tip is as wide as the lines above it, so the block stays in its place when the tip changes) */
 .choices~p{width:0;min-width:100%}
-/* (the bar at the top has room for three lines, so none of them may wrap) */
-.corner.l>*{white-space:nowrap}
 .needs{display:block;margin-top:4px;color:#f0524a}
 .row .end:has(.needs){text-align:right}
 /* (in a window a message comes from below: at the top it would cover the save button) */
 main:has(.win)~.toast{top:auto;bottom:34px;translate:-50% 140px}main:has(.win)~.toast.on{translate:-50% 0}
-.note{text-align:center;text-wrap:balance;margin-top:9px}
+.note{text-align:center;text-wrap:balance;margin-top:9px;letter-spacing:-.4px}
 .tools .btn.green:disabled{--line:#1a2c1c;--rim:#97b983;--face:#557f45;--foot:#335632;color:#fff;opacity:.45}
-@media (max-width:1080px){.set{grid-template-columns:24px 200px minmax(0,1fr) auto;gap:12px}.set .marks{gap:10px}.tabs-in .btn{padding-left:4px;padding-right:4px;letter-spacing:-.6px}}
+@media (max-width:1140px){.wide{display:none}.badge b{font-size:16px}.last{justify-content:space-between}.last .soft{display:none}.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set>.soft{display:none}.set>span:not(.end){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media (max-width:1080px){.set{gap:11px;padding:5px 12px}.set.own{grid-template-columns:24px 170px minmax(0,1fr)}.set .marks{gap:10px}.last{gap:4px 16px}.badge{gap:9px}.badge.l{left:14px}.badge.r{right:14px}.badge .slot{width:48px;height:48px;padding:5px}.badge .face{width:44px;height:44px}}
 
 /* the world menu and the way there: the whole window, between the loading screen's black bars */
 .whole{grid-template-columns:minmax(0,1fr)}.whole .side{display:none}.whole .title{top:6px;z-index:2;width:min(24%,230px)}.back.clear{filter:none}

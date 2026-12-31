@@ -1,10 +1,12 @@
 //! HaveN Launcher: the window (../ui) asks, these functions answer. Everything slow runs off the main thread.
 
+mod activity;
 mod calm;
 mod cinnabar;
 mod cover;
 mod curtain;
 mod dev;
+mod display;
 mod engine;
 mod inside;
 mod link;
@@ -13,8 +15,10 @@ mod meter;
 mod news;
 mod own;
 mod raise;
+mod ran;
 mod ready;
 mod report;
+mod sensors;
 mod worlds;
 
 use engine::Engine;
@@ -22,11 +26,11 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
-use tauri::{async_runtime::spawn_blocking, AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{async_runtime::spawn_blocking, AppHandle, Emitter, Manager, WebviewWindowBuilder};
 
 type Answer<T> = Result<T, String>;
 
@@ -90,7 +94,7 @@ fn room(on: bool) {
 }
 
 /// the program whose window is in front (on the main thread, as macOS wants it): the display's tests look at it
-#[cfg(any(test, debug_assertions))]
+#[cfg(debug_assertions)]
 fn in_front() -> Option<i32> {
     use objc2::{class, msg_send, runtime::AnyObject};
     // SAFETY: AppKit is there in every window program; an object that is not there is null and is not asked
@@ -104,6 +108,12 @@ fn in_front() -> Option<i32> {
 #[tauri::command]
 async fn session() -> Answer<Value> {
     off_main(|| Engine::or_say()?.session()).await
+}
+
+/// the player's Xbox picture, asked once after the page is there: it may have to come from Xbox
+#[tauri::command]
+async fn my_face() -> Answer<Option<String>> {
+    off_main(|| Ok(Engine::or_say()?.face())).await
 }
 
 /// the friends, and which of them have a world open. The numbers behind them stay on this side
@@ -261,6 +271,8 @@ struct Extras {
     world: Option<String>,
     /// the folder of the player's own world to start in (only the own engine)
     load: Option<String>,
+    /// the launcher's own window goes away while the game is in front
+    rest: bool,
     /// HaveN's loading screen over the game, with this name on it
     cover: Option<String>,
 }
@@ -316,26 +328,57 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         // (the game always tells its frames, one line a second: so the debug display can come on at any time)
         let more = [(true, "--latency-trace"), (extras.apple, "--metal-hud"), (extras.buffer, "--triple-buffering")];
         let more: Vec<&str> = more.iter().filter(|(on, _)| *on).map(|(_, word)| *word).collect();
+        // (and how it runs is remembered, so vibrant visuals can be made to fit this Mac: ran.rs)
+        let inside = || Engine::place().ok().and_then(|p| inside::file(&p)).and_then(|f| std::fs::read_to_string(f).ok()).map(|t| inside::read(&t)).unwrap_or_default();
+        let (before, mut watch) = (inside(), None);
         let ended = engine.follow(&[&["play"], &with[..], &more].concat(), &extra, |e| {
             if !open && (e["line"].as_str().is_some_and(|l| l.contains("BOM_GAME_HOST_STARTED")) || e.is_null() && since.elapsed().as_secs() > 45) {
                 open = true;
+                OPEN.store(true, Ordering::SeqCst);
+                if extras.rest {
+                    rests(&app);
+                }
                 let _ = app.emit("game", true);
             }
-            if let (Some(cover), Some(log)) = (&cover, e["line"].as_str().and_then(|l| l.strip_prefix("Persistent launch log: "))) {
-                cover.follow(PathBuf::from(log));
+            if let Some(log) = e["line"].as_str().and_then(|l| l.strip_prefix("Persistent launch log: ")) {
+                if let Some(cover) = &cover {
+                    cover.follow(PathBuf::from(log));
+                }
+                watch.get_or_insert_with(|| ran::Watch::start(PathBuf::from(log)));
             }
             pass_on(&app, &e);
         });
+        OPEN.store(false, Ordering::SeqCst);
         drop(cover);
+        if let Some(seen) = watch.map(ran::Watch::end) {
+            if let Some(with) = ran::with(&before, &inside(), &now["graphics"], mac::hz()) {
+                ran::keep(&ran_file(), &seen, with);
+            }
+        }
         let _ = app.emit("game", false);
         // (should the own engine ever not start the game: the next try is with Blockintosh's, if that is there)
         if ended.as_ref().is_err_and(|e| !open && !["Microsoft", "Blockintosh is busy"].iter().any(|w| e.starts_with(w))) && engine.own && Engine::installed().is_some() {
             let _ = own::want(false);
             return Err("Minecraft did not start. Press Play again: then I try it another way.".into());
         }
+        // (the page that asked may be gone by now: the next one is told)
+        *WRONG.lock().unwrap() = ended.as_ref().err().filter(|_| open).cloned();
         ended
     })
     .await
+}
+
+fn ran_file() -> PathBuf {
+    home().join("Library/Application Support/HaveN Launcher/ran.json")
+}
+/// why the last game ended, if something was wrong
+static WRONG: Mutex<Option<String>> = Mutex::new(None);
+/// how the last game ran, and what that means for vibrant visuals
+#[tauri::command]
+fn how_it_ran() -> Value {
+    let mut told = ran::told(&ran_file());
+    told["wrong"] = json!(WRONG.lock().unwrap().take());
+    told
 }
 
 #[tauri::command]
@@ -407,219 +450,17 @@ async fn save_inside(wish: Map<String, Value>) -> Answer<()> {
     .await
 }
 
-// ------------------------------------------------------------------ the debug display: a small window over the game
-static METER: AtomicBool = AtomicBool::new(false);
-
 fn home() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default()
 }
 
-/// where it stands: the corner it was opened for, and the spot it was dragged to since. How it looks: how much it shows, how big it
-/// is (percent), how solid (percent), and the rows a player took out. Kept in a file between two starts
-#[derive(Clone, PartialEq, Debug)]
-struct Place {
-    corner: String,
-    spot: Option<(f64, f64)>,
-    much: String,
-    big: u64,
-    solid: u64,
-    out: Vec<String>,
-}
-impl Default for Place {
-    fn default() -> Place {
-        Place { corner: "top right".into(), spot: None, much: MUCH[2].into(), big: 100, solid: 100, out: vec![] }
-    }
-}
-static STANDS: Mutex<Option<Place>> = Mutex::new(None);
-const MUCH: [&str; 3] = ["fps", "graph", "all"];
-const BIG: [u64; 4] = [75, 100, 125, 150];
-const SOLID: [u64; 3] = [100, 80, 55];
-/// what its page measured last, before it is made bigger or smaller
-static SIZE: Mutex<(f64, f64)> = Mutex::new((336.0, 542.0));
-/// where the launcher itself put it last: only from there on a move is a player's
-static PUT: Mutex<(f64, f64)> = Mutex::new((0.0, 0.0));
-fn sized(p: &Place) -> (f64, f64) {
-    let (s, by) = (*SIZE.lock().unwrap(), p.big as f64 / 100.0);
-    ((s.0 * by).ceil(), (s.1 * by).ceil())
-}
-fn shown(p: &Place) -> Value {
-    json!({ "much": p.much, "big": p.big, "solid": p.solid, "out": p.out })
-}
-/// takes over what is a real choice, and leaves the rest as it was
-fn choose(p: &mut Place, v: &Value) {
-    if let Some(m) = v["much"].as_str().filter(|m| MUCH.contains(m)) {
-        p.much = m.into();
-    }
-    p.big = v["big"].as_u64().filter(|b| BIG.contains(b)).unwrap_or(p.big);
-    p.solid = v["solid"].as_u64().filter(|s| SOLID.contains(s)).unwrap_or(p.solid);
-    if let Some(out) = v["out"].as_array() {
-        p.out = out.iter().filter_map(|x| x.as_str()).filter(|x| x.len() < 20).take(20).map(String::from).collect();
-    }
-}
-
-fn place_file() -> PathBuf {
-    home().join("Library/Application Support/HaveN Launcher/display.json")
-}
-fn place() -> Place {
-    let mut now = STANDS.lock().unwrap();
-    now.get_or_insert_with(|| {
-        let v: Value = std::fs::read(place_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        let mut p = Place { corner: v["corner"].as_str().unwrap_or("top right").into(), spot: v["x"].as_f64().zip(v["y"].as_f64()), ..Place::default() };
-        choose(&mut p, &v);
-        p
-    })
-    .clone()
-}
-fn stand(new: &Place) {
-    *STANDS.lock().unwrap() = Some(new.clone());
-}
-fn keep_place(p: &Place) {
-    let file = place_file();
-    let _ = file.parent().map(std::fs::create_dir_all);
-    let mut all = shown(p);
-    (all["corner"], all["x"], all["y"]) = (json!(p.corner), json!(p.spot.map(|s| s.0)), json!(p.spot.map(|s| s.1)));
-    let _ = std::fs::write(file, all.to_string());
-}
-/// the spot it was dragged to, if enough of it is still on one of the screens (x, y, width, height); else its corner of the first
-fn spot(p: &Place, screens: &[(f64, f64, f64, f64)]) -> Option<(f64, f64)> {
-    let size = sized(p);
-    let on = |(x, y): (f64, f64)| screens.iter().any(|s| x + size.0 - 60.0 > s.0 && x + 60.0 < s.0 + s.2 && y >= s.1 && y + 60.0 < s.1 + s.3);
-    let first = screens.first()?;
-    Some(p.spot.filter(|s| on(*s)).unwrap_or((
-        if p.corner.ends_with("left") { first.0 + 14.0 } else { first.0 + first.2 - size.0 - 14.0 },
-        if p.corner.starts_with("top") { first.1 + 46.0 } else { first.1 + first.3 - size.1 - 90.0 },
-    )))
-}
-
-/// the page's switch. Another corner than before also forgets where it was dragged to
-#[tauri::command]
-async fn meter(app: AppHandle, on: bool, corner: String) -> Answer<()> {
-    if place().corner != corner && !corner.is_empty() {
-        let new = Place { corner, spot: None, ..place() };
-        stand(&new);
-        keep_place(&new);
-    }
-    display(&app, on)
-}
-/// the display's own x
-#[tauri::command]
-async fn meter_off(app: AppHandle) {
-    switch(&app, false);
-}
-/// from the menu bar, the shortcut or its x: the page hears about it, so that its switch is right
-fn switch(app: &AppHandle, on: bool) {
-    let went = display(app, on);
-    let _ = app.emit("display", json!({ "on": METER.load(Ordering::SeqCst), "wrong": went.err() }));
-}
-
-/// the screens (x, y, width, height), the one the launcher is on first
-fn screens(app: &AppHandle) -> Option<Vec<(f64, f64, f64, f64)>> {
-    let main = app.get_webview_window("main")?;
-    let mut all = main.available_monitors().ok()?;
-    let here = main.current_monitor().ok().flatten().map(|m| *m.position());
-    all.sort_by_key(|m| Some(*m.position()) != here);
-    Some(all.iter().map(|m| { let (p, s) = (m.position().to_logical::<f64>(m.scale_factor()), m.size().to_logical::<f64>(m.scale_factor())); (p.x, p.y, s.width, s.height) }).collect())
-}
-/// the display as it is chosen now: as big as what it shows, and in its corner, unless somebody dragged it away from there
-fn dress(app: &AppHandle) {
-    let (Some(w), now) = (app.get_webview_window("meter"), place()) else { return };
-    let (wide, high) = sized(&now);
-    let _ = (w.set_zoom(now.big as f64 / 100.0), w.set_size(tauri::LogicalSize::new(wide, high)));
-    if let Some(at) = screens(app).and_then(|s| spot(&now, &s)) {
-        *PUT.lock().unwrap() = at;
-        let _ = w.set_position(tauri::LogicalPosition::new(at.0, at.1));
-    }
-    let raw = w.clone();
-    let _ = app.run_on_main_thread(move || {
-        use objc2::{msg_send, runtime::AnyObject};
-        if let Ok(n) = raw.ns_window() {
-            // SAFETY: this window lives, and this runs on the main thread
-            let _: () = unsafe { msg_send![&*n.cast::<AnyObject>(), setAlphaValue: now.solid as f64 / 100.0] };
-        }
-    });
-}
-/// how the display looks: from the settings, the menu bar or the display itself. All of them hear about it. Nothing given: only tells
-fn look_like(app: &AppHandle, change: &Value) -> Value {
-    let mut new = place();
-    choose(&mut new, change);
-    if new != place() {
-        stand(&new);
-        keep_place(&new);
-        dress(app);
-        let _ = app.emit("look", shown(&new));
-    }
-    shown(&new)
-}
-#[tauri::command]
-async fn meter_look(app: AppHandle, change: Value) -> Value {
-    look_like(&app, &change)
-}
-/// the display's page says how much room it needs
-#[tauri::command]
-async fn meter_fits(app: AppHandle, wide: f64, high: f64) {
-    if (60.0..800.0).contains(&wide) && (20.0..1200.0).contains(&high) {
-        *SIZE.lock().unwrap() = (wide, high);
-        dress(&app);
-    }
-}
-
-fn display(app: &AppHandle, on: bool) -> Answer<()> {
-    let wrong = |_| "I couldn't open the debug display.".to_string();
-    let tick = |on| {
-        if let Some(c) = app.try_state::<Tick>() {
-            let _ = c.0.set_checked(on);
-        }
-    };
-    if !on {
-        METER.store(false, Ordering::SeqCst);
-        tick(false);
-        let Some(w) = app.get_webview_window("meter") else { return Ok(()) };
-        return app.run_on_main_thread(move || { plain_again(&w); let _ = w.close(); }).map_err(|_| "I couldn't close the debug display.".into());
-    }
-    let now = place();
-    let (x, y) = spot(&now, &screens(app).ok_or("I can't see your screen.")?).ok_or("I can't see your screen.")?;
-    *PUT.lock().unwrap() = (x, y);
-    let window = match app.get_webview_window("meter") {
-        Some(w) => w,
-        None => {
-            let (wide, high) = sized(&now);
-            let w = WebviewWindowBuilder::new(app, "meter", WebviewUrl::App("meter.html".into())).title("HaveN debug display").inner_size(wide, high).position(x, y).decorations(false).resizable(false).focused(false).accept_first_mouse(true).always_on_top(true).visible_on_all_workspaces(true).shadow(false).build().map_err(wrong)?;
-            let raw = w.clone();
-            app.run_on_main_thread(move || over_everything(&raw)).map_err(wrong)?;
-            w
-        }
-    };
-    window.set_position(tauri::LogicalPosition::new(x, y)).map_err(wrong)?;
-    dress(app);
-    tick(true);
-    if !METER.swap(true, Ordering::SeqCst) {
-        let app = app.clone();
-        std::thread::spawn(move || {
-            let mut meter = meter::Meter::new(home().join("Library/Application Support/BedrockOnMacOS/logs/launches"));
-            let mut kept = place();
-            while METER.load(Ordering::SeqCst) {
-                let _ = app.emit_to("meter", "meter", meter.look());
-                std::thread::sleep(Duration::from_secs(1));
-                let now = place();
-                if now != kept {
-                    keep_place(&now);
-                    kept = now;
-                }
-            }
-            keep_place(&place());
-        });
-    }
-    Ok(())
-}
-
-/// the menu bar's tick beside "debug display"
-struct Tick(tauri::menu::CheckMenuItem<tauri::Wry>);
+// ------------------------------------------------------------------ the menu bar and the launcher's own window
 /// the small H at the top of the screen, there while the launcher is open, also over the game
 fn menu_bar(app: &tauri::App) -> tauri::Result<()> {
     use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
     let tick = CheckMenuItem::with_id(app, "display", "Debug display", true, false, Some("Ctrl+Alt+D"))?;
     let item = |id: &str, name: &str| MenuItem::with_id(app, id, name, true, None::<&str>);
-    let shows = Submenu::with_items(app, "Show", true, &[&item("much fps", "Only FPS")?, &item("much graph", "FPS and graph")?, &item("much all", "Everything I picked")?])?;
+    let shows = Submenu::with_items(app, "Show", true, &[&item("much fps", "Only FPS")?, &item("much graph", "FPS and graph")?, &item("much all", "What I picked")?, &item("much full", "Everything")?])?;
     let sizes = Submenu::with_items(app, "Size", true, &[&item("big 75", "Small")?, &item("big 100", "Normal")?, &item("big 125", "Big")?, &item("big 150", "Very big")?])?;
     let menu = Menu::with_items(app, &[
         &tick,
@@ -629,15 +470,12 @@ fn menu_bar(app: &tauri::App) -> tauri::Result<()> {
         &PredefinedMenuItem::separator(app)?,
         &MenuItem::with_id(app, "launcher", "Open HaveN Launcher", true, None::<&str>)?,
     ])?;
-    app.manage(Tick(tick));
+    app.manage(display::Tick(tick));
     let mut icon = tauri::tray::TrayIconBuilder::with_id("haven").menu(&menu).tooltip("HaveN Launcher").on_menu_event(|app, e| match e.id().as_ref() {
-        "display" => flip(app),
+        "display" => display::flip(app),
         "corner" => {
-            let new = Place { spot: None, ..place() };
-            stand(&new);
-            keep_place(&new);
             let app = app.clone();
-            std::thread::spawn(move || switch(&app, true));
+            std::thread::spawn(move || display::home_again(&app));
         }
         "launcher" => come_back(app),
         id => {
@@ -647,7 +485,7 @@ fn menu_bar(app: &tauri::App) -> tauri::Result<()> {
                 _ => return,
             };
             let app = app.clone();
-            std::thread::spawn(move || look_like(&app, &change));
+            std::thread::spawn(move || display::look_like(&app, &change));
         }
     });
     if let Some(i) = app.default_window_icon() {
@@ -656,52 +494,51 @@ fn menu_bar(app: &tauri::App) -> tauri::Result<()> {
     icon.build(app)?;
     Ok(())
 }
+/// Minecraft is open
+static OPEN: AtomicBool = AtomicBool::new(false);
+/// the launcher's window, from wherever it is: hidden, in the Dock, or resting
 fn come_back(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("main") {
-        let _ = (w.unminimize(), w.show(), w.set_focus());
-    }
+    wake(app, true);
 }
-/// (never on the main thread itself: a window is made there)
-fn flip(app: &AppHandle) {
+fn wake(app: &AppHandle, front: bool) {
+    let (app, quiet) = (app.clone(), !front);
+    // (never on the main thread itself: a window is made there)
+    std::thread::spawn(move || {
+        let there = app.get_webview_window("main").or_else(|| WebviewWindowBuilder::from_config(&app, &app.config().app.windows[0]).and_then(|w| w.visible(!quiet).focused(!quiet).build()).ok());
+        if let (Some(w), true) = (there, front) {
+            let _ = (w.unminimize(), w.show(), w.set_focus());
+        }
+    });
+}
+/// lets the window go, and with it everything its page holds: about 100 MB that the game can use. True: it is gone
+fn rest(app: &AppHandle) -> bool {
+    app.get_webview_window("main").is_some_and(|w| w.destroy().is_ok())
+}
+/// while the game runs and nobody has seen the launcher's window for a while, it rests. A click on the Dock brings it back
+const UNSEEN: Duration = Duration::from_secs(20);
+fn rests(app: &AppHandle) {
     let app = app.clone();
-    std::thread::spawn(move || switch(&app, !METER.load(Ordering::SeqCst)));
-}
-/// what kind of window it was before it became a panel
-static WAS: AtomicPtr<objc2::runtime::AnyClass> = AtomicPtr::new(std::ptr::null_mut());
-static COVER_WAS: AtomicPtr<objc2::runtime::AnyClass> = AtomicPtr::new(std::ptr::null_mut());
-/// before it closes it has to be what it was made as: others hold on to it as that, and macOS ends the launcher otherwise
-fn plain_again(window: &tauri::WebviewWindow) {
-    let was = if window.label() == "meter" { &WAS } else { &COVER_WAS }.swap(std::ptr::null_mut(), Ordering::SeqCst);
-    if let (false, Ok(w)) = (was.is_null(), window.ns_window()) {
-        // SAFETY: this window lives, this runs on the main thread, and the class is the window's own
-        unsafe {
-            let n = &*w.cast::<objc2::runtime::AnyObject>();
-            let _: () = objc2::msg_send![n, orderOut: std::ptr::null::<objc2::runtime::AnyObject>()];
-            objc2::ffi::object_setClass(w.cast(), was);
+    std::thread::spawn(move || {
+        calm::aside();
+        let (me, mut since) = (std::process::id() as i32, None);
+        while OPEN.load(Ordering::SeqCst) {
+            std::thread::sleep(Duration::from_secs(2));
+            if app.get_webview_window("main").is_none() || calm::stands_open(me).unwrap_or(true) {
+                since = None;
+            } else if since.get_or_insert_with(Instant::now).elapsed() >= UNSEEN && OPEN.load(Ordering::SeqCst) {
+                rest(&app);
+            }
         }
-    }
-}
-/// on every desktop, and over a program in full screen. That is a desktop of its own, and there macOS shows of another program only panels
-/// that don't wake it up, no plain windows (seen with both kinds over Minecraft, 30 December 2026). So this window is made one
-fn over_everything(window: &tauri::WebviewWindow) {
-    use objc2::{class, ffi::object_setClass, msg_send, runtime::{AnyClass, AnyObject}};
-    const WAKES_NOBODY: usize = 1 << 7;
-    const JOIN_ALL: usize = 1 | 1 << 4 | 1 << 6 | 1 << 8;
-    const OVER_GAMES: isize = 1000;
-    if let Ok(w) = window.ns_window() {
-        // SAFETY: this window lives, and this runs on the main thread
-        unsafe {
-            let panel: &AnyClass = class!(NSPanel);
-            let was = object_setClass(w.cast::<AnyObject>(), panel);
-            if window.label() == "meter" { &WAS } else { &COVER_WAS }.store(was.cast_mut(), Ordering::SeqCst);
-            let w = &*w.cast::<AnyObject>();
-            let style: usize = msg_send![w, styleMask];
-            let _: () = msg_send![w, setStyleMask: style | WAKES_NOBODY];
-            let _: () = msg_send![w, setHidesOnDeactivate: false];
-            let _: () = msg_send![w, setCollectionBehavior: JOIN_ALL];
-            let _: () = msg_send![w, setLevel: OVER_GAMES];
+        if app.get_webview_window("main").is_none() {
+            come_back(&app);
         }
-    }
+    });
+}
+fn shortcut(app: &AppHandle, key: &tauri_plugin_global_shortcut::Shortcut) {
+    let is = |name: &str| name.parse::<tauri_plugin_global_shortcut::Shortcut>().is_ok_and(|s| s.id() == key.id());
+    let by = if is(display::KEYS[0]) { -1 } else if is(display::KEYS[1]) { 1 } else { return display::flip(app) };
+    let app = app.clone();
+    std::thread::spawn(move || display::step(&app, by));
 }
 
 // ------------------------------------------------------------------ Developer mode
@@ -896,108 +733,26 @@ fn open(what: String) -> Answer<()> {
     Command::new("/usr/bin/open").arg(link).status().map(|_| ()).map_err(|_| "I couldn't open that.".into())
 }
 
-/// for developers of the launcher: HAVEN_TRY=1 cargo run. Opens the debug display and two pages, says what they show, and ends
+/// for developers of the launcher: HAVEN_TRY=rest cargo run. Its window goes and comes back, as it does around a game, without being seen
 #[cfg(debug_assertions)]
-fn try_out(app: AppHandle) {
+fn try_rest(app: AppHandle) {
     use tauri::Listener;
     app.listen_any("tried", |e| println!("{}", e.payload()));
     std::thread::spawn(move || {
         let pause = |s| std::thread::sleep(Duration::from_secs(s));
-        let page = |label: &str, script: &str| {
-            let w = app.get_webview_window(label).unwrap();
-            w.eval(format!("(async () => {{ const it = await (async () => {{ {script} }})(); window.__TAURI__.event.emit('tried', it); }})().catch((e) => window.__TAURI__.event.emit('tried', 'WRONG ' + e))")).unwrap();
-        };
+        let page = |script: &str| app.get_webview_window("main").unwrap().eval(format!("(async () => {{ {script} }})().then((it) => window.__TAURI__.event.emit('tried', it)).catch((e) => window.__TAURI__.event.emit('tried', 'WRONG ' + e))")).unwrap();
         pause(4);
-        let on = tauri::async_runtime::block_on(meter(app.clone(), true, "top right".into()));
-        println!("display {on:?}");
+        page("return 'first page: ' + document.querySelector('nav').innerText.length + ' letters at the side'");
+        OPEN.store(true, Ordering::SeqCst);
+        println!("rests: {}", rest(&app));
+        pause(2);
+        println!("window there: {}", app.get_webview_window("main").is_some());
+        wake(&app, false);
         pause(4);
-        page("meter", "return document.body.innerText + ' | window ' + innerWidth + 'x' + innerHeight + ' text ' + document.documentElement.scrollHeight");
-        let (tell, told) = std::sync::mpsc::channel();
-        let w = app.get_webview_window("meter").unwrap();
-        let _ = app.run_on_main_thread(move || {
-            use objc2::{msg_send, runtime::AnyObject};
-            // SAFETY: as in over_everything
-            let seen: (isize, usize, bool, bool) = unsafe {
-                let n = &*w.ns_window().unwrap().cast::<AnyObject>();
-                (msg_send![n, level], msg_send![n, collectionBehavior], msg_send![n, ignoresMouseEvents], msg_send![n, isVisible])
-            };
-            let _ = tell.send((seen, in_front()));
-        });
-        println!("level, spaces, click-through, visible; in front: {:?}", told.recv());
-        println!("shortcut ours: {}, menu bar: {}", app.global_shortcut().is_registered("Ctrl+Alt+D"), app.tray_by_id("haven").is_some());
-        let (old, at) = (place(), || app.get_webview_window("meter").map(|w| w.outer_position().unwrap().to_logical::<f64>(w.scale_factor().unwrap())));
-        println!("stands {:?}", at());
-        let _ = app.get_webview_window("meter").unwrap().set_position(tauri::LogicalPosition::new(210.0, 190.0));
-        pause(1);
-        flip(&app);
+        page("return 'second page: ' + state.page + ', ' + document.querySelector('nav').innerText.length + ' letters at the side'");
+        page("const told = PARTS.map(([id]) => { state.part = id; show('settings'); return id + ' ' + document.querySelectorAll('#rows > *').length; }); for (const p of ['realm', 'friends', 'story', 'book', 'learn', 'worlds', 'home']) show(p); return 'rows: ' + told.join(', ') + '. own picture: ' + !!state.me?.face + ', discord: ' + state.discord");
         pause(2);
-        println!("switched off: {}", at().is_none());
-        flip(&app);
-        pause(3);
-        println!("on again, where it was: {:?}", at());
-        page("main", "return 'the page knows: ' + state.mine.meter");
-        page("meter", "document.getElementById('off').click(); return 'pressed x'");
-        pause(2);
-        println!("off by its x: {}", at().is_none());
-        page("main", "return 'the page knows: ' + state.mine.meter");
-        stand(&old);
-        keep_place(&old);
-        for which in ["settings", "dev"] {
-            page("main", &format!("state.mine.dev = true; show('{which}'); await new Promise((r) => setTimeout(r, 5000)); return document.querySelector('.win').innerText"));
-            pause(6);
-        }
-        let off = tauri::async_runtime::block_on(meter(app.clone(), false, String::new()));
-        pause(1);
-        println!("display off {off:?}, gone: {}", app.get_webview_window("meter").is_none());
-        app.exit(0);
-    });
-}
-
-/// HAVEN_TRY=display cargo run: only the debug display, in the background, with nothing taken from whoever sits at the Mac
-#[cfg(debug_assertions)]
-fn try_display(app: AppHandle) {
-    std::thread::spawn(move || {
-        let pause = |ms| std::thread::sleep(Duration::from_millis(ms));
-        let old = place();
-        stand(&Place::default());
-        println!("on {:?}", display(&app, true));
-        let what = |name: &str| {
-            let (tell, told) = std::sync::mpsc::channel();
-            let Some(w) = app.get_webview_window("meter") else { return println!("{name}: no window") };
-            let raw = w.clone();
-            let _ = app.run_on_main_thread(move || {
-                use objc2::{msg_send, runtime::AnyObject};
-                // SAFETY: as in over_everything
-                let seen: (usize, bool, bool, f64) = unsafe {
-                    let n = &*raw.ns_window().unwrap().cast::<AnyObject>();
-                    (msg_send![n, styleMask], msg_send![n, isFloatingPanel], msg_send![n, isVisible], msg_send![n, alphaValue])
-                };
-                let _ = tell.send(seen);
-            });
-            let by = w.scale_factor().unwrap();
-            println!("{name}: size {:?} at {:?}, style, panel, visible, solid {:?}, in front {:?}, dragged {:?}", w.inner_size().unwrap().to_logical::<f64>(by), w.outer_position().unwrap().to_logical::<f64>(by), told.recv().unwrap(), in_front(), place().spot);
-        };
-        pause(3500);
-        what("all");
-        for (name, change) in [("graph", json!({ "much": "graph" })), ("fps", json!({ "much": "fps" })), ("small", json!({ "much": "all", "big": 75, "solid": 80 })), ("less rows", json!({ "big": 125, "solid": 100, "out": ["helper", "disk", "tip"] }))] {
-            look_like(&app, &change);
-            pause(1800);
-            what(name);
-        }
-        let _ = app.get_webview_window("meter").unwrap().set_position(tauri::LogicalPosition::new(300.0, 200.0));
-        pause(500);
-        what("dragged");
-        look_like(&app, &json!({ "much": "fps", "big": 100 }));
-        pause(1500);
-        what("dragged, fps");
-        println!("off {:?}", display(&app, false));
-        pause(800);
-        println!("gone {}, on again {:?}", app.get_webview_window("meter").is_none(), display(&app, true));
-        pause(1500);
-        what("again");
-        stand(&old);
-        keep_place(&old);
-        // (it is still open here: the launcher has to end well with it, too)
+        OPEN.store(false, Ordering::SeqCst);
         app.exit(0);
     });
 }
@@ -1006,7 +761,7 @@ fn main() {
     #[allow(unused_mut)]
     let mut context = tauri::generate_context!();
     #[cfg(debug_assertions)]
-    let quiet = std::env::var("HAVEN_TRY").is_ok_and(|v| v == "display" || v == "cover");
+    let quiet = std::env::var("HAVEN_TRY").is_ok();
     #[cfg(not(debug_assertions))]
     let quiet = false;
     if quiet {
@@ -1015,23 +770,15 @@ fn main() {
     tauri::Builder::default()
         .activate_ignoring_other_apps(!quiet)
         .manage(link::Link::default())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().with_handler(|app, _, e| if e.state() == ShortcutState::Pressed { flip(app) }).build())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().with_handler(|app, key, e| if e.state() == ShortcutState::Pressed { shortcut(app, key) }).build())
         .on_window_event(|w, e| {
             // (its red button only hides the window while the game runs; otherwise the launcher ends, with the display)
             if let (tauri::WindowEvent::CloseRequested { api, .. }, "main") = (e, w.label()) {
-                if meter::running() {
+                if OPEN.load(Ordering::SeqCst) || meter::running() {
                     api.prevent_close();
                     let _ = w.hide();
                 } else {
                     w.app_handle().exit(0);
-                }
-            }
-            if let (tauri::WindowEvent::Moved(at), "meter", true) = (e, w.label(), METER.load(Ordering::SeqCst)) {
-                let at = at.to_logical::<f64>(w.scale_factor().unwrap_or(1.0));
-                // (standing in its corner it was not dragged)
-                let put = *PUT.lock().unwrap();
-                if (at.x - put.0).abs() + (at.y - put.1).abs() > 2.0 {
-                    stand(&Place { spot: Some((at.x, at.y)), ..place() });
                 }
             }
         })
@@ -1041,61 +788,28 @@ fn main() {
             let _ = app.global_shortcut().register("Ctrl+Alt+D");
             #[cfg(debug_assertions)]
             match std::env::var("HAVEN_TRY").as_deref() {
-                Ok("display") => try_display(app.handle().clone()),
+                Ok("display") => display::try_it(app.handle().clone()),
                 Ok("cover") => cover::try_it(app.handle().clone()),
-                Ok(_) => try_out(app.handle().clone()),
+                Ok(_) => try_rest(app.handle().clone()),
                 Err(_) => {}
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![start, my_worlds, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, meter_off, session, friends, sign_in, sign_out, get_game, newer, stop_load, play, stop, save, save_inside, open, meter, meter_look, meter_fits, dev_look, dev_open, dev_export, dev_raise, dev_import, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![activity::activity, start, my_worlds, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, session, my_face, friends, sign_in, sign_out, get_game, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, dev_import, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {
-            tauri::RunEvent::ExitRequested { .. } => {
-                for w in ["meter", cover::NAME].iter().filter_map(|n| app.get_webview_window(n)) {
-                    plain_again(&w);
-                }
-            }
+            // (its window rests while the game runs: that is no reason to end)
+            tauri::RunEvent::ExitRequested { code: None, api, .. } if OPEN.load(Ordering::SeqCst) => api.prevent_exit(),
+            tauri::RunEvent::ExitRequested { .. } => cover::end(app),
             tauri::RunEvent::Exit => {
                 engine::stop_load();
-                for w in ["meter", cover::NAME].iter().filter_map(|n| app.get_webview_window(n)) {
-                    plain_again(&w);
-                }
+                display::end();
+                cover::end(app);
                 calm::stop();
                 calm::back();
             }
             tauri::RunEvent::Reopen { .. } => come_back(app),
             _ => {}
         });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_display_stays_where_it_was_dragged() {
-        let (one, two) = ((0.0, 0.0, 1600.0, 1000.0), (1600.0, 0.0, 1000.0, 800.0));
-        let at = |corner: &str, spot| Place { corner: corner.into(), spot, ..Place::default() };
-        assert_eq!(spot(&at("top right", None), &[one]), Some((1250.0, 46.0)));
-        assert_eq!(spot(&at("bottom left", None), &[one]), Some((14.0, 368.0)));
-        assert_eq!(spot(&at("top right", Some((300.0, 200.0))), &[one]), Some((300.0, 200.0)));
-        assert_eq!(spot(&at("top right", Some((1900.0, 200.0))), &[one, two]), Some((1900.0, 200.0)));
-        assert_eq!(spot(&at("top right", Some((1900.0, 200.0))), &[one]), Some((1250.0, 46.0)), "that screen is gone");
-        assert_eq!(spot(&at("top right", None), &[]), None);
-        // (a smaller one stands nearer to its corner)
-        assert_eq!(spot(&Place { big: 75, ..at("bottom right", None) }, &[one]), Some((1334.0, 503.0)));
-    }
-
-    #[test]
-    fn the_display_takes_only_real_choices() {
-        let mut p = Place::default();
-        choose(&mut p, &json!({ "much": "fps", "big": 75, "solid": 80, "out": ["heat", "tip", 5] }));
-        assert_eq!(shown(&p), json!({ "much": "fps", "big": 75, "solid": 80, "out": ["heat", "tip"] }));
-        let before = p.clone();
-        choose(&mut p, &json!({ "much": "nothing", "big": 9000, "solid": 0, "out": null }));
-        choose(&mut p, &Value::Null);
-        assert_eq!(p, before);
-    }
 }

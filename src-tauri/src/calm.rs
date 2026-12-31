@@ -23,6 +23,14 @@ pub static CALM: AtomicBool = AtomicBool::new(false);
 static WATCH: AtomicU32 = AtomicU32::new(0);
 static LAST: AtomicU32 = AtomicU32::new(0);
 
+/// this thread only watches: macOS gives it the slow cores, so the fast ones stay with the game
+pub fn aside() {
+    extern "C" {
+        fn pthread_set_qos_class_self_np(class: u32, priority: i32) -> i32;
+    }
+    // SAFETY: a plain call about the thread that makes it (0x11: QOS_CLASS_UTILITY)
+    unsafe { pthread_set_qos_class_self_np(0x11, 0) };
+}
 fn slow(pid: i32, yes: bool) -> bool {
     // SAFETY: a plain call without memory; it answers an error for a program that is gone
     unsafe { setpriority(PROCESS, pid as u32, if yes { BACKGROUND } else { 0 }) == 0 }
@@ -110,6 +118,16 @@ fn windows() -> Option<Vec<Window>> {
     })
 }
 
+/// can the player see the game now? None: the Mac did not say
+pub fn seen(pid: i32) -> Option<bool> {
+    windows().map(|all| visible(&all, pid))
+}
+
+/// the same for a plain window of a program: what it draws over a game does not count
+pub fn stands_open(pid: i32) -> Option<bool> {
+    windows().map(|all| visible(&all.into_iter().filter(|w| w.1 == 0).collect::<Vec<_>>(), pid))
+}
+
 /// watches until the game is closed
 pub fn watch() {
     let me = LAST.fetch_add(1, Ordering::SeqCst) + 1;
@@ -117,10 +135,12 @@ pub fn watch() {
         return;
     }
     std::thread::spawn(move || {
+        aside();
         let (mut rule, mut game, mut looked) = (Rule::default(), None, None::<Instant>);
         while WATCH.load(Ordering::SeqCst) == me {
             if looked.is_none_or(|t| t.elapsed() > Duration::from_secs(3)) {
-                game = crate::meter::game();
+                // (looking for a program by its name starts another one each time: a known one is only asked whether it lives)
+                game = game.filter(|pid| crate::meter::held(*pid).is_some()).or_else(crate::meter::game);
                 looked = Some(Instant::now());
             }
             let Some(pid) = game else {
@@ -129,7 +149,7 @@ pub fn watch() {
                 std::thread::sleep(Duration::from_secs(1));
                 continue;
             };
-            let calm = rule.slows(windows().map(|all| visible(&all, pid)), Instant::now());
+            let calm = rule.slows(seen(pid), Instant::now());
             CALM.store(calm, Ordering::SeqCst);
             if !calm {
                 slow(pid, false);
