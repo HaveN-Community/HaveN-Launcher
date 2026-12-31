@@ -15,3 +15,5 @@ function sign(name, ink = "#fff") {
   const dots = SIGNS[name].split(" ").flatMap((r, y) => [...r].flatMap((c, x) => (c === "#" ? [[x, y]] : []))), at = (dy) => dots.map(([x, y]) => `M${x} ${y + dy}h1v1h-1z`).join("");
   return `<svg class="sign" viewBox="0 0 8 9" shape-rendering="crispEdges" aria-hidden="true"><path d="${at(1)}" fill="#3a3a3a"/><path d="${at(0)}" fill="${ink}"/></svg>`;
 }
+/** nothing in the window comes along with the mouse: a picture held and pulled would hang on it like a loose piece (the window itself still moves by its top) */
+addEventListener("dragstart", (e) => e.preventDefault());
