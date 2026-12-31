@@ -38,6 +38,7 @@ pub struct Found {
     /// what only the own copy can: Wine's faster way to wait, and starting right in a realm
     pub quick: bool,
     pub realm: bool,
+    pub join: bool,
 }
 
 fn number(text: &str) -> (u32, u32) {
@@ -115,8 +116,8 @@ impl Engine {
 
     pub fn told() -> Found {
         match Engine::find() {
-            Some(e) => Found { found: true, supported: e.supported(), cools: e.knows("BOM_METAL_THERMAL_FPS"), own: e.own, other: Engine::installed().is_some(), quick: e.can("quick"), realm: e.can("realm"), version: e.version },
-            None => Found { found: false, supported: false, cools: false, own: false, other: false, quick: false, realm: false, version: String::new() },
+            Some(e) => Found { found: true, supported: e.supported(), cools: e.knows("BOM_METAL_THERMAL_FPS"), own: e.own, other: Engine::installed().is_some(), quick: e.can("quick"), realm: e.can("realm"), join: e.can("join"), version: e.version },
+            None => Found { found: false, supported: false, cools: false, own: false, other: false, quick: false, realm: false, join: false, version: String::new() },
         }
     }
 
@@ -299,6 +300,15 @@ with (DATA / 'operation.lock').open('a') as lock:
         }
     }
 
+    /// the friends' open worlds (friends.py). Nothing, when Xbox does not say: the friends themselves are there all the same
+    pub fn worlds(&self) -> Vec<Value> {
+        let out = self.python().args(["-c", include_str!("friends.py"), &self.profile(), "worlds"]).output();
+        let said: Value = out.ok().and_then(|o| serde_json::from_slice(&o.stdout).ok()).unwrap_or_default();
+        let all = said["worlds"].as_array().cloned().unwrap_or_default();
+        all.iter().for_each(remember);
+        all
+    }
+
     /// Minecraft's com.mojang folder, as Blockintosh told it
     pub fn place() -> Result<PathBuf, String> {
         if let Some(p) = PLACE.lock().unwrap().clone() {
@@ -310,6 +320,16 @@ with (DATA / 'operation.lock').open('a') as lock:
     }
 }
 static PLACE: Mutex<Option<PathBuf>> = Mutex::new(None);
+/// the way into each world the page knows, by its key: the page itself never gets the numbers of players
+static LINKS: Mutex<std::collections::BTreeMap<String, String>> = Mutex::new(std::collections::BTreeMap::new());
+fn remember(world: &Value) {
+    if let (Some(key), Some(link)) = (world["key"].as_str(), world["link"].as_str()) {
+        LINKS.lock().unwrap().insert(key.into(), link.into());
+    }
+}
+pub fn link_of(key: &str) -> Option<String> {
+    LINKS.lock().unwrap().get(key).cloned()
+}
 /// the version of the player's Minecraft: Realms wants to know it
 static GAME: Mutex<String> = Mutex::new(String::new());
 /// what is on its way right now, as a process group: only a download is ever here, never the game
@@ -588,6 +608,8 @@ mod tests {
         let all = engine.ask(&["friends"]).unwrap();
         let list = all["friends"].as_array().cloned().unwrap_or_default();
         let faces: std::collections::BTreeSet<String> = list.iter().filter_map(|f| f["avatarURL"].as_str()).map(|u| u.split('/').take(3).collect::<Vec<_>>().join("/")).collect();
+        let worlds = engine.worlds();
+        println!("open worlds: {} | all have a way in: {}", worlds.len(), worlds.iter().all(|w| w["key"].as_str().and_then(link_of).is_some()));
         println!("friends: {} | {} of them, {} online | pictures from {faces:?}", all["state"], list.len(), list.iter().filter(|f| f["online"] == true).count());
     }
 }

@@ -7,7 +7,7 @@ final class Shot: NSObject {
     view = WKWebView(frame: size); window = NSWindow(contentRect: size, styleMask: .borderless, backing: .buffered, defer: false)
     self.name = name; self.done = done; super.init()
     window.contentView = view; window.setFrameOrigin(NSPoint(x: -9000, y: -9000))
-    view.load(URLRequest(url: URL(string: "http://localhost:8473/docs/make/desktop.html#\(name)")!)); look(60)
+    view.load(URLRequest(url: URL(string: "http://localhost:8473/docs/make/desktop.html#\(name)")!, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData)); look(60)
   }
   func look(_ tries: Int) {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [self] in

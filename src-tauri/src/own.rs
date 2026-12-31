@@ -11,11 +11,11 @@ use std::process::Command;
 use std::time::Duration;
 
 /// goes up when CHANGES changes: then the copy is made anew
-const ROUND: u64 = 1;
+const ROUND: u64 = 2;
 /// a copy without this change is not used
 const NEEDED: &str = "no extra backups";
 /// what it can do then, the file, the words there now, and ours
-const CHANGES: [(&str, &str, &str, &str); 3] = [
+const CHANGES: [(&str, &str, &str, &str); 4] = [
     // it keeps a backup of its settings whenever another version starts, and throws the oldest away. The same version from
     // another folder is no other version: without this the copy and Blockintosh would push the player's real backups out
     (
@@ -37,6 +37,13 @@ const CHANGES: [(&str, &str, &str, &str); 3] = [
         "wine-handoff.py",
         "        raise SystemExit('Invalid Editor activation URI.')\n    command.append(editor_uri)\n",
         "        raise SystemExit('Invalid Editor activation URI.')\n    command.append(editor_uri)\n# added by HaveN Launcher, 2026-12-30: straight into the player's realm\nhaven_realm = env.get('HAVEN_REALM', '')\nif not editor_uri and haven_realm.isascii() and haven_realm.isdigit() and len(haven_realm) <= 20:\n    command.append('minecraft://connectToRealm/?realmId=' + haven_realm)\n",
+    ),
+    // the same for a friend's world. It stands behind the change above, and needs it
+    (
+        "join",
+        "wine-handoff.py",
+        "    command.append('minecraft://connectToRealm/?realmId=' + haven_realm)\n",
+        "    command.append('minecraft://connectToRealm/?realmId=' + haven_realm)\n# added by HaveN Launcher, 2026-12-30: straight into a friend's world. The form is Microsoft's own for games\nimport re as haven_re\nhaven_join = env.get('HAVEN_JOIN', '')\nif not editor_uri and not haven_realm and haven_re.fullmatch(r'ms-xbl-multiplayer://activityHandleJoin\\?[A-Za-z0-9=&-]{1,300}', haven_join):\n    command.append(haven_join)\n",
     ),
 ];
 
@@ -226,7 +233,11 @@ mod tests {
             std::fs::create_dir_all(app.join("Contents/MacOS")).unwrap();
             std::fs::write(app.join("Contents/MacOS/BedrockCredentials"), "x").unwrap();
             std::fs::write(app.join("Contents/Resources/backend/bundle.json"), format!(r#"{{"version":"0.7.1","build":"{build}"}}"#)).unwrap();
-            for (_, file, now, _) in CHANGES {
+            // (a second change of a file stands behind the first one and finds its words there)
+            for (k, (_, file, now, _)) in CHANGES.iter().enumerate() {
+                if CHANGES[..k].iter().any(|c| c.1 == *file) {
+                    continue;
+                }
                 std::fs::write(scripts.join(file), if words { format!("before\n{now}after\n") } else { "other words\n".into() }).unwrap();
             }
             app
@@ -268,7 +279,7 @@ mod tests {
         let before = std::fs::read_to_string(app.join(HOST)).unwrap();
         assert!(due(&app, &place));
         make(&app, &place).unwrap();
-        assert!(can(&place, "quick") && can(&place, "realm") && !can(&place, "fly"));
+        assert!(can(&place, "quick") && can(&place, "realm") && can(&place, "join") && !can(&place, "fly"));
         assert!(std::fs::read_to_string(place.join(HOST)).unwrap().contains("HAVEN_MSYNC"));
         assert_eq!(std::fs::read_to_string(app.join(HOST)).unwrap(), before);
         assert!(!due(&app, &place), "it is new");

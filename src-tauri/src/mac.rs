@@ -46,6 +46,7 @@ pub struct Plan {
     /// Minecraft's own settings that go with it (inside.rs)
     pub inside: Value,
 }
+/// (frames: 0 with vsync is as many as the screen shows, on a screen of 120 too; low and vibrant stay at 60)
 /// low, medium and high, as the realm's own settings have them, and "vibrant": vibrant visuals for a small Mac. There the size of
 /// the drawing decides most (Retina draws four times the pixels), then what the game's own lightest tables leave out: fog and
 /// mirrors off and light at half size, as on a Switch in the hand.
@@ -55,9 +56,9 @@ pub fn plans() -> Vec<Plan> {
     let plan = |id, fps, sharp, scale: &str, inside| Plan { id, wish: Wish { fps: Some(fps), vsync: Some(true), sharp: Some(sharp), scale: Some(scale.into()), edge: Some("auto".into()), ..Default::default() }, inside };
     vec![
         plan("low", 60, false, "1.5", json!({ "graphics": 0, "distance": 96, "edges": 1, "light": 1, "leaves": 0, "sky": 0, "clouds": 0 })),
-        plan("medium", 60, false, "off", json!({ "graphics": 1, "distance": 160, "edges": 2, "light": 1, "leaves": 1, "sky": 1, "clouds": 1 })),
+        plan("medium", 0, false, "off", json!({ "graphics": 1, "distance": 160, "edges": 2, "light": 1, "leaves": 1, "sky": 1, "clouds": 1 })),
         plan("vibrant", 60, false, "off", json!({ "graphics": 2, "preset": 2, "vsize": 75, "vsoft": 1, "vfar": 8, "shadows": 0, "fog": 0, "mirror": 0, "lamps": 0, "vclouds": 0, "half": 1 })),
-        plan("high", 120, true, "1.5", json!({ "graphics": 1, "distance": 256, "edges": 4, "light": 1, "leaves": 1, "sky": 1, "clouds": 1 })),
+        plan("high", 0, true, "1.5", json!({ "graphics": 1, "distance": 256, "edges": 4, "light": 1, "leaves": 1, "sky": 1, "clouds": 1 })),
     ]
 }
 
@@ -67,6 +68,31 @@ pub struct Mac {
     pub memory: u64,
     pub system: String,
     pub best: &'static str,
+    /// how many pictures a second the screen can show: more can be drawn, but not seen
+    pub hz: u32,
+}
+
+/// the main screen's. Some screens don't say it: then what nearly all have
+fn hz() -> u32 {
+    use std::ffi::c_void;
+    #[link(name = "CoreGraphics", kind = "framework")]
+    extern "C" {
+        fn CGMainDisplayID() -> u32;
+        fn CGDisplayCopyDisplayMode(display: u32) -> *mut c_void;
+        fn CGDisplayModeGetRefreshRate(mode: *mut c_void) -> f64;
+        fn CGDisplayModeRelease(mode: *mut c_void);
+    }
+    // SAFETY: plain calls; the mode may be null (no screen), and is given back
+    let told = unsafe {
+        let mode = CGDisplayCopyDisplayMode(CGMainDisplayID());
+        if mode.is_null() {
+            return 60;
+        }
+        let told = CGDisplayModeGetRefreshRate(mode);
+        CGDisplayModeRelease(mode);
+        told.round() as u32
+    };
+    if (24..=500).contains(&told) { told } else { 60 }
 }
 
 fn read(program: &str, args: &[&str]) -> String {
@@ -77,7 +103,7 @@ pub fn this_mac() -> Mac {
     let chip = read("/usr/sbin/sysctl", &["-n", "machdep.cpu.brand_string"]);
     let memory = read("/usr/sbin/sysctl", &["-n", "hw.memsize"]).parse::<u64>().unwrap_or(0) >> 30;
     let best = best_for(&chip, memory);
-    Mac { chip, memory, system: read("/usr/bin/sw_vers", &["-productVersion"]), best }
+    Mac { chip, memory, system: read("/usr/bin/sw_vers", &["-productVersion"]), best, hz: hz() }
 }
 
 pub fn best_for(chip: &str, memory: u64) -> &'static str {

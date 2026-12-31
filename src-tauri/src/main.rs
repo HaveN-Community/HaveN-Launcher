@@ -72,20 +72,12 @@ async fn start() -> Answer<Value> {
 
 /// the switch for it, also while the game runs
 #[tauri::command]
-fn room(app: AppHandle, on: bool) {
-    if !on {
-        return calm::stop();
-    }
-    calm::watch(move || {
-        let (tell, told) = std::sync::mpsc::channel();
-        app.run_on_main_thread(move || {
-            let _ = tell.send(in_front());
-        })
-        .ok()?;
-        told.recv_timeout(Duration::from_secs(1)).ok()?
-    });
+fn room(on: bool) {
+    if on { calm::watch() } else { calm::stop() }
 }
-/// the program whose window is in front (on the main thread, as macOS wants it)
+
+/// the program whose window is in front (on the main thread, as macOS wants it): the display's tests look at it
+#[cfg(test)]
 fn in_front() -> Option<i32> {
     use objc2::{class, msg_send, runtime::AnyObject};
     // SAFETY: AppKit is there in every window program; an object that is not there is null and is not asked
@@ -101,11 +93,20 @@ async fn session() -> Answer<Value> {
     off_main(|| Engine::or_say()?.session()).await
 }
 
+/// the friends, and which of them have a world open. The numbers behind them stay on this side
 #[tauri::command]
 async fn friends() -> Answer<Value> {
     off_main(|| {
-        let all = Engine::or_say()?.ask(&["friends"])?;
-        let list: Vec<Value> = all["friends"].as_array().into_iter().flatten().map(|f| json!({ "name": f["name"], "online": f["online"], "away": f["away"], "minecraft": f["bedrock"], "doing": f["presence"], "face": f["avatarURL"] })).collect();
+        let engine = Engine::or_say()?;
+        let (all, worlds) = std::thread::scope(|s| {
+            let worlds = s.spawn(|| engine.worlds());
+            (engine.ask(&["friends"]), worlds.join().unwrap_or_default())
+        });
+        let all = all?;
+        let list: Vec<Value> = all["friends"].as_array().into_iter().flatten().map(|f| {
+            let world = worlds.iter().find(|w| w["who"].is_string() && w["who"] == f["id"]).map(|w| json!({ "key": w["key"], "name": w["name"], "players": w["players"], "most": w["most"], "full": w["full"], "closed": w["closed"], "version": w["version"] }));
+            json!({ "name": f["name"], "online": f["online"], "away": f["away"], "minecraft": f["bedrock"], "doing": f["presence"], "face": f["avatarURL"], "world": world })
+        }).collect();
         Ok(json!({ "state": all["state"], "message": all["message"], "friends": list }))
     })
     .await
@@ -243,6 +244,8 @@ struct Extras {
     quick: bool,
     /// the number of the realm to start in (only the own engine)
     realm: Option<String>,
+    /// the friend's world to start in, by its key (only the own engine)
+    world: Option<String>,
 }
 
 #[tauri::command]
@@ -279,10 +282,13 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         if let Some(id) = extras.realm.filter(|id| engine.can("realm") && !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())) {
             extra.push(("HAVEN_REALM", id));
         }
+        if let Some(link) = extras.world.filter(|_| engine.can("join")).and_then(|key| engine::link_of(&key)) {
+            extra.push(("HAVEN_JOIN", link));
+        }
         // (the game counts as open when its own process says so; should those words ever change, after 45 seconds of quiet)
         let (mut open, since) = (false, Instant::now());
         if extras.room {
-            room(app.clone(), true);
+            room(true);
         }
         // (the game always tells its frames, one line a second: so the debug display can come on at any time)
         let more = [(true, "--latency-trace"), (extras.apple, "--metal-hud"), (extras.buffer, "--triple-buffering")];
@@ -1024,7 +1030,7 @@ fn main() {
             }
             tauri::RunEvent::Exit => {
                 engine::stop_load();
-                if let Some(w) = app.get_webview_window("meter") {
+                        if let Some(w) = app.get_webview_window("meter") {
                     plain_again(&w);
                 }
                 calm::stop();

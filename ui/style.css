@@ -67,7 +67,8 @@ h1,h2,h3{font-size:inherit;line-height:inherit}
 .win{position:absolute;inset:34px 22px 22px;display:flex;flex-direction:column;padding:15px 21px 21px;background:var(--window)}
 .win>header{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:34px;margin-bottom:9px}
 .win h1{font-size:24px;line-height:28px;color:var(--ink);text-shadow:none}
-.win>header>*{pointer-events:none}
+.win>header h1,.win>header .plate{pointer-events:none}
+.tools{display:flex;align-items:center;gap:6px;min-width:0}.hint{color:var(--ink);text-shadow:none;white-space:nowrap}.tools .btn{min-height:36px;padding:0 16px var(--p)}
 .fill{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8b8b8b #373737}
 .panel{background:var(--dark);border:var(--p) solid;border-color:#373737 #fff #fff #373737}
 .row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 14px;text-align:left}
@@ -93,18 +94,20 @@ button.row:not(:disabled):hover{background:#3a3e48}
 .card .who div{padding-bottom:18px}
 .card .told{padding:14px 18px 18px 22px;display:grid;gap:10px}
 .card h2{font-size:24px;line-height:28px}
-/* the book */
-.shelf{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:0;flex:1;min-height:0}
-.book{--b:4px;position:relative;min-height:0;color:#3d2b1a;text-shadow:none;background:#f3e6c8;border:var(--b) solid #4a3019;box-shadow:inset 0 0 0 var(--b) #6b4a2b,inset calc(-2*var(--b)) calc(-2*var(--b)) #e2d0a8,inset calc(2*var(--b)) 0 #e2d0a8;cursor:pointer}
-.book::before{content:"";position:absolute;inset:var(--b) 0;left:calc(50% - 4*var(--b));width:calc(8*var(--b));background:linear-gradient(90deg,#ecdebc 12.5%,#e4d4ae 12.5% 25%,#d3bf93 25% 37.5%,#a98f63 37.5% 62.5%,#d3bf93 62.5% 75%,#e4d4ae 75% 87.5%,#ecdebc 87.5%)}
-.heads{position:absolute;inset:16px 32px auto;display:grid;grid-template-columns:1fr 1fr;gap:56px}
-.heads span{padding-bottom:7px;border-bottom:var(--b) solid #cbb588}.heads span:last-child{text-align:right}
-.pages{position:absolute;inset:62px 32px 22px;overflow:hidden}
-.flow{height:100%;columns:2;column-gap:56px;column-fill:auto;line-height:24px;transition:none}
-.flow section{break-before:column}.flow section:first-child{break-before:auto}
-.flow p{text-indent:16px;margin-bottom:0;orphans:1;widows:1}.flow h2,.flow .plain{text-indent:0}
-.arrows{display:grid;align-content:start;gap:0;margin:0 0 0 12px;padding:9px;background:#484848;border:var(--p) solid #000;box-shadow:inset 0 0 0 var(--p) #2e2d30}
-.arrows .slot{width:48px;height:48px}.arrows .slot:disabled{background:#5e5e62;box-shadow:inset var(--p) var(--p) #373737,inset calc(-1*var(--p)) calc(-1*var(--p)) #8a8a8e}.arrows .slot:disabled .sign{opacity:.25}
+/* the book: what is in it at the left, the text to scroll at the right */
+.book{--b:4px;position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr);color:#3d2b1a;text-shadow:none;background:#f3e6c8;border:var(--b) solid #4a3019;box-shadow:inset 0 0 0 var(--b) #6b4a2b,inset calc(-2*var(--b)) calc(-2*var(--b)) #e2d0a8,inset calc(2*var(--b)) 0 #e2d0a8}
+.book::before{content:"";position:absolute;inset:var(--b) 0;left:calc(100%*.72/1.72 - 4*var(--b));width:calc(8*var(--b));background:linear-gradient(90deg,#ecdebc 12.5%,#e4d4ae 12.5% 25%,#d3bf93 25% 37.5%,#a98f63 37.5% 62.5%,#d3bf93 62.5% 75%,#e4d4ae 75% 87.5%,#ecdebc 87.5%);pointer-events:none}
+.toc,.read{position:relative;margin:12px 8px;overflow-y:auto;outline:0}
+.toc{padding:6px 26px 6px 14px;scrollbar-width:none}
+.toc h2{margin:14px 10px 6px;padding-bottom:6px;border-bottom:var(--b) solid #cbb588}.toc h2:first-child{margin-top:0}
+.toc button,.toc .shut{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:32px;padding:3px 10px}
+.toc button:hover{background:#e4d4ae}.toc [aria-current]{color:#f3e6c8;background:#6b4a2b}.toc [aria-current]:hover{background:#6b4a2b}
+.toc .shut{color:#8a7350}.toc .shut img{height:22px;opacity:.75}
+.read{padding:6px 20px 10px 30px;font-size:18px;line-height:28px}
+.read h2{margin-bottom:10px;padding-bottom:7px;font-size:24px;line-height:28px;border-bottom:var(--b) solid #cbb588}.read section+section{margin-top:30px}
+.read p{text-indent:18px;margin-bottom:10px}.read .plain{text-indent:0;color:#7a6240;font-size:16px;line-height:22px}
+.read .ends{display:grid;justify-items:center;text-align:center;padding:16px 0 6px;border-top:var(--b) solid #cbb588}.read .ends img{height:52px;margin-bottom:8px}
+.read::-webkit-scrollbar{width:18px}.read::-webkit-scrollbar-track{background:#d3bf93;border:var(--b) solid #6b4a2b}.read::-webkit-scrollbar-thumb{background:#8a6238;border:var(--b) solid #6b4a2b;box-shadow:inset 2px 2px 0 #b58a55}
 /* how to play, the realm, friends */
 .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:9px;align-content:start}
 .parts article{display:grid;grid-template-columns:72px 1fr;gap:2px 14px;align-content:start;padding:11px 14px 9px}
@@ -131,6 +134,13 @@ button.row:not(:disabled):hover{background:#3a3e48}
 .what .soft{text-wrap:pretty}
 .value{color:#9fdcff}
 .fill>.row{flex:none}
+/* one setting, one line: picture, name, a few words, value */
+.icon{flex:none;width:24px;height:26px}
+.set{display:grid;grid-template-columns:24px 240px minmax(0,1fr) auto;gap:16px;min-height:52px;padding:5px 16px}
+.set>*{min-width:0}.set>.soft{color:#868b98;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.set .btn{min-height:38px}.set .needs{display:inline;margin:0 0 0 14px}
+.set .marks{flex-wrap:nowrap}
+.fresh{box-shadow:inset 6px 0 #86d858}
+
 .places{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(5,minmax(0,1fr));gap:3px;margin-bottom:9px}
 .places .btn,.acts .btn{min-height:40px;padding:0 12px var(--p)}.places .btn{padding:0 0 var(--p)}
 .acts{display:flex;gap:3px}
@@ -139,7 +149,7 @@ button.row:not(:disabled):hover{background:#3a3e48}
 .blocks{display:inline-flex;gap:3px;margin-right:10px}.blocks i{width:9px;height:18px;background:#4b505b;box-shadow:2px 2px #0e0f12}.blocks .lit{background:currentColor}
 .low{color:#f0524a}.medium{color:#f7a82e}.high,.end .on{color:#86d858}.end .off{color:#a8acb8}
 .switch{display:inline-block;width:33px;height:18px;margin-right:10px;border:var(--p) solid currentColor;background:linear-gradient(90deg,transparent 50%,#fff 50%)}.off .switch{background:linear-gradient(90deg,#a8acb8 50%,transparent 50%)}
-.toast{position:fixed;z-index:9;left:calc(50% + 110px);top:22px;translate:-50% -90px;max-width:560px;padding:12px 18px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66) 1;transition:translate .2s}
+.toast{position:fixed;z-index:9;left:calc(50% + 110px);top:22px;translate:-50% -90px;max-width:560px;padding:12px 18px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66) 1;transition:translate .2s,visibility .2s}.toast:not(.on){visibility:hidden}
 .toast.on{translate:-50% 0}
 @media (max-width:1100px){.quests{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.win h1,.card h2,.parts h2{font-size:24px}.play{min-width:180px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.views img:first-child{opacity:1}}
@@ -147,7 +157,7 @@ button.row:not(:disabled):hover{background:#3a3e48}
 @media (max-height:660px){.mark{width:66px;margin-bottom:8px}.tabs button{grid-template-columns:40px minmax(0,1fr)}.tabs .slot{width:40px;height:40px}}
 .heed{color:var(--gold,#ffd24a)}
 .heed button{text-decoration:underline;text-underline-offset:4px}
-.picks{flex-wrap:wrap;gap:4px;padding:8px 14px}.picks .btn{min-height:36px;padding:0 10px var(--p)}
+.picks{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:var(--dark2)}.picks .btn{min-height:36px;padding:0 10px var(--p)}
 /* HaveN Clash's own card, always first: a frame in the logo's colours, purple over blue to white */
 .hero{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:20px;align-items:center;min-height:176px;margin-bottom:9px;padding:20px 24px;overflow:hidden;background:#0b0c12;border:6px solid;border-image:linear-gradient(90deg,#b45cff,#7d8ff2 30%,#58c8ff 65%,#e8f6ff) 1}
 .hero>*{position:relative}.hero-back{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.42)}
@@ -171,3 +181,8 @@ button.row:not(:disabled):hover{background:#3a3e48}
 .corner.l>*{white-space:nowrap}
 .needs{display:block;margin-top:4px;color:#f0524a}
 .row .end:has(.needs){text-align:right}
+/* (in a window a message comes from below: at the top it would cover the save button) */
+main:has(.win)~.toast{top:auto;bottom:34px;translate:-50% 140px}main:has(.win)~.toast.on{translate:-50% 0}
+.note{text-align:center;text-wrap:balance;margin-top:9px}
+.tools .btn.green:disabled{--line:#1a2c1c;--rim:#97b983;--face:#557f45;--foot:#335632;color:#fff;opacity:.45}
+@media (max-width:1080px){.set{grid-template-columns:24px 200px minmax(0,1fr) auto;gap:12px}.set .marks{gap:10px}.tabs-in .btn{padding-left:4px;padding-right:4px;letter-spacing:-.6px}}

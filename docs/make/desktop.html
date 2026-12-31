@@ -52,15 +52,15 @@ add(`<div class="top"><img src="${U}h.png"><b>${app}</b><span>File</span><span>E
 const tile = (art, a, b) => `<i style="background:linear-gradient(${a},${b})"><img src="${U}${art}.png"></i>`;
 if (/^[1-4]/.test(what)) add("<style>.dock i.app::after{display:none}</style>");
 add(`<div class="dock">${tile("chat", "#5fb4ff", "#2c6ae0")}${tile("book", "#ffd98a", "#d79a3a")}${tile("sun_corn", "#bff08d", "#4fa34a")}${tile("generator", "#8d96ad", "#474f66")}<i class="app"><img src="../../src-tauri/icons/icon.png"></i>${tile("core", "#ffb0a0", "#c04a48")}${tile("portal", "#cba6ff", "#6a3cc4")}${tile("infinite_chest", "#aee9ff", "#4c93c9")}${tile("gear", "#dfe3ea", "#8f97a6")}<hr>${tile("lock", "#f3f4f7", "#b9bfcb")}</div>`);
-const pictures = (doc) => Promise.all([...doc.images].map((i) => i.decode().catch(() => {})));
+const pictures = async (d) => { for (let i = 0; i < 80; i++) { const wait = [...d.images].filter((p) => p.loading !== "lazy" && !(p.complete && p.naturalWidth)); if (!wait.length) break; await new Promise((r) => setTimeout(r, 100)); } await Promise.all([...d.images].filter((p) => p.complete).map((p) => p.decode().catch(() => 0))); const back = [...d.querySelectorAll("*")].flatMap((e) => [...d.defaultView.getComputedStyle(e).backgroundImage.matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1])); await Promise.all([...new Set(back)].map((u) => { const p = new Image(); p.src = u; return p.decode().catch(() => 0); })); };
 const mouse = (x, y) => add(`<svg class="mouse" style="left:${x}px;top:${y}px" viewBox="0 0 20 28"><path d="M2 1.5v20l4.8-4.4 3.2 7.6 3.9-1.7-3.2-7.4h6.6z" fill="#111" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/></svg>`);
 const ring = (r, d = 7) => add(`<div class="ring" style="left:${r.left - d}px;top:${r.top - d}px;width:${r.width + 2 * d}px;height:${r.height + 2 * d}px"></div>`);
 const point = (r) => { ring(r); mouse(r.left + r.width * 0.72, r.top + r.height * 0.62); };
 
 (async () => {
 if (what === "1-download") {
-  add(`<div class="w mac web">${lights}<div class="bar"><span>github.com/HaveN-Community/HaveN-Launcher/releases</span></div><div class="page"><h1>HaveN Launcher 0.4.1 <em>Latest</em></h1><p>The newest version is always at the top. Look for Assets and press the zip file.</p>
-  <h2>Assets</h2><div class="files"><div id="zip"><b>HaveN-Launcher-0.4.1.zip</b><span>7.7 MB</span></div><div>Source code (zip)<span>for developers</span></div><div>Source code (tar.gz)<span>for developers</span></div></div></div></div>`);
+  add(`<div class="w mac web">${lights}<div class="bar"><span>github.com/HaveN-Community/HaveN-Launcher/releases</span></div><div class="page"><h1>HaveN Launcher 0.5.0 <em>Latest</em></h1><p>The newest version is always at the top. Look for Assets and press the zip file.</p>
+  <h2>Assets</h2><div class="files"><div id="zip"><b>HaveN-Launcher-0.5.0.zip</b><span>7.7 MB</span></div><div>Source code (zip)<span>for developers</span></div><div>Source code (tar.gz)<span>for developers</span></div></div></div></div>`);
   await pictures(document); point(document.getElementById("zip").getBoundingClientRect());
 } else if (what === "3-warning") {
   add(`<div class="w mac ask"><img src="../../src-tauri/icons/icon.png" width="84"><h1>"HaveN Launcher" Not Opened</h1><p>Apple could not verify "HaveN Launcher" is free of malware that may harm your Mac or compromise your privacy.</p><div class="open blue" id="done">Done</div><div class="open">Move to Trash</div></div>`);
@@ -82,7 +82,7 @@ if (what === "1-download") {
     const w = frame.contentWindow, d = frame.contentDocument, at = (el) => { const a = el.getBoundingClientRect(), f = frame.getBoundingClientRect(); return { left: a.left + f.left, top: a.top + f.top, width: a.width, height: a.height }; };
     // a made-up player among HaveN's own people
     w.eval(`sample.game = ${shot.hash ? null : '"1.26.71.1"'}; sample.answers.session = ((was) => () => ({ ...was(), name: sample.signedIn ? "Player" : null }))(sample.answers.session);
-      sample.answers.friends = () => ({ state: "ready", friends: [["Skerry", 1, 0, 1, "Playing Minecraft"], ["Dot", 1, 0, 1, "Playing Minecraft"], ["Bramble", 1, 0, 0, "Online"], ["Twill", 1, 1, 0, "Away"], ["Cobb", 0, 0, 0, "Offline"]].map(([name, online, away, minecraft, doing]) => ({ name, online: !!online, away: !!away, minecraft: !!minecraft, doing })) });
+      sample.answers.friends = () => ({ state: "ready", friends: [["Skerry", 1, 0, 1, "Playing Minecraft"], ["Dot", 1, 0, 1, "Playing Minecraft"], ["Bramble", 1, 0, 0, "Online"], ["Twill", 1, 1, 0, "Away"], ["Cobb", 0, 0, 0, "Offline"]].map(([name, online, away, minecraft, doing]) => ({ name, online: !!online, away: !!away, minecraft: !!minecraft, doing, world: name === "Skerry" ? { key: "a", name: "The Frying Pan", players: 2, most: 8, full: false, closed: false, version: "1.26.71" } : null })) });
       sample.answers.get_game = () => { heard.say?.("Getting Minecraft from the Microsoft Store..."); heard.load?.({ done: 1.1e9, all: 2.3e9 }); return new Promise(() => {}); };`);
     await nap(1500);
     w.eval(`refresh()`); await nap(900);
@@ -92,9 +92,9 @@ if (what === "1-download") {
     if (what === "5-signin") point(at(d.querySelector(".box .btn")));
     if (what === "6-loading") { d.querySelector(".box .btn").click(); await nap(3000); d.getElementById("toast").style.display = "none"; }
     if (what === "home") { const r = at(d.querySelector(".box .btn")); mouse(r.left + r.width * 0.7, r.top + r.height * 0.6); }
-    await pictures(d); await pictures(document); await nap(400); document.title = "ready";
+    await pictures(d); await pictures(document); await nap(900); document.title = "ready";
   };
 }
-if (!document.querySelector("iframe")) { await pictures(document); setTimeout(() => (document.title = "ready"), 400); }
+if (!document.querySelector("iframe")) { await pictures(document); setTimeout(() => (document.title = "ready"), 900); }
 })();
 </script></body>
