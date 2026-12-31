@@ -38,10 +38,16 @@ async function worldDo(b) {
   show("worlds", true);
 }
 /** a world or a pack from a file: dropped on the window, or picked. Makers get packs into the folder they work in */
+const isPicture = (file) => /\.(png|jpe?g)$/i.test(file);
 async function bring(file) {
+  const oops = (e) => void tell(String(e));
+  if (file && isPicture(file)) return bringPicture(file, null).catch(oops);
+  // (a shader pack is told apart, weighed, and switched on. Makers get every pack into the folder they work in)
+  if (file && !state.mine.dev && /\.(mcpack|mcaddon|zip)$/i.test(file)) { const ours = await bringShader(file).catch((e) => { oops(e); return true; }); if (ours) return; }
   const names = await ask("bring_in", { file, dev: state.mine.dev }).catch((e) => void tell(String(e)));
   if (!names?.length) return;
   tell(`${names.join(" and ")} ${names.length > 1 ? "are" : "is"} in Minecraft now.`);
+  if (state.page === "wardrobe") return lookWardrobe();
   await (state.mine.dev && state.page === "dev" ? look() : look_up());
 }
 

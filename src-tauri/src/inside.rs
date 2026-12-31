@@ -29,6 +29,41 @@ const KEYS: [(&str, &str, &[i64]); 18] = [
     ("vclouds", "cloud_quality", &[0, 1, 2, 3]),
     ("half", "lighting_mixed_res_enabled", &[0, 1]),
 ];
+/// how the game looks, sounds and feels: nothing here decides how fast it runs. From, to, and how many steps there are in one (20: 0.05, 0.1 ...).
+/// (1.26.71. The menu's size counts down from the biggest one; names of the values: https://minecraft.wiki/w/Options.txt)
+const TASTE: [(&str, &str, f64, f64, f64); 31] = [
+    ("glow", "bloom_strength", 0.0, 1.0, 20.0),
+    ("fov", "gfx_field_of_view", 30.0, 110.0, 1.0),
+    ("bright", "gfx_gamma", 0.0, 1.0, 20.0),
+    ("gui", "gfx_guiscale_offset", -2.0, 0.0, 1.0),
+    ("hud", "gfx_interface_opacity", 0.0, 1.0, 20.0),
+    ("nodoll", "gfx_hidepaperdoll", 0.0, 1.0, 1.0),
+    ("nohand", "gfx_hidehand", 0.0, 1.0, 1.0),
+    ("loud", "audio_main", 0.0, 1.0, 20.0),
+    ("music", "audio_music", 0.0, 1.0, 20.0),
+    ("caves", "audio_ambient", 0.0, 1.0, 20.0),
+    ("blocks", "audio_block", 0.0, 1.0, 20.0),
+    ("monsters", "audio_hostile", 0.0, 1.0, 20.0),
+    ("animals", "audio_neutral", 0.0, 1.0, 20.0),
+    ("jukebox", "audio_record", 0.0, 1.0, 20.0),
+    ("players", "audio_player", 0.0, 1.0, 20.0),
+    ("weather", "audio_weather", 0.0, 1.0, 20.0),
+    ("mouse", "ctrl_sensitivity2_mouse", 0.0, 1.0, 20.0),
+    ("invert", "ctrl_invertmouse_mouse", 0.0, 1.0, 1.0),
+    ("jump", "ctrl_autojump_mouse", 0.0, 1.0, 1.0),
+    ("sneak", "ctrl_togglecrouch_mouse", 0.0, 1.0, 1.0),
+    ("leave", "pause_menu_on_focus_lost", 0.0, 1.0, 1.0),
+    ("hurt", "gfx_damagebobbing", 0.0, 1.0, 20.0),
+    ("shake", "camera_shake", 0.0, 1.0, 1.0),
+    ("wobble", "screen_distortion", 0.0, 1.0, 20.0),
+    ("dark", "darkness_effect_modifier", 0.0, 1.0, 20.0),
+    ("noflash", "hide_endflash", 0.0, 1.0, 1.0),
+    ("glint", "glint_strength", 0.0, 1.0, 20.0),
+    ("chatback", "gfx_chat_background_opacity", 0.0, 1.0, 20.0),
+    ("captions", "enable_gameplay_subtitles", 0.0, 1.0, 1.0),
+    ("aloud", "chat_text_to_speech", 0.0, 1.0, 1.0),
+    ("trusted", "only_show_trusted_skins", 0.0, 1.0, 1.0),
+];
 /// for Developer mode's reload button: Minecraft may talk to a program on this Mac
 const LINK: [(&str, i64); 2] = [("websockets_enabled", 1), ("websocket_encryption", 0)];
 
@@ -44,9 +79,16 @@ fn value(text: &str, key: &str) -> Option<i64> {
     text.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix(':')?.trim().parse().ok())
 }
 
+/// a whole number as one: 1, not 1.0
+fn plain(v: f64) -> Value {
+    if v.fract() == 0.0 && v.abs() < 1e6 { (v as i64).into() } else { v.into() }
+}
+
 /// what is set now; a setting this Minecraft does not have is left out
 pub fn read(text: &str) -> Map<String, Value> {
+    let part = |key| text.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix(':')?.trim().parse::<f64>().ok()).filter(|v| v.is_finite());
     let mut all: Map<String, Value> = KEYS.iter().filter_map(|(name, key, _)| Some((name.to_string(), value(text, key)?.into()))).collect();
+    all.extend(TASTE.iter().filter_map(|(name, key, ..)| Some((name.to_string(), plain(part(key)?)))));
     if LINK.iter().all(|(key, _)| value(text, key).is_some()) {
         all.insert("link".into(), LINK.iter().all(|(key, on)| value(text, key) == Some(*on)).into());
     }
@@ -59,11 +101,15 @@ pub fn change(text: &str, wish: &Map<String, Value>) -> Result<String, String> {
     for (name, v) in wish {
         if name == "link" {
             let on = v.as_bool().ok_or("There is no such choice.")?;
-            lines.extend(LINK.iter().map(|(key, yes)| (*key, if on { *yes } else { 1 - *yes })));
+            lines.extend(LINK.iter().map(|(key, yes)| (*key, Value::from(if on { *yes } else { 1 - *yes }))));
+            continue;
+        }
+        if let Some((_, key, from, to, steps)) = TASTE.iter().find(|(n, ..)| n == name) {
+            lines.push((*key, v.as_f64().filter(|v| (*from..=*to).contains(v) && (v * steps).round() / steps == *v).map(plain).ok_or("There is no such choice.")?));
             continue;
         }
         let (_, key, may) = KEYS.iter().find(|(n, _, _)| n == name).ok_or("There is no such choice.")?;
-        lines.push((*key, v.as_i64().filter(|v| may.contains(v)).ok_or("There is no such choice.")?));
+        lines.push((*key, v.as_i64().filter(|v| may.contains(v)).ok_or("There is no such choice.")?.into()));
     }
     Ok(text
         .split_inclusive('\n')
@@ -75,9 +121,23 @@ pub fn change(text: &str, wish: &Map<String, Value>) -> Result<String, String> {
 }
 
 pub fn write(file: &Path, wish: &Map<String, Value>) -> Result<(), String> {
+    over(file, |before| change(before, wish))
+}
+/// one line of words, as the skin's name (wardrobe.rs)
+pub fn word(file: &Path, key: &str, v: &str) -> Result<(), String> {
+    over(file, |before| {
+        let mut there = false;
+        let mut text: String = before.split_inclusive('\n').map(|line| if line.strip_prefix(key).is_some_and(|r| r.starts_with(':')) { there = true; format!("{key}:{v}{}", &line[line.trim_end_matches(['\r', '\n']).len()..]) } else { line.to_string() }).collect();
+        if !there {
+            text += &format!("{}{key}:{v}\n", if text.is_empty() || text.ends_with('\n') { "" } else { "\n" });
+        }
+        Ok(text)
+    })
+}
+fn over(file: &Path, new: impl FnOnce(&str) -> Result<String, String>) -> Result<(), String> {
     let wrong = |_| "I couldn't change Minecraft's settings.".to_string();
     let before = std::fs::read_to_string(file).map_err(wrong)?;
-    let after = change(&before, wish)?;
+    let after = new(&before)?;
     if after == before {
         return Ok(());
     }
@@ -109,6 +169,29 @@ mod tests {
         let linked = change(FILE, &wish(json!({ "link": true }))).unwrap();
         assert_eq!(read(&linked)["link"], true);
         assert_eq!(change(&linked, &wish(json!({ "link": false }))).unwrap(), FILE);
+    }
+
+    #[test]
+    fn takes_parts_of_one() {
+        let file = "audio_main:0.5\naudio_music:0.33\ngfx_field_of_view:60\ngfx_guiscale_offset:-1\nhide_endflash:0\nglint_strength:x\n";
+        assert_eq!(Value::from(read(file)), json!({ "loud": 0.5, "music": 0.33, "fov": 60, "gui": -1, "noflash": 0 }));
+        let after = change(file, &wish(json!({ "loud": 1, "music": 0.15, "fov": 90, "gui": -2 }))).unwrap();
+        assert_eq!(after, "audio_main:1\naudio_music:0.15\ngfx_field_of_view:90\ngfx_guiscale_offset:-2\nhide_endflash:0\nglint_strength:x\n");
+        // (every step the page's slider can stand on: it sends k / 20)
+        assert!((0..=20).all(|k| change(file, &wish(json!({ "loud": k as f64 / 20.0 }))).is_ok()));
+        for bad in [json!({ "loud": 0.55001 }), json!({ "loud": 1.05 }), json!({ "invert": 0.5 }), json!({ "loud": "1" }), json!({ "fov": 5 }), json!({ "gui": true })] {
+            assert!(change(file, &wish(bad)).is_err());
+        }
+    }
+    #[test]
+    fn no_name_and_no_line_stands_twice() {
+        let mut names: Vec<_> = KEYS.iter().map(|k| (k.0, k.1)).chain(TASTE.iter().map(|k| (k.0, k.1))).collect();
+        let n = names.len();
+        names.sort();
+        names.dedup_by_key(|k| k.0);
+        names.sort_by_key(|k| k.1);
+        names.dedup_by_key(|k| k.1);
+        assert_eq!(names.len(), n);
     }
 
     #[test]

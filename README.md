@@ -81,7 +81,7 @@ That is it. Have fun!
 | **Friends**<br>See who is online and who is playing<br><img src="docs/pictures/friends.jpg" alt="Friends"> | **Settings**<br>One click finds the best choice for your Mac<br><img src="docs/pictures/settings.jpg" alt="Settings"> |
 | **The realm**<br>HaveN Clash and your own realms<br><img src="docs/pictures/realm.jpg" alt="The realm"> | **Season 1**<br>The story and the people of the island<br><img src="docs/pictures/story.jpg" alt="Season 1"> |
 
-Also in there: a search in the settings, copies of your worlds that you can bring back, your pictures from the game, a repair button for Minecraft, and a debug display for the game.
+Also in there: a dressing room for your skins and capes, shader packs with a warning when one is too strong for your Mac, a benchmark, a search in the settings, copies of your worlds that you can bring back, your pictures from the game, a repair button for Minecraft, and a debug display for the game.
 
 The HaveN Clash realm is not open yet. The launcher says so when it is.
 

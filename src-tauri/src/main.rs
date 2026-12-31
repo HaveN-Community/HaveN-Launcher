@@ -1,6 +1,7 @@
 //! HaveN Launcher: the window (../ui) asks, these functions answer. Everything slow runs off the main thread.
 
 mod activity;
+mod bench;
 mod calm;
 mod cinnabar;
 mod copies;
@@ -26,8 +27,10 @@ mod ran;
 mod ready;
 mod report;
 mod sensors;
+mod shaders;
 mod starts;
 mod update;
+mod wardrobe;
 mod worlds;
 
 use engine::Engine;
@@ -301,7 +304,7 @@ async fn net_look() -> Answer<Value> {
 async fn report(about: Value, name: Option<String>) -> Answer<String> {
     off_main(move || {
         let me = home().file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        let (downloads, told) = (home().join("Downloads"), json!({ "launcher": env!("CARGO_PKG_VERSION"), "mac": mac::this_mac().0, "engine": Engine::told(), "now": ready::look(), "starts": starts::told(&starts_file()), "page": about }));
+        let (downloads, told) = (home().join("Downloads"), json!({ "launcher": env!("CARGO_PKG_VERSION"), "mac": mac::this_mac().0, "engine": Engine::told(), "now": ready::look(), "starts": starts::told(&starts_file()), "benchmarks": bench::told(&bench::file()), "page": about }));
         let name = report::write(&downloads, &home().join("Library/Application Support/BedrockOnMacOS/logs/launches"), &told, &[&me, name.as_deref().unwrap_or("")])?;
         let _ = Command::new("/usr/bin/open").arg("-R").arg(downloads.join(&name)).status();
         Ok(name)
@@ -339,6 +342,9 @@ struct Extras {
     cover: Option<String>,
     /// a copy of every world that was played, once the game is closed
     copies: bool,
+    /// for a benchmark: the settings as the page names them, and how long one takes (seconds)
+    with: Option<Map<String, Value>>,
+    bench: Option<u64>,
 }
 
 #[tauri::command]
@@ -365,6 +371,12 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             let _ = engine.ask(&[&["arke-prepare"], &with[..]].concat());
         }
         say(&app, "Starting Minecraft...");
+        let mut noted = extras.with;
+        if let (Some(w), Ok((place, list))) = (noted.as_mut(), shader_place()) {
+            let on = shaders::on(&place, &list);
+            if !on.is_empty() { w.insert("pack".into(), on.join(", ").into()); }
+        }
+        bench::ready(noted, extras.bench);
         // (the same four values Blockintosh's own window sends: fewer frames in the background and when the Mac is hot)
         let mut extra = vec![("BOM_METAL_BACKGROUND_FPS", "30".to_string()), ("BOM_BACKGROUND_FPS", "30".to_string()), ("BOM_METAL_THERMAL_FPS", if extras.cool { "45" } else { "0" }.to_string())];
         // (the game's own icon and name in the Dock: this Wine turns AVX on for Rosetta by starting itself once more, as plain
@@ -403,6 +415,7 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             if !open && (e["line"].as_str().is_some_and(|l| l.contains("BOM_GAME_HOST_STARTED")) || e.is_null() && since.elapsed().as_secs() > 45) {
                 open = true;
                 OPEN.store(true, Ordering::SeqCst);
+                let _ = app.global_shortcut().register(bench::KEY);
                 if extras.rest {
                     rests(&app);
                 }
@@ -420,6 +433,7 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             pass_on(&app, &e);
         });
         OPEN.store(false, Ordering::SeqCst);
+        let _ = app.global_shortcut().unregister(bench::KEY);
         drop(cover);
         let seen = watch.map(ran::Watch::end);
         let tight = seen.as_ref().is_some_and(|s| s.tight);
@@ -561,11 +575,14 @@ fn menu_bar(app: &tauri::App) -> tauri::Result<()> {
         &sizes,
         &MenuItem::with_id(app, "corner", "Put it back in its corner", true, None::<&str>)?,
         &PredefinedMenuItem::separator(app)?,
+        &MenuItem::with_id(app, "bench", "Benchmark (in a world)", true, Some(bench::KEY))?,
+        &PredefinedMenuItem::separator(app)?,
         &MenuItem::with_id(app, "launcher", "Open HaveN Launcher", true, None::<&str>)?,
     ])?;
     app.manage(display::Tick(tick));
     let mut icon = tauri::tray::TrayIconBuilder::with_id("haven").menu(&menu).tooltip("HaveN Launcher").on_menu_event(|app, e| match e.id().as_ref() {
         "display" => display::flip(app),
+        "bench" => bench::flip(app),
         "corner" => {
             let app = app.clone();
             std::thread::spawn(move || display::home_again(&app));
@@ -639,6 +656,9 @@ fn rests(app: &AppHandle) {
 }
 fn shortcut(app: &AppHandle, key: &tauri_plugin_global_shortcut::Shortcut) {
     let is = |name: &str| name.parse::<tauri_plugin_global_shortcut::Shortcut>().is_ok_and(|s| s.id() == key.id());
+    if is(bench::KEY) {
+        return bench::flip(app);
+    }
     let by = if is(display::KEYS[0]) { -1 } else if is(display::KEYS[1]) { 1 } else { return display::flip(app) };
     let app = app.clone();
     std::thread::spawn(move || display::step(&app, by));
@@ -725,17 +745,7 @@ async fn dev_raise(packs: Vec<(String, String)>, least: Vec<(String, String)>) -
 #[tauri::command]
 async fn bring_in(file: Option<PathBuf>, dev: bool) -> Answer<Vec<String>> {
     off_main(move || {
-        let file = match file {
-            Some(f) => f,
-            None => {
-                const ASK: &str = "POSIX path of (choose file with prompt \"Pick a world or a pack: .mcworld, .mcpack, .mcaddon or .zip\")";
-                let out = Command::new("/usr/bin/osascript").args(["-e", "activate", "-e", ASK]).output().map_err(|_| "I couldn't ask for a file.".to_string())?;
-                match String::from_utf8_lossy(&out.stdout).trim() {
-                    "" => return Ok(vec![]),
-                    path => PathBuf::from(path),
-                }
-            }
-        };
+        let Some(file) = file.or_else(|| pick("Pick a world or a pack: .mcworld, .mcpack, .mcaddon or .zip")) else { return Ok(vec![]) };
         match file.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref() {
             Some("mcpack" | "mcaddon" | "zip") if dev => dev::import(&Engine::place()?, &file, &kept()?),
             Some("mcworld" | "mctemplate" | "mcpack" | "mcaddon" | "zip") => {
@@ -749,6 +759,83 @@ async fn bring_in(file: Option<PathBuf>, dev: bool) -> Answer<Vec<String>> {
         }
     })
     .await
+}
+
+/// the shader packs. The game reads its list when it starts and writes it when it ends, so it is changed only while the game is closed
+fn shader_place() -> Answer<(PathBuf, PathBuf)> {
+    let place = Engine::place()?;
+    let list = inside::file(&place).ok_or("Start Minecraft once, then shaders work here.")?.with_file_name("global_resource_packs.json");
+    Ok((place, list))
+}
+fn only_closed() -> Answer<()> {
+    if meter::running() { Err("Close Minecraft first.".into()) } else { Ok(()) }
+}
+#[tauri::command]
+async fn shaders() -> Answer<Value> {
+    off_main(|| shader_place().map(|(place, list)| shaders::look(&place, &list, memory()))).await
+}
+/// none: there is no shader pack in this file. Empty: nothing picked
+#[tauri::command]
+async fn shader_add(file: Option<PathBuf>) -> Answer<Option<Vec<String>>> {
+    off_main(move || {
+        let Some(file) = file.or_else(|| pick("Pick a shader pack made for vibrant visuals: .mcpack, .mcaddon or .zip")) else { return Ok(Some(vec![])) };
+        if !file.extension().is_some_and(|x| ["mcpack", "mcaddon", "zip"].iter().any(|e| x.eq_ignore_ascii_case(e))) {
+            return Ok(None);
+        }
+        only_closed()?;
+        shaders::add(&shader_place()?.0, &file, &kept()?)
+    })
+    .await
+}
+#[tauri::command]
+async fn shader_on(folder: String, on: bool, sub: Option<String>) -> Answer<()> {
+    off_main(move || only_closed().and_then(|_| shader_place()).and_then(|(place, list)| shaders::turn(&place, &list, &folder, on, sub.as_deref()))).await
+}
+#[tauri::command]
+async fn shader_drop(folder: String) -> Answer<()> {
+    off_main(move || only_closed().and_then(|_| shader_place()).and_then(|(place, list)| shaders::drop_it(&place, &list, &folder, &kept()?))).await
+}
+// ------------------------------------------------------------------ the dressing room
+fn room_() -> Answer<wardrobe::Room> {
+    let (place, home) = (Engine::place()?, home().join("Library/Application Support/HaveN Launcher/wardrobe"));
+    std::fs::create_dir_all(&home).map_err(|_| "I couldn't make a folder.".to_string())?;
+    let game = Engine::or_say()?.ask(&["status"]).ok().and_then(|s| engine::newest(&s["installed"]).and_then(|b| b["path"].as_str().map(PathBuf::from)));
+    Ok(wardrobe::Room { home, options: inside::file(&place), place, game })
+}
+#[tauri::command]
+async fn wardrobe() -> Answer<Value> {
+    off_main(|| Ok(room_()?.look())).await
+}
+/// none: the player picked nothing
+#[tauri::command]
+async fn wardrobe_read(file: Option<PathBuf>, cape: bool) -> Answer<Option<Value>> {
+    off_main(move || file.or_else(|| pick(if cape { "Pick a picture for your cape: .png or .jpg" } else { "Pick a skin: a .png picture" })).map(|f| wardrobe::read(&f)).transpose()).await
+}
+#[tauri::command]
+async fn wardrobe_skin(wish: wardrobe::Wish) -> Answer<String> {
+    off_main(move || room_()?.skin(&wish)).await
+}
+#[tauri::command]
+async fn wardrobe_cape(name: String, png: String) -> Answer<String> {
+    off_main(move || room_()?.cape(&name, &png)).await
+}
+#[tauri::command]
+async fn wardrobe_throw(id: String) -> Answer<()> {
+    off_main(move || room_()?.throw(&id, wardrobe::trash)).await
+}
+/// none: what was worn before
+#[tauri::command]
+async fn wardrobe_wear(key: Option<String>) -> Answer<()> {
+    off_main(move || { only_closed()?; let r = room_()?; key.map_or_else(|| r.back(), |k| r.wear(&k)) }).await
+}
+
+fn memory() -> u64 {
+    sensors::system::<u64>(c"hw.memsize") >> 30
+}
+/// asks the player for a file. None: they closed the window
+fn pick(why: &str) -> Option<PathBuf> {
+    let out = Command::new("/usr/bin/osascript").args(["-e", "activate", "-e", &format!("POSIX path of (choose file with prompt \"{why}\")")]).output().ok()?;
+    Some(String::from_utf8_lossy(&out.stdout).trim()).filter(|p| !p.is_empty()).map(PathBuf::from)
 }
 
 /// waits for the game's line, and keeps looking whether a pack changed. The page hears "link" and "changed"
@@ -921,7 +1008,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![activity::activity, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, shader_add, shader_on, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {

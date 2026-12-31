@@ -1,4 +1,11 @@
 {
+  "0.9.0": [
+    ["glass", "benchmark", "Press control, option and B in a world. It counts for a minute how well your game runs."],
+    ["sparkle", "shader packs", "Drop one on this window. You see how heavy it is before it is on."],
+    ["shirt", "dressing room", "Your skins on a figure you can turn, and capes. Look on the friends page."],
+    ["cog", "settings, sorted anew", "New ones for sound, mouse, your view and your eyes."],
+    ["brush", "your own side bar", "Four looks and six colours. Its two groups can be folded."]
+  ],
   "0.8.0": [
     ["lens", "search in the settings", "Type a word like shadows or fps, and you see what fits."],
     ["speed", "less wasted work", "Two faults in the part that runs Minecraft are mended. Your Mac works less for nothing."],

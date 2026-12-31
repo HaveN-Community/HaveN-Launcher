@@ -9,6 +9,9 @@ How the launcher works inside. Just want to play? Go back to the [front page](..
 - **Friends:** your Xbox friends, and who is playing
 - **Season 1, the book, how to play, the realm:** the game's story and guide, in the look of its own menus
 - **Settings:** low, medium or high, the best choice for your Mac, a light setup for vibrant visuals, and each setting by itself, Minecraft's own ones too. Those are changed only while the game is closed; the file from before stays beside it as `options.before-haven-launcher.txt`
+- **Benchmark:** Control + Option + B in a world counts for a minute (or half a one, or two) what the game's own engine tells each second: frames, the slow seconds, the longest stop, how late mouse and keys arrive, memory and heat. The last twelve stay on this Mac with the settings they ran with, so two of them can be compared
+- **Shader packs:** resource packs made for vibrant visuals (`"pbr"` in their manifest), dropped on the window. The launcher weighs one before it is on: the pictures' width x height x 4 bytes, as in Microsoft's texture budgets, against the memory of the Mac. A heavy one asks first and gets a smaller picture, one that is far too strong gives a warning. They are switched on in the game's own `global_resource_packs.json`. Packs with compiled `*.material.bin` need a changed game: they are refused, and nothing of Minecraft is ever changed
+- **Dressing room:** the skins that can be read on this Mac (the player's imports, skin packs, Minecraft's nine) on a figure that can be turned, own ones from a PNG, and capes from any picture. Own ones go into a skin pack of their own, "HaveN wardrobe", and the worn one into Minecraft's settings; the one from before can be put back. Bought skins are locked and stay locked
 - **The realm:** HaveN Clash first, in a big card; below it the player's other realms, invites and codes, and how to get a realm. An owner gets a dashboard: live player count, who is there, open or closed, what new players may do, an invite link
 - **Packs (for owners and makers):** which version of a pack is on this Mac and which in the realm, and a new version with one click. The last step, putting it into the realm, is only possible in Minecraft itself
 - **Messages (for owners and makers):** tell the players on Discord what is new, through a channel's webhook or the HaveN bot, which can also send it as DMs to people who asked for them. The link is kept in the Mac's keychain, and nothing is sent without a press on Send
@@ -53,6 +56,10 @@ python3 -m http.server 8461 --directory ui
 | `ui/content/*.json` | every text: chapters, the book, how to play, the realm's code, tips, colors |
 | `ui/art/` | pictures and the letters |
 | `ui/app.js`, `ui/more.js`, `ui/looks.js`, `ui/style.css` | the pages, the smaller pages (one world, pictures, what is new, room on the disk), the gradients, the look |
+| `ui/parts.js` | every setting: its name, choices, normal value and place |
+| `ui/bench.js`, `src-tauri/src/bench.rs` | the benchmark: its page, and what counts |
+| `ui/packs.js`, `src-tauri/src/shaders.rs` | shader packs: their rows and the warning, what they are and how heavy |
+| `ui/wear.js`, `src-tauri/src/wardrobe.rs` | the dressing room: the figure (WebGL) and the page, the skin pack and the worn skin |
 | `src-tauri/src/engine.rs` | everything asked of Blockintosh |
 | `src-tauri/src/own.rs` | the launcher's own engine, and every change in it |
 | `src-tauri/src/cures.rs`, `docs/wine/` | the two faults of Wine: the changed bytes, and the same as source code with its authors |

@@ -135,6 +135,11 @@ fn charge(b: &Part) -> Option<Battery> {
     Some(Battery { percent: percent.min(100.0), plugged: of(c"ExternalConnected").is_some_and(|v| v != 0.0), watts: -of(c"InstantAmperage").unwrap_or(0.0) * of(c"Voltage").unwrap_or(0.0) / 1e6 })
 }
 
+/// the memory: 1 fine, 2 tight, 4 full
+pub fn pressure() -> i32 {
+    system::<u32>(c"kern.memorystatus_vm_pressure_level") as i32
+}
+
 /// how hot the Mac is (0 to 3), and whether it saves power
 pub fn heat() -> (isize, bool) {
     // SAFETY: NSProcessInfo may be asked from any thread

@@ -14,7 +14,10 @@ type Answer<T> = Result<T, String>;
 
 /// JSON as Bedrock takes it: with comments, and with a mark at its beginning
 pub(crate) fn manifest(folder: &Path) -> Option<Value> {
-    let text = std::fs::read_to_string(folder.join("manifest.json")).ok()?;
+    json_of(&folder.join("manifest.json"))
+}
+pub(crate) fn json_of(file: &Path) -> Option<Value> {
+    let text = std::fs::read_to_string(file).ok()?;
     let (mut out, mut rest, mut quoted) = (String::with_capacity(text.len()), text.trim_start_matches('\u{feff}').chars().peekable(), false);
     while let Some(c) = rest.next() {
         match (c, rest.peek()) {
@@ -32,7 +35,7 @@ pub(crate) fn version(v: &Value) -> String {
         other => other.as_str().unwrap_or("?").to_string(),
     }
 }
-fn kind(m: &Value) -> Option<&'static str> {
+pub(crate) fn kind(m: &Value) -> Option<&'static str> {
     let types: Vec<_> = m["modules"].as_array()?.iter().filter_map(|x| x["type"].as_str()).collect();
     let has = |list: &[&str]| types.iter().any(|t| list.contains(t));
     if has(&["data", "script", "javascript"]) { Some("bp") } else if has(&["resources"]) { Some("rp") } else if has(&["skin_pack"]) { Some("skin") } else { None }
@@ -110,7 +113,7 @@ pub fn export(packs: &[PathBuf], into: &Path) -> Answer<PathBuf> {
 }
 
 /// everything out of an archive, after a look at what it wants to write and where
-fn unpack(file: &Path, into: &Path) -> Answer<()> {
+pub(crate) fn unpack(file: &Path, into: &Path) -> Answer<()> {
     let names = run("/usr/bin/unzip", &["-Z1".as_ref(), file.as_os_str()], None)?;
     let bad = |n: &str| n.starts_with('/') || n.split(['/', '\\']).any(|p| p == "..") || n.contains(':');
     if names.lines().count() > MOST_FILES || names.lines().any(bad) {
@@ -125,7 +128,7 @@ fn unpack(file: &Path, into: &Path) -> Answer<()> {
     Ok(())
 }
 /// the packs in a folder; archives inside of an archive are opened too, once
-fn found(at: &Path, deep: u8, all: &mut Vec<PathBuf>) -> Answer<()> {
+pub(crate) fn found(at: &Path, deep: u8, all: &mut Vec<PathBuf>) -> Answer<()> {
     if at.join("manifest.json").is_file() {
         all.push(at.to_path_buf());
     }
@@ -146,10 +149,34 @@ fn found(at: &Path, deep: u8, all: &mut Vec<PathBuf>) -> Answer<()> {
     Ok(())
 }
 
+/// where an archive is opened, before anything of it goes into the game's folders
+pub(crate) fn stage(kept: &Path) -> PathBuf {
+    static COUNT: AtomicU64 = AtomicU64::new(0);
+    kept.join(format!(".new-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)))
+}
+/// one pack goes into its folder, over the one with the same id. What was there before is kept
+pub(crate) fn settle(home: &Path, new: &Path, name: &str, m: &Value, kept: &Path) -> Answer<PathBuf> {
+    let id = m["header"]["uuid"].as_str().unwrap_or("").to_lowercase();
+    let old = std::fs::read_dir(home).into_iter().flatten().flatten().map(|d| d.path()).find(|d| !id.is_empty() && manifest(d).is_some_and(|o| o["header"]["uuid"].as_str().unwrap_or("").to_lowercase() == id));
+    let to = old.clone().unwrap_or_else(|| free(home, name, ""));
+    let away = old.map(|o| free(kept, &format!("{} {}", now(), o.file_name().unwrap_or_default().to_string_lossy()), ""));
+    if away.as_ref().is_some_and(|a| std::fs::rename(&to, a).is_err()) {
+        return Err("I couldn't move the old pack away, so I changed nothing.".into());
+    }
+    if std::fs::rename(new, &to).is_err() {
+        if let Some(a) = away { let _ = std::fs::rename(a, &to); }
+        return Err("I couldn't write into com.mojang.".into());
+    }
+    Ok(to)
+}
+/// a pack leaves the game's folder; it is kept with the replaced ones
+pub(crate) fn away(pack: &Path, kept: &Path) -> Answer<()> {
+    std::fs::rename(pack, free(kept, &format!("{} {}", now(), pack.file_name().unwrap_or_default().to_string_lossy()), "")).map_err(|_| "I couldn't move this pack away.".into())
+}
+
 /// puts a .mcpack, .mcaddon or .zip into the development folders. `kept`: where the launcher keeps what was there before
 pub fn import(place: &Path, file: &Path, kept: &Path) -> Answer<Vec<String>> {
-    static COUNT: AtomicU64 = AtomicU64::new(0);
-    let stage = kept.join(format!(".new-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)));
+    let stage = stage(kept);
     let done = (|| {
         unpack(file, &stage)?;
         let mut all = Vec::new();
@@ -161,22 +188,9 @@ pub fn import(place: &Path, file: &Path, kept: &Path) -> Answer<Vec<String>> {
             let Some((m, k)) = manifest(&new).and_then(|m| kind(&m).map(|k| (m, k))) else { continue };
             let home = folder(place, k)?;
             std::fs::create_dir_all(&home).map_err(|_| "I couldn't write into com.mojang.".to_string())?;
-            let id = m["header"]["uuid"].as_str().unwrap_or("").to_lowercase();
-            let old = std::fs::read_dir(&home).into_iter().flatten().flatten().map(|d| d.path()).find(|d| !id.is_empty() && manifest(d).is_some_and(|o| o["header"]["uuid"].as_str().unwrap_or("").to_lowercase() == id));
             let name = clean(m["header"]["name"].as_str().filter(|n| *n != "pack.name").unwrap_or("pack"));
             let end = if name.to_uppercase().ends_with(&k.to_uppercase()) { String::new() } else { format!(" {}", k.to_uppercase()) };
-            let to = match &old {
-                Some(o) => o.clone(),
-                None => free(&home, &format!("{name}{end}"), ""),
-            };
-            let away = old.map(|o| free(kept, &format!("{} {}", now(), o.file_name().unwrap_or_default().to_string_lossy()), ""));
-            if away.as_ref().is_some_and(|a| std::fs::rename(&to, a).is_err()) {
-                return Err("I couldn't move the old pack away, so I changed nothing.".into());
-            }
-            if std::fs::rename(&new, &to).is_err() {
-                if let Some(a) = away { let _ = std::fs::rename(a, &to); }
-                return Err("I couldn't write into com.mojang.".into());
-            }
+            let to = settle(&home, &new, &format!("{name}{end}"), &m, kept)?;
             names.push(format!("{} ({k})", to.file_name().unwrap_or_default().to_string_lossy()));
         }
         if names.is_empty() { Err("There is no behavior or resource pack in this file.".into()) } else { Ok(names) }

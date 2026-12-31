@@ -117,7 +117,7 @@ fn screens(app: &AppHandle) -> Vec<(f64, f64, f64, f64)> {
 
 /// draws it anew. It moves only when it got another size or another corner: while a player drags it, nothing pulls on it
 fn refresh(app: &AppHandle, anew: bool) {
-    if !ON.load(Ordering::SeqCst) {
+    if !ON.load(Ordering::SeqCst) || NOTE.load(Ordering::SeqCst) {
         return;
     }
     let mut now = place();
@@ -126,7 +126,7 @@ fn refresh(app: &AppHandle, anew: bool) {
     let same = std::mem::replace(&mut *SIZE.lock().unwrap(), size) == size && !anew;
     let screens = if same { vec![] } else { screens(app) };
     let _ = app.run_on_main_thread(move || {
-        if !ON.load(Ordering::SeqCst) {
+        if !ON.load(Ordering::SeqCst) || NOTE.load(Ordering::SeqCst) {
             return;
         }
         if let Some((at, _)) = panel::stands() {
@@ -142,6 +142,32 @@ fn refresh(app: &AppHandle, anew: bool) {
             *PUT.lock().unwrap() = to;
         }
         panel::show(face, to, sized(&now), now.solid as f64 / 100.0);
+    });
+}
+
+/// a few words over the game, where the display stands (or would stand). None: they go away, and the display is as before
+static NOTE: AtomicBool = AtomicBool::new(false);
+pub fn note(app: &AppHandle, what: Option<(&str, Option<&str>, &str)>) {
+    let Some((name, big, small)) = what else {
+        if NOTE.swap(false, Ordering::SeqCst) {
+            if ON.load(Ordering::SeqCst) {
+                return refresh(app, true);
+            }
+            let _ = app.run_on_main_thread(|| if !ON.load(Ordering::SeqCst) { panel::close() });
+        }
+        return;
+    };
+    let now = place();
+    let face = face::note(&now, name, big, small);
+    let size = (face.canvas.wide as f64 * 2.0, face.canvas.high as f64 * 2.0);
+    let same = std::mem::replace(&mut *SIZE.lock().unwrap(), size) == size && NOTE.load(Ordering::SeqCst);
+    let to = if same { None } else { spot(&now, &screens(app)) };
+    NOTE.store(true, Ordering::SeqCst);
+    let _ = app.run_on_main_thread(move || {
+        if let Some(to) = to {
+            *PUT.lock().unwrap() = to;
+        }
+        panel::show(face, to, sized(&now), 1.0);
     });
 }
 
@@ -290,9 +316,21 @@ pub fn try_it(app: AppHandle) {
             what(much);
         }
         let keys = KEYS.map(|k| app.global_shortcut().is_registered(k));
+        note(&app, Some(("benchmark", Some("3"), "walk the same way each time. then two runs can be compared.")));
+        pause(1500);
+        what("note");
+        note(&app, None);
+        pause(500);
+        what("after the note");
         turn(&app, false);
         pause(300);
         what("off");
+        note(&app, Some(("benchmark", Some("118 fps"), "96 fps in its slowest seconds. the longest stop took 0.2 seconds. see it all in the launcher: settings, benchmark.")));
+        pause(500);
+        what("note alone");
+        note(&app, None);
+        pause(300);
+        what("off again");
         turn(&app, true);
         pause(1500);
         what("again");

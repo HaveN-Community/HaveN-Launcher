@@ -353,5 +353,205 @@
   "text": "What HaveN Launcher and Minecraft take on your disk. Clear throws away the older versions of Minecraft. Your worlds stay.",
   "speed": "no change",
   "kind": "none"
+ },
+ "glow": {
+  "text": "Bright things like lava and lamps get a soft shine around them.",
+  "speed": "almost no change",
+  "kind": "none"
+ },
+ "fov": {
+  "text": "How much you see to the left and right. A bigger number shows more, but things look farther away.",
+  "speed": "bigger is a tiny bit slower",
+  "kind": "mix"
+ },
+ "bright": {
+  "text": "How bright dark places look. Caves are easier to see with more of it.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "gui": {
+  "text": "How big the hearts, the hotbar and the menus of Minecraft are.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "hud": {
+  "text": "How well you see the hearts and the hotbar. Less shows more of the world behind them.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "nodoll": {
+  "text": "Hides the small picture of you in the corner, that shows when you run or sneak.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "nohand": {
+  "text": "Hides your hand and what you hold. Nice for pictures.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "hurt": {
+  "text": "The view tips over a little when something hits you.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "shake": {
+  "text": "The view shakes at big moments, like an explosion. Turn it off if it makes you feel sick.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "wobble": {
+  "text": "The view bends when you walk through a portal, or when you feel sick in the game. Less of it is calmer.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "dark": {
+  "text": "The Warden makes your view dark again and again. Less of it is calmer.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "noflash": {
+  "text": "Hides the bright flashes in the sky of the End.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "glint": {
+  "text": "How strong the shine on enchanted things is.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "loud": {
+  "text": "How loud all of Minecraft is. The other lines are parts of it.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "music": {
+  "text": "How loud the music is.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "blocks": {
+  "text": "How loud it is when blocks are placed and broken.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "monsters": {
+  "text": "How loud zombies, creepers and other monsters are.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "animals": {
+  "text": "How loud cows, cats and other animals are.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "players": {
+  "text": "How loud you hear other players.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "weather": {
+  "text": "How loud rain and thunder are.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "caves": {
+  "text": "How loud wind, water and the spooky sounds in caves are.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "jukebox": {
+  "text": "How loud jukeboxes and note blocks are.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "captions": {
+  "text": "Writes on the screen what you hear.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "aloud": {
+  "text": "A voice reads the chat to you.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "mouse": {
+  "text": "How far the view turns when you move the mouse.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "invert": {
+  "text": "Mouse up looks down, and mouse down looks up. Like in a plane.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "jump": {
+  "text": "You jump up one block by yourself when you walk against it.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "sneak": {
+  "text": "Press once to sneak, and once more to stop. Off: hold the key.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "leave": {
+  "text": "Minecraft opens its pause menu when you click on another window.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "chatback": {
+  "text": "How dark it is behind the words of the chat.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "trusted": {
+  "text": "On: other players show only skins that Minecraft knows. Off: you also see skins they made themselves.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "bench": {
+  "text": "How long a benchmark takes. A longer one is more exact. Press control, option and B in a world to start it. Walk the same way each time, and change only one setting in between.",
+  "speed": "it only counts. the game stays as fast",
+  "kind": "none"
+ },
+ "benchcopy": {
+  "text": "Copies the numbers of your benchmark, so you can send them to somebody who helps you.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "benchdrop": {
+  "text": "Forgets all your benchmarks.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "style": {
+  "text": "How the bar at the side looks. Regular has slots. Old is how it was at first. Smooth is round and quiet. Ore style has flat stone buttons.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "ink": {
+  "text": "The colour of the bar at the side.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "letters": {
+  "text": "Pixel letters look like HaveN Clash. Plain ones are easier to read.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "view": {
+  "text": "The picture behind the play button. It can change by itself, or stay the one you like best.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "shaders": {
+  "text": "A shader pack gives vibrant visuals another light, sky and water. The launcher sees how heavy it is, and tells you before it is too much for your Mac. Get packs that say vibrant visuals.",
+  "speed": "light ones cost little, strong ones a lot",
+  "kind": "slow"
+ },
+ "holds": {
+  "text": "This pack has new pictures, but no light of its own. While it is on for all worlds, Minecraft does not offer vibrant visuals.",
+  "speed": "no change",
+  "kind": "none"
  }
 }

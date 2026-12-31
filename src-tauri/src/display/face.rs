@@ -322,6 +322,25 @@ pub fn draw(p: &Place, told: &Told) -> Face {
     Face { canvas: c, keys, mark: Some([PAD, 4, 13, 13]) }
 }
 
+/// a few words of the launcher over the game: a name, something big, and a line or two
+pub fn note(p: &Place, name: &str, big: Option<&str>, small: &str) -> Face {
+    let text = lines(small, WIDE - 2 * PAD);
+    let mut c = Canvas::new(WIDE, 21 + if big.is_some() { 32 } else { 4 } + 11 * text.len() as i32 + 5, DARK);
+    c.rect(0, 0, WIDE, 21, HEAD);
+    c.text(23, 7, name, 1, &BRAND);
+    let mut y = 25;
+    if let Some(big) = big {
+        c.text(PAD, y + 1, big, 3, &[WHITE]);
+        y += 30;
+    }
+    for line in &text {
+        c.text(PAD, y + 1, line, 1, &[SOFT]);
+        y += 11;
+    }
+    c.edge(&hue(&p.hue).edge);
+    Face { canvas: c, keys: vec![], mark: Some([PAD, 4, 13, 13]) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -46,6 +46,11 @@ pub struct Ran {
     pub low: u32,
     /// seconds of a minute in which the picture stood still for a tenth of a second or more
     pub stops: u32,
+    /// how often it stood still for half a second or more in the whole game, and the longest time of all (ms)
+    #[serde(default)]
+    pub freezes: u32,
+    #[serde(default)]
+    pub longest: u32,
     pub chip: Option<u32>,
     #[serde(flatten)]
     pub with: With,
@@ -63,17 +68,22 @@ impl Seen {
         }
         let mut fps: Vec<f64> = self.seconds.iter().map(|s| s.0).collect();
         let stops = self.seconds.iter().filter(|s| s.1 >= 100.0).count();
-        Some(Ran { seconds: n, fps: part(&mut fps, 0.5)?.round() as u32, low: part(&mut fps, 0.1)?.round() as u32, stops: (stops * 60).div_ceil(n) as u32, chip: part(&mut self.chip.clone(), 0.5).map(|c| c.round() as u32), with })
+        Some(Ran { seconds: n, fps: part(&mut fps, 0.5)?.round() as u32, low: part(&mut fps, 0.1)?.round() as u32, stops: (stops * 60).div_ceil(n) as u32, freezes: self.seconds.iter().filter(|s| s.1 >= 500.0).count() as u32, longest: self.seconds.iter().map(|s| s.1).fold(0.0, f64::max).round() as u32, chip: part(&mut self.chip.clone(), 0.5).map(|c| c.round() as u32), with })
     }
 }
 
 /// reads what is new in the log since the last look: whole lines only
-struct Tail {
+pub struct Tail {
     log: PathBuf,
     at: u64,
 }
 impl Tail {
-    fn new_lines(&mut self) -> String {
+    /// only what is written from now on
+    pub fn end(log: PathBuf) -> Tail {
+        let at = std::fs::metadata(&log).map_or(0, |m| m.len());
+        Tail { log, at }
+    }
+    pub fn new_lines(&mut self) -> String {
         let mut new = Vec::new();
         let read = std::fs::File::open(&self.log).and_then(|mut f| f.seek(SeekFrom::Start(self.at)).and_then(|_| f.take(4 << 20).read_to_end(&mut new)));
         if read.is_err() {
@@ -99,7 +109,7 @@ impl Rule {
             if l.contains("Opening level") {
                 self.world = Some(now);
             } else if counts && self.world.is_some_and(|w| now.duration_since(w) >= SETTLE) {
-                if let Some(f) = crate::meter::frames(l) {
+                if let Some(f) = crate::meter::frames(l).filter(|f| !f.rests()) {
                     self.seen.seconds.push((f.fps, f.worst));
                 }
             }
@@ -128,7 +138,7 @@ impl Watch {
                 let sight = game.and_then(crate::calm::seen).unwrap_or(false);
                 rule.take(&tail.new_lines(), sight, Instant::now());
                 turn += 1;
-                rule.seen.tight = crate::sensors::system::<u32>(c"kern.memorystatus_vm_pressure_level") >= 4;
+                rule.seen.tight = crate::sensors::pressure() >= 4;
                 if turn % 5 == 0 && sight && !rule.seen.seconds.is_empty() {
                     rule.seen.chip.extend(crate::sensors::chip());
                 }
@@ -203,7 +213,7 @@ mod tests {
     use super::*;
 
     fn ran(fps: u32, low: u32, chip: Option<u32>, vsize: i64, cap: u32) -> Ran {
-        Ran { seconds: 300, fps, low, stops: 0, chip, with: With { graphics: 2, vsize, vsync: true, most: cap, hz: 60 } }
+        Ran { seconds: 300, fps, low, stops: 0, freezes: 0, longest: 0, chip, with: With { graphics: 2, vsize, vsync: true, most: cap, hz: 60 } }
     }
     fn try_after(r: Ran) -> (i64, bool, bool) {
         let n = next(Some(&r));
@@ -257,6 +267,7 @@ mod tests {
         let many = Seen { seconds: (0..100).map(|k| if k < 20 { (30.0, 150.0) } else { (60.0, 20.0) }).collect(), chip: vec![90.0, 95.0, 40.0], ..Default::default() };
         let sum = many.sum(With::default()).unwrap();
         assert_eq!((sum.fps, sum.low, sum.stops, sum.chip), (60, 30, 12, Some(90)));
+        assert_eq!((sum.freezes, sum.longest), (0, 150));
     }
 
     #[test]

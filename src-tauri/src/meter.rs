@@ -39,7 +39,7 @@ fn used(pid: i32) -> Option<Used> {
 }
 
 /// the number behind `name=` in a line of the log
-fn number(line: &str, name: &str) -> Option<f64> {
+pub fn number(line: &str, name: &str) -> Option<f64> {
     let at = line.find(&format!(" {name}="))? + name.len() + 2;
     line[at..].split([' ', ',']).next()?.parse().ok()
 }
@@ -52,6 +52,12 @@ pub struct Frames {
     pub worst: f64,
     /// how long the engine held them back on purpose, for the frame limit or the screen (ms)
     pub held: f64,
+}
+impl Frames {
+    /// nobody plays right now: after a minute in its pause menu Minecraft draws 10 pictures a second, one as late as the other. (when it is slow, they come at all times)
+    pub fn rests(&self) -> bool {
+        self.fps <= 12.0 && self.mean >= 80.0 && self.worst < self.mean * 1.6
+    }
 }
 pub fn frames(line: &str) -> Option<Frames> {
     let (span, count) = (number(line, "spanSeconds")?, number(line, "frames")?);
@@ -110,6 +116,11 @@ pub fn held(pid: i32) -> Option<u64> {
     used(pid).map(|u| u.footprint)
 }
 
+/// the log of the last start: their names begin with the time
+pub fn newest(logs: &std::path::Path) -> Option<PathBuf> {
+    std::fs::read_dir(logs).ok()?.flatten().map(|f| f.path()).filter(|p| p.extension().is_some_and(|e| e == "log")).max()
+}
+
 struct Worker {
     pid: i32,
     before: Option<(Instant, u64)>,
@@ -164,8 +175,7 @@ impl Meter {
 
     fn read_log(&mut self) {
         // (a new start has a new log: its names begin with the time)
-        let newest = std::fs::read_dir(&self.logs).ok().into_iter().flatten().flatten().map(|f| f.path()).filter(|p| p.extension().is_some_and(|e| e == "log")).max();
-        let Some(newest) = newest else { return };
+        let Some(newest) = newest(&self.logs) else { return };
         if self.log.as_ref().is_none_or(|(p, _)| *p != newest) {
             (self.log, self.size, self.frames, self.delay) = (Some((newest, 0)), None, None, None);
         }
@@ -233,6 +243,12 @@ impl Meter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn knows_a_break_from_a_slow_game() {
+        let f = |fps, mean, worst| Frames { fps, mean, worst, held: 0.0 }.rests();
+        assert_eq!([f(10.0, 100.0, 104.0), f(10.0, 98.0, 640.0), f(11.0, 90.0, 180.0), f(30.0, 33.0, 34.0), f(60.0, 16.7, 20.0)], [true, false, false, false, false]);
+    }
 
     #[test]
     fn reads_the_games_own_lines() {

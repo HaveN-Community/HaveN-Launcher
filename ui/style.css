@@ -54,14 +54,14 @@ h1,h2,h3{font-size:inherit;line-height:inherit}
 /* ---------------------------------------------------------------- the side: the purple of the app's own icon, with the logo's colours down its edge.
    A page is a slot and its name. Only the open one stands on a plate, the realm's green, with its slot in a white frame; the plate slides there (app.js: rail).
    Every number is a step of 4, and the first 48 points belong to the window's own three buttons */
-.side{position:relative;z-index:6;display:flex;flex-direction:column;height:100vh;padding:46px calc(12px + var(--p)) 12px 12px;background:linear-gradient(#431f7f,#190e33);text-shadow:2px 2px 0 #1a0d35;--s:34px;--row:44px}
+.side{position:relative;z-index:6;display:flex;flex-direction:column;height:100vh;padding:46px calc(12px + var(--p)) 12px 12px;background:linear-gradient(var(--top),var(--low));text-shadow:2px 2px 0 var(--deep);--s:34px;--row:44px;--top:#431f7f;--low:#190e33;--deep:#1a0d35;--box:#0f081f;--quiet:#b9abda;--words:#e2daf6}
 .side::after{content:"";position:absolute;top:0;right:0;bottom:0;width:var(--p);background:linear-gradient(var(--brand))}
 .grip{position:absolute;inset:0 0 auto;height:46px}
 .mark{display:block;flex:none;width:84px;margin:0 auto 14px;pointer-events:none}
 .tabs{flex:1;display:flex;flex-direction:column;gap:16px;min-height:0}
 .part{display:grid;gap:4px}
 /* (no z-index on a row: its plate lies under it all, and a click on it still finds the row) */
-.go{position:relative;flex:none;display:grid;grid-template-columns:var(--s) minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;height:var(--row);padding:0 10px 0 6px;color:#e2daf6;white-space:nowrap;transition:background .1s,color .1s}
+.go{position:relative;flex:none;display:grid;grid-template-columns:var(--s) minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;height:var(--row);padding:0 10px 0 6px;color:var(--words);white-space:nowrap;transition:background .1s,color .1s}
 .go .slot{width:var(--s);height:var(--s);padding:5px}
 .go .slot img{width:100%;height:100%;min-height:0;min-width:0}
 .go:not([aria-current]):hover{color:#fff;background:#ffffff14}
@@ -74,13 +74,16 @@ h1,h2,h3{font-size:inherit;line-height:inherit}
 .go[aria-current] .slot{background:#5d8546;box-shadow:inset 0 0 0 var(--p) #fff}
 .go[aria-current] .end{color:#fff;background:#26361f8c}.go[aria-current] .end:has(.lamp){background:none}
 .tip{display:none}
+/* the name of a shelf, with a small arrow: down when it is open */
+.cat{position:relative;display:flex;align-items:center;gap:8px;width:100%;height:26px;padding:0 4px 2px;color:var(--quiet);white-space:nowrap;transition:color .1s}.cat:hover{color:#fff}
+.cat .sign{flex:none;width:12px;height:13px;margin:2px 2px 0 0;rotate:90deg;opacity:.75;transition:rotate .12s}.cat.closed .sign{rotate:0deg}.cat:hover .sign{opacity:1}
 /* its foot: what is going on, the settings, and the button that makes it slim */
 .below{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;margin-top:12px}
 .fold{display:grid;place-items:center;width:32px;height:var(--row);opacity:.8;transition:opacity .1s,background .1s}.fold:hover{opacity:1;background:#ffffff14}.fold .sign{width:16px;height:18px}
-.news{position:relative;grid-column:1/-1;display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 10px;align-items:center;min-height:56px;margin-bottom:8px;padding:7px 10px 8px 9px;text-align:left;background:#0f081f;border:var(--p) solid;border-image:linear-gradient(90deg,#7a59bd,#58c8ff) 1;transition:background .1s}
-button.news:hover{background:#24124a}
+.news{position:relative;grid-column:1/-1;display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 10px;align-items:center;min-height:56px;margin-bottom:8px;padding:7px 10px 8px 9px;text-align:left;background:var(--box);border:var(--p) solid;border-image:linear-gradient(90deg,var(--quiet),#58c8ff) 1;transition:background .1s}
+button.news:hover{background:var(--low)}
 .news .icon{width:24px;height:26px;margin-left:2px}.news .squares{margin-left:2px}
-.news b{line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.news .soft{line-height:20px;color:#b9abda;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.news b{line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.news .soft{line-height:20px;color:var(--quiet);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .news>span:nth-child(2){display:grid;min-width:0}
 .news .xp{grid-column:1/-1;height:12px;margin:5px 0 0}
 /* slim: only the slots, as wide as the window's own three buttons need it. By itself in a small window, or when the player wants it so. The name comes out beside the mouse */
@@ -89,10 +92,50 @@ button.news:hover{background:#24124a}
 .slim .go{grid-template-columns:var(--s);justify-content:center;padding:0}
 .slim .go>.name{display:none}
 .slim .go .end{position:absolute;top:0;right:0;min-width:0;padding:0 5px 1px;line-height:16px;color:#1d2a18;text-shadow:none;background:#86d858}.slim .go .end:has(.lamp){left:auto;right:4px}
+.slim .cat{justify-content:center;height:16px;padding:0}.slim .cat>.name{display:none}.slim .cat .sign{margin:0}
 .slim .below{grid-template-columns:minmax(0,1fr)}.slim .fold{width:100%;height:30px}
 .slim .news{grid-template-columns:minmax(0,1fr);justify-items:center;min-height:0;padding:7px 4px}.slim .news>span:nth-child(2){display:none}.slim .news .xp{width:100%}.slim .news .icon,.slim .news .squares{margin:0}
-.slim .tip{position:absolute;left:calc(100% + 12px);top:50%;translate:0 -50%;padding:7px 13px 9px;color:#fff;text-shadow:2px 2px 0 #1a0d35;white-space:nowrap;background:#2a1555;border:var(--p) solid;border-image:linear-gradient(90deg,#b45cff,#58c8ff) 1;pointer-events:none}
-.slim .go:hover .tip,.slim .go:focus-visible .tip,.slim .news:hover .tip,.slim .news:focus-visible .tip{display:block}
+.slim .tip{position:absolute;left:calc(100% + 12px);top:50%;translate:0 -50%;padding:7px 13px 9px;color:#fff;text-shadow:2px 2px 0 var(--deep);white-space:nowrap;background:var(--box);border:var(--p) solid;border-image:linear-gradient(90deg,var(--quiet),#58c8ff) 1;pointer-events:none}
+.slim .go:hover .tip,.slim .go:focus-visible .tip,.slim .cat:hover .tip,.slim .cat:focus-visible .tip,.slim .news:hover .tip,.slim .news:focus-visible .tip{display:block}
+
+/* ---------------------------------------------------------------- the side's other looks (settings, launcher). Only the bar: everything beside it stays as it is */
+[data-ink=blue] .side{--top:#1f4480;--low:#0d1a33;--deep:#0b1731;--box:#070f20;--quiet:#a8bddf;--words:#dbe7f8}
+[data-ink=green] .side{--top:#215a3c;--low:#0d2517;--deep:#0a2114;--box:#06150c;--quiet:#a3cbb0;--words:#dbf1e2}
+[data-ink=red] .side{--top:#7c2836;--low:#300e15;--deep:#2c0b12;--box:#1d070b;--quiet:#dbabb0;--words:#f8dfe1}
+[data-ink=gold] .side{--top:#7b5a20;--low:#2f220c;--deep:#291d09;--box:#1b1306;--quiet:#d9c49a;--words:#f6ead0}
+[data-ink=night] .side{--top:#2e3039;--low:#0e0f13;--deep:#08090b;--box:#08090c;--quiet:#a8acb8;--words:#dcdfe6}
+/* old: the bar of 0.6. Black, a flat bar a page, and the blue line of the loading screen */
+[data-style=old] .side{--top:#050508;--low:#050508;--deep:#3f3f3f;--box:#16171b;--quiet:#a8acb8;--words:#b6bac6;--s:40px;--row:50px}
+[data-style=old] .side::after{background:linear-gradient(var(--ice))}
+[data-style=old] .tabs{gap:4px}
+[data-style=old] .go{gap:9px;padding:0 4px 0 2px;background:var(--dark);border:var(--p) solid #2b2d34}
+[data-style=old] .go:not([aria-current]):hover{background:var(--head);border-color:#4a4d58}
+[data-style=old] .go[aria-current]{background:#557f45;border-color:#97b983 #335632 #335632 #97b983}[data-style=old] .go[aria-current]::before{display:none}
+[data-style=old] .go[aria-current] .slot{background:linear-gradient(#4a7044,#9dc296);box-shadow:inset var(--p) var(--p) #373737,inset calc(-1*var(--p)) calc(-1*var(--p)) #fff}
+[data-style=old].slim .go{padding:0}
+/* smooth: no lines and no frames. A soft plate slides to the open page */
+[data-style=smooth] .side{text-shadow:0 1px 2px #0007}[data-style=smooth] .side::after{display:none}
+[data-style=smooth] .go,[data-style=smooth] .fold,[data-style=smooth] .news,[data-style=smooth] .go .end{border-radius:12px}
+[data-style=smooth] .go{transition:background .18s,color .18s}[data-style=smooth] .go .slot{padding:1px;background:none;box-shadow:none;transition:scale .18s}
+[data-style=smooth] .go:hover .slot,[data-style=smooth] .go[aria-current] .slot{scale:1.1;background:none;box-shadow:none}
+[data-style=smooth] .go[aria-current]{text-shadow:0 1px 2px #0007}
+[data-style=smooth] .go[aria-current]::before{border-radius:12px;background:linear-gradient(#ffffff38,#ffffff1f);box-shadow:0 2px 10px #0004}
+[data-style=smooth] .news{background:#0003;border:0;border-image:none}[data-style=smooth] button.news:hover{background:#0005}
+[data-style=smooth] .tip{border-radius:10px;border:0;border-image:none}
+/* ore: gray raised plates with a dark line round each, and a white frame round the open one, as the newer pages of Minecraft have them. Drawn by us, no file of the game */
+[data-style=ore] .side{--top:#313234;--low:#29292b;--deep:#1c1c1e;--box:#1e1e20;--quiet:#b9bbc0;--words:#f1f1f3}[data-style=ore] .side::after{background:#1b1b1d}
+[data-style=ore] .part{gap:8px}[data-style=ore] .tabs{gap:14px}
+[data-style=ore] .go,[data-style=ore] .fold{background:#4a4b4e;box-shadow:0 0 0 2px #1b1b1d,inset 0 2px #6d6e72,inset 0 -4px #36373a;opacity:1}[data-style=ore] .go{padding-bottom:2px}
+[data-style=ore] .go:not([aria-current]):hover,[data-style=ore] .fold:hover{background:#5b5c60}
+[data-style=ore] .go .slot{background:none;box-shadow:none;padding:2px}
+[data-style=ore] .go[aria-current]{background:none;box-shadow:none;text-shadow:2px 2px 0 var(--deep)}[data-style=ore] .go[aria-current]::before{background:#6b6d72;box-shadow:0 0 0 2px #fff,inset 0 2px #8d8f95,inset 0 -4px #505257}
+[data-style=ore] .go[aria-current] .slot{background:none;box-shadow:none}[data-style=ore] .go[aria-current] .end{background:#1b1b1d99}
+[data-style=ore] .news{border:0;border-image:none;box-shadow:0 0 0 2px #1b1b1d,inset 0 2px #3a3a3e}
+[data-style=ore].slim .part{gap:7px}
+/* plain letters, for whoever reads them more easily than the pixel ones */
+[data-letters=plain]{font:15px/22px -apple-system,system-ui,sans-serif;text-shadow:none;-webkit-font-smoothing:auto}
+[data-letters=plain] :is(.side,.btn,.play,.go,.toast,.hint-box){text-shadow:none!important}
+[data-letters=plain] :is(b,h1,h2,h3,.play,.btn){font-weight:600}
 
 /* ---------------------------------------------------------------- home: the realm's loading screen */
 .views{position:absolute;inset:0}
@@ -100,7 +143,7 @@ button.news:hover{background:#24124a}
 .bar{position:absolute;left:0;right:0;background:#050508}
 .bar::after{content:"";position:absolute;left:0;right:0;height:var(--p);background:linear-gradient(90deg,var(--ice))}
 .bar.top{top:0;height:92px}.bar.top::after{bottom:0}.bar.low{bottom:0;height:86px}.bar.low::after{top:0}
-.title{position:absolute;top:10px;left:50%;width:min(38%,400px);translate:-50% 0;pointer-events:none}
+.title{position:absolute;top:24px;left:50%;width:min(38%,400px);translate:-50% 0;pointer-events:none}
 /* at the top left where one plays, at the right who plays: a picture and two lines each, the same on both sides */
 .badge{position:absolute;top:15px;display:grid;grid-auto-flow:column;align-items:center;gap:12px;max-width:calc(50% - min(19%,200px) - 26px);height:58px}.badge.l{left:20px}.badge.r{right:20px;text-align:right}
 .badge>span:not(.slot,.face){display:grid;gap:4px;min-width:0}.badge b{font-size:20px;line-height:24px;white-space:nowrap}.badge .soft{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -265,8 +308,25 @@ button.row{transition:background .1s}button.row:not(:disabled):hover{background:
 .find:focus-within{border-color:#9fdcff}.find input{min-width:0;height:100%;padding:0;font:inherit;color:#fff;text-shadow:inherit;background:none;border:0;outline:0;-webkit-user-select:text;user-select:text}.find input::placeholder{color:#a8acb8}
 .find button{display:none;width:30px;height:32px;place-items:center;opacity:.7}.find button:hover{opacity:1}.find .sign{width:16px;height:18px}.find.on{grid-template-columns:auto minmax(0,1fr) auto}.find.on button{display:grid}
 mark{color:#ffd24a;background:none}
+/* the parts stand on three shelves */
+/* the parts of the settings: each button for itself, with a little room around it. In a low window they all get a little lower, so none is missing */
+.sets nav .fill{display:flex;flex-direction:column;gap:clamp(2px,.7vh,6px);padding:clamp(3px,.8vh,6px)}.sets nav .fill>div{display:contents}.sets nav div+div>:first-child{margin-top:clamp(4px,1.2vh,10px)}.guide.sets nav button{flex:0 1 37px;min-height:21px;padding:0 10px 2px;background:#282b31}.guide.sets nav button:hover{background:#3a3e48}
+/* between two ends: as wide on every line, so that all of them stand below each other */
+.slide .end{display:grid;grid-template-columns:clamp(96px,26cqw,220px) 52px;align-items:center;gap:14px}.slide .value{text-align:right}
+.slide input{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:none;cursor:pointer}
+.slide input::-webkit-slider-runnable-track{height:12px;border:var(--p) solid #0e1110;background:linear-gradient(90deg,#699843 var(--at),#2f323b 0)}
+.slide input::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:28px;margin-top:-11px;background:#c6c6c6;box-shadow:inset var(--p) var(--p) #fff,inset calc(-1*var(--p)) calc(-1*var(--p)) #6b6b6b,0 0 0 var(--p) #0e1110}
+.slide input:hover::-webkit-slider-thumb,.slide input:active::-webkit-slider-thumb{background:#e4e4e4}
+/* a benchmark: three numbers, every second as a bar, and what to try next */
+.bench{display:grid;gap:11px;padding:14px 16px 15px;background:var(--head)}.bench p{text-wrap:pretty}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.nums span{display:grid;gap:4px;padding:10px 14px 12px;color:#d3d6df;background:var(--dark)}.nums b{font-size:32px;line-height:36px;white-space:nowrap}
+.bars{position:relative;height:92px;border:var(--p) solid #0e1110;background:#16171b}.bars svg{display:block;width:100%;height:100%}.bars rect{fill:#7db0dc}.bars rect:hover{fill:#fff}
+.bars i{position:absolute;left:0;right:0;height:0;border-top:2px dashed #ffffff5c;pointer-events:none}.bars i span{position:absolute;right:4px;top:1px;font-size:16px;line-height:18px;color:#fff;text-shadow:2px 2px 0 #16171b}
+.set[aria-current]{box-shadow:inset 6px 0 #86d858}
+/* (how it ran, and with what: here the second counts more than the first) */
+.set[data-run]{grid-template-columns:24px 132px minmax(0,1fr) auto}
 .side-by{display:flex;flex-direction:column;min-width:0;min-height:0}
-.guide.sets nav button{display:flex;align-items:center;gap:12px;min-height:44px;white-space:nowrap}.sets nav .lamp{margin:0 0 0 auto}
+.guide.sets nav button{display:flex;align-items:center;gap:12px;white-space:nowrap}.sets nav .lamp{margin:0 0 0 auto}
 .sets .icon{width:20px;height:22px}.sets .set .icon{width:24px;height:26px}
 /* the last game in three numbers, and what discord shows */
 .last{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 20px;padding:11px 16px 12px;background:var(--head)}.last span:not(.soft){color:#d3d6df}.last b{margin-right:8px;font-size:24px;line-height:28px}.last .soft{margin-right:auto}
@@ -299,10 +359,10 @@ span.low{color:#f0524a}.medium{color:#f7a82e}.high{color:#86d858}
 /* (in a window a message comes from below: at the top it would cover the save button) */
 main:has(.win)~.toast{top:auto;bottom:34px;translate:-50% 140px}main:has(.win)~.toast.on{translate:-50% 0}
 /* (and here it would cover the title) */
-main:has(.box)~.toast{top:176px;translate:-50% -16px}main:has(.box)~.toast.on{translate:-50% 0}.whole .toast{top:auto;bottom:112px;translate:-50% 16px}.whole .toast.on{translate:-50% 0}
+main:has(.box)~.toast{top:200px;translate:-50% -16px}main:has(.box)~.toast.on{translate:-50% 0}.whole .toast{top:auto;bottom:112px;translate:-50% 16px}.whole .toast.on{translate:-50% 0}
 
 /* ---------------------------------------------------------------- the world menu and the way there: the whole window, between the loading screen's black bars */
-.whole{--side:0px;grid-template-columns:minmax(0,1fr)}.whole .side{display:none}.whole .title{top:6px;z-index:2;width:min(24%,230px)}.back.clear{opacity:1}
+.whole{--side:0px;grid-template-columns:minmax(0,1fr)}.whole .side{display:none}.whole .title{top:13px;z-index:2;width:min(24%,230px)}.back.clear{opacity:1}
 .menu{position:absolute;inset:116px 26px 98px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}.menu .mine{padding:3px 8px 12px 3px}
 .menu .panel{background:#0b0c12e8}.menu h2{margin:14px 0 8px;font-size:20px;line-height:24px;text-shadow:2px 2px 0 #0008}
 .first{position:relative;display:block;width:100%;height:clamp(118px,21vh,150px);overflow:hidden;border:var(--p) solid;border-image:linear-gradient(90deg,var(--brand)) 1}
@@ -330,10 +390,25 @@ main:has(.box)~.toast{top:176px;translate:-50% -16px}main:has(.box)~.toast.on{tr
 @media (max-width:1110px){body:not(.whole) .title{width:30%}.badge{max-width:calc(35% - 20px)}.two.dash{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
 @media (max-width:1090px){.wide{display:none}.badge b{font-size:16px}.badge{gap:9px}.badge.l{left:14px}.badge.r{right:14px}.badge .slot{width:48px;height:48px;padding:5px}.badge .face{width:44px;height:44px}.last{justify-content:space-between;gap:4px 14px}.last .soft{display:none}.set{gap:11px;padding:5px 12px}.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set.own{grid-template-columns:24px 168px minmax(0,1fr)}.find{gap:8px;padding:0 4px 0 11px}.find button{width:24px}.set>.soft{display:none}.set>span:not(.end){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.win h1{font-size:20px}.play{min-width:200px}.menu{grid-template-columns:minmax(0,1fr) 288px}.hero{grid-template-columns:80px minmax(0,1fr) auto;gap:16px;padding:12px 18px}.hero-mark{width:80px}.hero-go{min-width:170px}}
 @media (max-width:980px){.foot .btn,.places .btn{padding-left:4px;padding-right:4px}.plan{padding:12px 10px}.plan h2{font-size:24px;line-height:28px}.plan b{font-size:20px}.count b{font-size:40px;line-height:44px}.win{inset:26px 14px 14px;padding:12px 15px 15px}.box{padding:14px 16px}.heed{margin:12px -16px -14px}body:not(.whole) .title{width:29%}.badge.r{max-width:33%}}
-@media (max-height:680px){.side{--s:32px;--row:40px;padding-top:44px}.mark{width:64px;margin-bottom:10px}.slim .mark{width:46px}.tabs{gap:12px}.part{gap:3px}.go .slot{padding:4px}.below{margin-top:8px}.bar.top{height:80px}.badge{top:10px}.title{top:7px;width:min(34%,340px)}.badge-in{top:14px}.bar.low{height:72px}.box{bottom:16px}.menu{inset:104px 22px 86px}main:has(.box)~.toast{top:148px}.menu-foot{bottom:13px}.one>.low-line{display:none}.win{inset:24px 16px 14px}.under{margin-top:8px}.foot .btn{min-height:48px}}
-@media (max-height:600px){.side{--s:28px;--row:34px;padding-top:40px}.mark{width:46px;margin-bottom:8px}.tabs{gap:10px}}
+@media (max-height:680px){.cat{height:22px}.find{height:40px}.left{gap:6px}[data-style=old] .side{--s:32px;--row:40px}[data-style=ore] .part{gap:6px}[data-style=ore] .tabs{gap:10px}.side{--s:32px;--row:40px;padding-top:44px}.mark{width:64px;margin-bottom:10px}.slim .mark{width:46px}.tabs{gap:12px}.part{gap:3px}.go .slot{padding:4px}.below{margin-top:8px}.bar.top{height:80px}.badge{top:10px}.title{top:15px;width:min(34%,340px)}.badge-in{top:14px}.bar.low{height:72px}.box{bottom:16px}.menu{inset:104px 22px 86px}main:has(.box)~.toast{top:166px}.menu-foot{bottom:13px}.one>.low-line{display:none}.win{inset:24px 16px 14px}.under{margin-top:8px}.foot .btn{min-height:48px}}
+@media (max-height:600px){.cat{height:20px}.slim .cat{height:13px}[data-style=old] .side{--s:26px;--row:33px}[data-style=old] .tabs{gap:3px}.side{--s:28px;--row:34px;padding-top:40px}.mark{width:46px;margin-bottom:8px}.tabs{gap:10px}}
 /* whoever asked macOS for more contrast gets it here too */
 @media (prefers-contrast:more){:root{--soft:#d5d8e0}.set>.soft,.news .soft,.steps li{color:#d5d8e0}.go{color:#fff}.back{opacity:.25}.under{color:#16171b}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .still *{animation:none!important;transition:none!important}
 .still .squares i{opacity:.7}
+/* the two halves of the friends' page, the shader packs in the settings, and the dressing room */
+.places.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.empty.half{height:auto;min-height:58%}.ways{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}.ways .btn{margin:0}
+.pack-row .end{display:flex;align-items:center;gap:16px}.row.note{min-height:0;margin:0;padding:9px 14px;justify-content:center}
+.dress{flex:1;min-height:0;display:grid;grid-template-columns:clamp(220px,31%,330px) minmax(0,1fr);gap:9px}
+.stand{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;overflow:hidden;background:radial-gradient(ellipse 70% 12% at 50% calc(100% - 118px),#0007,#0000) no-repeat,linear-gradient(#24262d,#17181c)}
+.stand canvas,.stand .flat{flex:1;width:100%;min-height:0;cursor:grab;touch-action:none}.stand canvas:active{cursor:grabbing}.stand .flat{object-fit:contain;image-rendering:pixelated}
+.stand .field{width:100%;min-height:40px;text-align:center}.called{line-height:40px;color:#fff}.arms{padding:2px 10px 4px}.arms:hover .value{color:#fff}
+.slots{gap:6px;background:none}.slots .slot{position:relative;width:64px;height:64px;padding:5px}.slots .slot img{width:100%;height:100%;image-rendering:pixelated}.slots .tall{height:88px}
+.slots .slot[aria-pressed=true]{box-shadow:inset 0 0 0 var(--p) #fff,0 0 0 var(--p) #5fa8e8}.slots .add{background:#4a4d55}.slots .add:hover{background:#5d626c}.slots .sign{width:24px;height:27px;opacity:.8}
+@media (max-width:980px){.slots .slot{width:56px;height:56px}.slots .tall{height:78px}.mb{display:none}}
+@media (max-height:600px){.stand .field{min-height:34px}.called{line-height:30px}}
+/* a slider and a pack need the room of their few words, unless the window is a wide one */
+@media (max-width:1500px){.set.slide>.soft,.pack-row>.soft{display:none}.set.slide,.set.pack-row{grid-template-columns:24px minmax(0,1fr) auto}}
+.set[data-run]>.soft{white-space:normal;line-height:20px;padding:3px 0}
