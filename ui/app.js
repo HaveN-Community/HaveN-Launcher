@@ -112,6 +112,8 @@ const PARTS = [
     S("mine", "room", "windows", "room for apps", "if the game is hidden"),
     S("mine", "rest", "moon", "launcher rests", "frees memory"),
     S("mine", "cool", "cold", "keep my mac cool", "fewer frames when it gets hot", null, null, { if: () => state.start?.engine.cools }),
+  ]], ["lost packets", [
+    S("net", "net", "lens", "internet check", "6 seconds", null, () => plain()(state.net ?? "press to check"), { if: () => true }),
   ]], ["how minecraft runs", [
     S("engine", "own", "cog", "engine", "HaveN's can do more", [false, true], plain({ false: "blockintosh", true: "HaveN" }), { if: () => state.start?.engine.found && state.start.engine.other }),
     S("me", "fex", "chip", "run with", "fex is newer", [false, true], (on) => plain({ false: "rosetta", true: "fex" })(on) + (on && parseInt(state.start?.mac.system) < 27 ? `<span class="needs">macos 27 required</span>` : "")),
@@ -214,7 +216,7 @@ const draw = {
   home() {
     const s = step(), here = state.friends?.friends?.filter((f) => f.online).length ?? 0, { realm, tips } = state.text, one = state.mine.realm && state.realms.one;
     return `<div class="views" id="views" aria-hidden="true"><img src="art/view_${VIEWS[state.view]}.jpg" alt=""></div>
-      <div class="bar top" data-tauri-drag-region></div><div class="bar low"></div><img class="title" src="art/title.png" alt="HaveN Clash">
+      <div class="bar top" data-tauri-drag-region></div><div class="bar low"></div><img class="title" src="art/title.png" alt="HaveN Launcher">
       <div class="deck"><button class="badge l" data-to="realm" ${one ? `data-tab="mine" title="${safe(one.name)}"` : ""}><span class="slot"><img src="art/portal.png" alt=""></span><span><b>${tinted("HaveN clash", "brand")}</b><span class="soft">${lamp(one ? one.open !== false : realm.code)}<span class="${one ? "wider" : "wide"}">season 1, </span>${one ? `${one.count ?? "?"} playing` : realm.code ? "open" : "soon"}</span></span></button>
       ${state.me?.signedIn ? `<button class="badge r" data-to="friends" aria-label="friends"><span>${plate()}<span class="soft">${lamp(here)}${here || "no"} friend${here === 1 ? "" : "s"}<span class="wide"> online</span></span></span>${me_()}</button>` : `<button class="btn blue badge-in" id="signin">Sign in</button>`}
       <div class="box"><div><div class="now" aria-live="polite">${s.turns ? squares() : ""}<span>${words(s.line)}</span></div>
@@ -267,7 +269,7 @@ const draw = {
     const line = (name, note, attrs) => `<button class="row tall" ${attrs}><span class="what"><span class="name">${safe(name.toLowerCase())}</span><span class="soft name">${safe(small(note))}</span></span></button>`;
     const far = [...rest.map((x) => line(x.name, x.open && !x.over ? `realm${x.count === null || x.count === undefined ? "" : `, ${x.count} playing`}` : "this realm is closed", x.open && !x.over ? `data-into="${safe(x.id)}"` : "disabled")), ...fr.map((f) => line(f.world.name, `${f.name.toLowerCase()}'s world`, `data-join="${safe(f.world.key)}"`))];
     const open = haven && haven.open && !haven.over;
-    return `<img class="back" src="art/view_evening.jpg" alt=""><div class="bar top" data-tauri-drag-region></div><div class="bar low"></div><img class="title" src="art/title.png" alt="HaveN Clash">
+    return `<img class="back" src="art/view_evening.jpg" alt=""><div class="bar top" data-tauri-drag-region></div><div class="bar low"></div><img class="title" src="art/title.png" alt="HaveN Launcher">
       <section class="menu"><div class="mine fill"><button class="first" ${open ? `data-into="${safe(haven.id)}"` : code && !haven ? 'id="join"' : 'data-to="realm"'}><img src="art/view_island.jpg" alt=""><span><b>${tinted("HaveN clash", "brand")}</b><span class="soft">${open ? `${haven.count ?? 0} playing now. press to play` : code && !haven ? "press to join the realm" : haven ? "the realm is closed right now" : "the realm opens soon"}</span></span></button>
         <h2>your worlds</h2><div class="shelf">${some === null ? `<p class="soft">looking for your worlds...</p>` : some.length ? some.map(card).join("") : `<p class="soft">no worlds yet. press new world to make your first one.</p>`}</div></div>
         <div class="panel fill list"><div class="row top">realms and friends</div>${far.join("") || `<div class="row soft">${!state.mine.realms && !list ? "no friend has an open world right now." : "nobody is playing right now."}</div>`}${state.mine.realms || list ? "" : `<button class="row tall" data-realm="connect"><span class="what"><span>show my realms</span><span class="soft">looks them up at microsoft</span></span></button>`}</div></section>
@@ -275,7 +277,7 @@ const draw = {
   },
   /** until Minecraft's window is there: the same picture as the loading screen over the game (cover.html) */
   going() {
-    return `<img class="back clear" src="art/view_${VIEWS[state.view]}.jpg" alt=""><div class="bar top" data-tauri-drag-region></div><div class="bar low"></div><img class="title" src="art/title.png" alt="HaveN Clash">
+    return `<img class="back clear" src="art/view_${VIEWS[state.view]}.jpg" alt=""><div class="bar top" data-tauri-drag-region></div><div class="bar low"></div><img class="title" src="art/title.png" alt="HaveN Launcher">
       <div class="on-way"><div class="big">${/^haven clash$/i.test(state.to ?? "") ? tinted("HaveN clash", "brand") : safe(small(state.to ?? "minecraft"))}</div><div class="xp" role="progressbar" aria-label="loading"><i></i></div><div id="on-way" aria-live="polite">${words(state.says || "getting ready...")}</div></div>`;
   },
   /** the Index of the Discord, the same pages: all topics first, then one topic with its list of pages, and its little film on the first */
@@ -685,10 +687,13 @@ const signedIn = () => !!(state.me?.signedIn && state.me.store);
 
 // ------------------------------------------------------------------ what is missing comes by itself: a new player only signs in
 async function getGame(version) {
+  const first = !version && state.me && !state.me.game;
   state.coming = version;
   const went = await long("get_game", { version });
   state.coming = null;
   if (went) state.newer = null;
+  // (somebody's very first Minecraft here: it begins with what is fast on their Mac. Whoever has one keeps what they chose)
+  if (went && first && state.me?.game) { put(best(), true); tell("Minecraft is set up for your Mac. You can change everything in the settings."); }
   if (state.page === "home") show("home", true);
   return went;
 }
@@ -810,17 +815,22 @@ const FAST = () => ({ ...(state.start.engine.quick && !state.me.fex ? { quick: t
 /** what of Minecraft's own settings a plan may change: only those this version has */
 const has = (values) => Object.fromEntries(Object.entries(values).filter(([id]) => ROWS[id].at !== "inside" || state.me.inside?.[id] !== undefined));
 const done = (text) => tell(unsaved() ? `${text} Press save changes.` : state.page === "settings" ? `${text} You have it already.` : text);
+/** what runs best on this Mac, and never heavier than the player has it */
+function best() {
+  const p = state.start.plans.find((x) => x.id === state.start.mac.best), lighter = Object.fromEntries(Object.entries(p.inside).map(([k, v]) => [k, Math.min(v, value(ROWS[k]) ?? v)]));
+  return has({ ...wishes(p), ...lighter, ...FAST() });
+}
 /** a click on a setting takes its next value, as in the realm */
 function change(id) {
   const next = (list, now) => list[(list.findIndex((v) => String(v) === String(now)) + 1) % list.length], plan = (name) => state.start.plans.find((p) => p.id === name);
   if (id === "auto") return put({ auto: !state.mine.auto });
   if (id === "report") return report();
+  if (id === "net") return checkNet();
   if (id === "all") return put(has(wishes(plan(next(["low", "medium", "high"], planned())))));
   if (id === "best") {
     // (it never makes anything heavier than the player has it: whoever sees 5 chunks keeps 5)
     if (value(ROWS.graphics) === 2 && state.start.mac.best !== "high") return change("vibrant");
-    const p = plan(state.start.mac.best), lighter = Object.fromEntries(Object.entries(p.inside).map(([k, v]) => [k, Math.min(v, value(ROWS[k]) ?? v)]));
-    put(has({ ...wishes(p), ...lighter, ...FAST() }));
+    put(best());
     return done("This runs best on your Mac.");
   }
   // (vibrant visuals for this Mac: how big the picture is, and whether fewer but even frames are better, says how the last game with them ran: ran.rs)
@@ -881,6 +891,16 @@ async function report() {
   const { realm, packs, say, saygame, ...mine } = state.mine, { name, face, ...me } = state.me ?? {};
   const file = await ask("report", { about: { mine, me }, name: name ?? null }).catch((e) => void tell(String(e)));
   if (file) tell(`${file} is in your Downloads. Read it before you give it to somebody.`);
+}
+/** where packets get lost: at home, or behind the router (net.rs) */
+async function checkNet() {
+  if (state.net === "checking...") return;
+  state.net = "checking...";
+  show(state.page, true);
+  const seen = await ask("net_look").catch(() => null);
+  state.net = seen?.word ?? "press to check";
+  show(state.page, true);
+  tell(seen?.says ?? "I could not look. Please try again.");
 }
 const reload = (all) => ask("dev_reload", { all }).catch((e) => tell(String(e)));
 

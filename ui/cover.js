@@ -10,8 +10,9 @@ function told(now) {
   go();
 }
 const go = () => { $("bar").style.transform = `scaleX(${far / 100})`; $("bar").parentElement.setAttribute("aria-valuenow", Math.round(far)); };
-/** between two signs of the game it creeps on a little, so that nobody thinks it stands still */
-setInterval(() => { if (far < 96) { far += (96 - far) * 0.02; go(); } }, 1000);
+/** between two signs of the game it creeps on a little, so that nobody thinks it stands still. (a short step, and then a rest: a bar
+ *  that never stops moving has the Mac put the whole screen together anew all the time, and Minecraft needs that time for itself) */
+setInterval(() => { if (far < 96) { far += (96 - far) * 0.05; go(); } }, 2500);
 
 async function views() {
   let last = null;

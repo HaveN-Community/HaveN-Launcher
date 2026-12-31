@@ -204,6 +204,11 @@
   "speed": "no change in the game",
   "kind": "none"
  },
+ "net": {
+  "text": "Do other players jump around, or do blocks come back? Then packets get lost on the way. This sends small test packets to your router and to the internet, and tells you which part of the way is bad and what helps. No launcher can bring lost packets back.",
+  "speed": "does not change your frames",
+  "kind": "none"
+ },
  "report": {
   "text": "Makes a file that says what went wrong, without your name or passwords. It goes to your Downloads. Give it to the person who helps you.",
   "speed": "no change",

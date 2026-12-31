@@ -95,6 +95,18 @@ fn build(app: &Path) -> Option<u64> {
     let v: Value = serde_json::from_slice(&std::fs::read(app.join("Contents/Resources/backend/bundle.json")).ok()?).ok()?;
     v["build"].as_str()?.parse().ok()
 }
+/// where the engine's scripts lie ready to run. Each version has its own place, and what an older one left goes away
+pub fn compiled(app: &Path) -> Option<PathBuf> {
+    ready_code(&folder().join("compiled"), build(app)?)
+}
+fn ready_code(all: &Path, build: u64) -> Option<PathBuf> {
+    let place = all.join(format!("{build}-{ROUND}"));
+    if !place.is_dir() {
+        let _ = std::fs::remove_dir_all(all);
+        std::fs::create_dir_all(&place).ok()?;
+    }
+    Some(place)
+}
 /// no copy yet, a newer Blockintosh than the copy, or newer changes
 fn due(app: &Path, place: &Path) -> bool {
     match (build(app), build(place)) {
@@ -256,6 +268,18 @@ mod tests {
         }
     }
     const HOST: &str = "Contents/Resources/backend/scripts/launch-experiment.py";
+
+    #[test]
+    fn code_that_is_ready_belongs_to_one_version() {
+        let r = Room::new("compiled");
+        let all = r.0.join("compiled");
+        let one = ready_code(&all, 85).unwrap();
+        std::fs::write(one.join("a.pyc"), "x").unwrap();
+        assert_eq!(ready_code(&all, 85).unwrap(), one);
+        assert!(one.join("a.pyc").exists(), "kept for the next time");
+        let two = ready_code(&all, 87).unwrap();
+        assert!(two.is_dir() && !one.exists(), "another version never runs old code");
+    }
 
     #[test]
     fn a_download_goes_on_and_an_older_one_is_not_in_its_way() {

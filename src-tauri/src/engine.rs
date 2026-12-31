@@ -155,11 +155,10 @@ impl Engine {
         let backend = self.app.join("Contents/Resources/backend");
         let python = backend.join("python/Python.framework/Versions/Current");
         let mut c = Command::new(python.join("bin/python3"));
-        c.args(["-u", "-B"]).current_dir(&backend)
+        c.arg("-u").current_dir(&backend)
             .env("PATH", format!("{}/bin:/usr/bin:/bin:/usr/sbin:/sbin", python.display()))
             .env("PYTHONHOME", &python)
             .env("PYTHONNOUSERSITE", "1")
-            .env("PYTHONDONTWRITEBYTECODE", "1")
             .env("SSL_CERT_FILE", backend.join("python/cert.pem"))
             .env("BOM_CREDENTIAL_HELPER", self.app.join("Contents/MacOS/BedrockCredentials"))
             .env("BOM_SIGN_IN_MODE", if self.one_sign_in && choice("unifiedSignInEnabled.v1").as_deref() != Some("0") { "unified" } else { "separate" })
@@ -169,6 +168,12 @@ impl Engine {
         if self.one_sign_in {
             c.env("BOM_UNIFIED_AUTH", "1");
         }
+        // (Python turns its scripts into code before it runs them. A start needs six Pythons, and each did that anew: 0.46 seconds for
+        // a question instead of 0.18. Only for the own engine: Blockintosh's program stays as its makers want it)
+        match crate::own::compiled(&self.app).filter(|_| self.own) {
+            Some(place) => c.env("PYTHONPYCACHEPREFIX", place).env_remove("PYTHONDONTWRITEBYTECODE"),
+            None => c.env("PYTHONDONTWRITEBYTECODE", "1"),
+        };
         c
     }
 
@@ -622,6 +627,30 @@ mod tests {
 
     /// asks the Blockintosh on this Mac, changes nothing, and says only yes, no and how many:
     /// cargo test real -- --ignored --nocapture
+    /// the start alone finds out that a sign-in is gone: nobody asks before it any more
+    #[test]
+    fn a_start_without_a_sign_in_is_explained() {
+        let mut c = Command::new("/bin/sh");
+        c.args(["-c", "echo '{\"type\":\"launch\"}'; echo 'Microsoft Store sign-in is still required for this profile. Sign in with the account that owns Minecraft, then press Play again.' >&2; exit 1"]);
+        assert!(listen(c, false, |_| {}).unwrap_err().starts_with("Microsoft did not accept the saved sign-in."));
+    }
+
+    /// how long a question takes, and that a start that can't be ends with words: cargo test quick_answers -- --ignored --nocapture
+    #[test]
+    #[ignore = "needs the engine"]
+    fn quick_answers() {
+        assert!(!crate::meter::running(), "not while somebody plays");
+        let engine = Engine::or_say().unwrap();
+        for _ in 0..4 {
+            let t = std::time::Instant::now();
+            engine.ask(&["status"]).unwrap();
+            println!("own {} status {:.2} s", engine.own, t.elapsed().as_secs_f64());
+        }
+        let backend = engine.ask(&["status"]).unwrap()["graphicsBackend"].as_str().unwrap().to_string();
+        let t = std::time::Instant::now();
+        println!("{:?} after {:.2} s", engine.follow(&["play", "--game-dir", "/nowhere", "--graphics-backend", &backend], &[], |_| {}), t.elapsed().as_secs_f64());
+    }
+
     #[test]
     #[ignore = "needs Blockintosh"]
     fn real_answers() {

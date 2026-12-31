@@ -62,6 +62,8 @@ python3 -m http.server 8461 --directory ui
 | `src-tauri/src/meter.rs`, `sensors.rs` | its numbers: from the game's log, and from macOS, without starting other programs |
 | `src-tauri/src/activity.rs` | what Discord shows (`discord-application.txt`: the public number of the application there) |
 | `src-tauri/src/ran.rs` | how each game ran, and the next try for vibrant visuals |
+| `src-tauri/src/starts.rs` | how long the last ten starts took, step by step (`starts.json`) |
+| `src-tauri/src/net.rs` | the internet check: 50 pings to the player's router and 50 to 1.1.1.1, only when it is pressed |
 | `src-tauri/src/dev.rs`, `link.rs` | Developer mode: packs, and the line to the game |
 | `src-tauri/src/raise.rs` | a new version of the packs, everywhere the old number stands |
 | `src-tauri/src/news.rs` | messages to the players on Discord |

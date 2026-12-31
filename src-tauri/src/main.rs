@@ -12,6 +12,7 @@ mod inside;
 mod link;
 mod mac;
 mod meter;
+mod net;
 mod news;
 mod own;
 mod raise;
@@ -19,6 +20,7 @@ mod ran;
 mod ready;
 mod report;
 mod sensors;
+mod starts;
 mod worlds;
 
 use engine::Engine;
@@ -234,12 +236,18 @@ async fn ready() -> Answer<Value> {
     off_main(|| Ok(ready::look().into())).await
 }
 
+/// where packets get lost
+#[tauri::command]
+async fn net_look() -> Answer<Value> {
+    off_main(|| Ok(net::look())).await
+}
+
 /// a cleaned file about the last start, in Downloads
 #[tauri::command]
 async fn report(about: Value, name: Option<String>) -> Answer<String> {
     off_main(move || {
         let me = home().file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        let (downloads, told) = (home().join("Downloads"), json!({ "launcher": env!("CARGO_PKG_VERSION"), "mac": mac::this_mac(), "engine": Engine::told(), "now": ready::look(), "page": about }));
+        let (downloads, told) = (home().join("Downloads"), json!({ "launcher": env!("CARGO_PKG_VERSION"), "mac": mac::this_mac(), "engine": Engine::told(), "now": ready::look(), "starts": starts::told(&starts_file()), "page": about }));
         let name = report::write(&downloads, &home().join("Library/Application Support/BedrockOnMacOS/logs/launches"), &told, &[&me, name.as_deref().unwrap_or("")])?;
         let _ = Command::new("/usr/bin/open").arg("-R").arg(downloads.join(&name)).status();
         Ok(name)
@@ -282,6 +290,7 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
     let turn = Turn::take()?;
     off_main(move || {
         let _turn = turn;
+        let mut start = starts::Start::now();
         let engine = Engine::or_say()?;
         say(&app, "Looking for your Minecraft...");
         let now = engine.ask(&["status"])?;
@@ -291,11 +300,14 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         let game = engine::newest(&now["installed"]).and_then(|b| b["path"].as_str()).ok_or("Minecraft is not installed yet.")?.to_string();
         let backend = now["graphicsBackend"].as_str().ok_or("Blockintosh gave no graphics choice.")?.to_string();
         let with = ["--game-dir", game.as_str(), "--graphics-backend", backend.as_str()];
-        say(&app, "Checking your sign-in...");
-        if !engine.ask(&[&["launch-check"], &with[..]].concat()).map_err(explain)?["ready"].as_bool().unwrap_or(false) {
-            return Err(explain("Microsoft did not accept the saved sign-in. Sign in once more and Minecraft starts by itself.".into()));
+        // (the start itself does both of these once more, with the same words when something is wrong. An engine of another version may not)
+        if !engine.own {
+            say(&app, "Checking your sign-in...");
+            if !engine.ask(&[&["launch-check"], &with[..]].concat()).map_err(explain)?["ready"].as_bool().unwrap_or(false) {
+                return Err(explain("Microsoft did not accept the saved sign-in. Sign in once more and Minecraft starts by itself.".into()));
+            }
+            let _ = engine.ask(&[&["arke-prepare"], &with[..]].concat());
         }
-        let _ = engine.ask(&[&["arke-prepare"], &with[..]].concat());
         say(&app, "Starting Minecraft...");
         // (the same four values Blockintosh's own window sends: fewer frames in the background and when the Mac is hot)
         let mut extra = vec![("BOM_METAL_BACKGROUND_FPS", "30".to_string()), ("BOM_BACKGROUND_FPS", "30".to_string()), ("BOM_METAL_THERMAL_FPS", if extras.cool { "45" } else { "0" }.to_string())];
@@ -340,6 +352,9 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
                 }
                 let _ = app.emit("game", true);
             }
+            if e["line"].as_str().is_some_and(|l| start.line(l)) {
+                start.keep(&starts_file());
+            }
             if let Some(log) = e["line"].as_str().and_then(|l| l.strip_prefix("Persistent launch log: ")) {
                 if let Some(cover) = &cover {
                     cover.follow(PathBuf::from(log));
@@ -363,11 +378,14 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         }
         // (the page that asked may be gone by now: the next one is told)
         *WRONG.lock().unwrap() = ended.as_ref().err().filter(|_| open).cloned();
-        ended
+        if open { ended } else { ended.map_err(explain) }
     })
     .await
 }
 
+fn starts_file() -> PathBuf {
+    home().join("Library/Application Support/HaveN Launcher/starts.json")
+}
 fn ran_file() -> PathBuf {
     home().join("Library/Application Support/HaveN Launcher/ran.json")
 }
@@ -795,7 +813,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![activity::activity, start, my_worlds, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, session, my_face, friends, sign_in, sign_out, get_game, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, dev_import, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![activity::activity, start, my_worlds, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, session, my_face, friends, sign_in, sign_out, get_game, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, dev_import, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {
