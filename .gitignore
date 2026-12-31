@@ -3,5 +3,3 @@ src-tauri/target/
 src-tauri/gen/
 HaveN Launcher.app/
 PLAN.md
-src-tauri/pack/HaveN Vanilla/
-__pycache__/

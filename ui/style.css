@@ -203,37 +203,14 @@ main:has(.win)~.toast{top:auto;bottom:34px;translate:-50% 140px}main:has(.win)~.
 
 /* the world menu and the way there: the whole window, between the loading screen's black bars */
 .whole{grid-template-columns:minmax(0,1fr)}.whole .side{display:none}.whole .title{top:6px;z-index:2;width:min(24%,230px)}.back.clear{filter:none}
-.menu{position:absolute;inset:122px 26px 98px;display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,27vw,400px);gap:14px}.menu .mine{padding:3px 8px 3px 3px}
+.menu{position:absolute;inset:122px 26px 98px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}.menu .mine{padding:3px 8px 3px 3px}
 .menu .panel{background:#0b0c12e8}.menu h2{margin:14px 0 8px;font-size:20px;line-height:24px;text-shadow:2px 2px 0 #0008}
 .first{position:relative;display:block;width:100%;height:150px;overflow:hidden;border:var(--p) solid;border-image:linear-gradient(90deg,#b45cff,#7d8ff2 30%,#58c8ff 65%,#e8f6ff) 1}
 .first img{width:100%;height:100%;object-fit:cover}.first>span{position:absolute;inset:auto 0 0;display:grid;padding:9px 16px 11px;background:#050508d9}.first b{font-size:26px;line-height:30px}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
-.near .row{border:var(--p) solid #2b2d34;background:#0b0c12e8}.near .row:not(:disabled):is(:hover,:focus-visible){border-color:#fff;outline:0}
-/* the chat on the right: the last line stands at the bottom, just over the field to write in */
-#talk{display:grid;min-height:0}.talk{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}.talk .top{flex:none}
-.said{flex:1;min-height:0;overflow-y:auto;padding:8px 12px;-webkit-user-select:text;user-select:text}.said p{margin:0 0 7px;line-height:21px;color:#d7d9e2;overflow-wrap:anywhere}.said p:first-child{margin-top:auto}.said b{color:#9fdcff;font-weight:400}.said b::after{content:":"}.said b.staff{color:#ffd76a}
-.talk .note{flex:none;padding:8px 12px;background:#33200f;color:#ffe2a8;line-height:20px}.say{flex:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px}.say:empty{display:none}.say .field{flex:1;width:0;min-height:48px;padding:0 12px}.say>.btn:only-child{flex:1}.say p{flex:1 1 100%;margin:0}.say p+.btn{flex:1;-webkit-user-select:text;user-select:text}
 .world{display:grid;padding:0 0 9px;background:#0b0c12e8;border:var(--p) solid #2b2d34;overflow:hidden}.world b{padding:7px 11px 0;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.world .soft{padding:0 11px}
 .shot-in{display:block;aspect-ratio:16/9;background:linear-gradient(#7db4f2,#c7e0fb)}.shot-in img{display:block;width:100%;height:100%;object-fit:cover}.shot-in .none{object-fit:contain;padding:12px}
 .world:hover,.world:focus-visible{border-color:#fff;outline:0}.first:hover,.first:focus-visible{border-image:none;border-color:#fff;outline:0}
 .menu-foot{position:absolute;left:26px;right:26px;bottom:18px;display:flex;gap:9px;align-items:center}.menu-foot .plate{margin-left:auto}
 .on-way{position:absolute;left:0;right:0;bottom:0;height:86px;display:grid;place-content:center;justify-items:center;gap:5px}.on-way .big{font-size:20px;line-height:22px}.on-way .xp{width:min(56vw,640px);margin:0}
 .on-way .xp i{transform-origin:left;transform:scaleX(.32);animation:onway 14s cubic-bezier(.2,.7,.3,1) both}@keyframes onway{from{transform:scaleX(.02)}}
-/* the loading screen over the game (cover.js): alone in its window, or the upper layer of the menu's. The window itself fades (src/cover.rs) */
-body.alone,body.over{display:block;height:100vh;margin:0;overflow:hidden;background:#050508;cursor:default}body.over main{position:absolute;inset:0}
-.cover{position:absolute;inset:0;z-index:10;overflow:hidden;background:#050508}
-.over .cover{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}.over.loading .cover{opacity:1;visibility:visible;transition:opacity .4s}
-.over.loading main{visibility:hidden;transition:visibility 0s .4s}
-.cover .views img{opacity:0;transition:opacity 1.2s}.cover .views img.on{opacity:1}
-.cover .bar.top{height:15vh}.cover .bar.low{height:17vh}
-.cover .title{position:absolute;left:50%;top:2vh;width:min(40vw,760px);height:auto;translate:-50% 0}
-.foot2{position:absolute;left:0;right:0;bottom:0;height:17vh;display:grid;align-content:center;justify-items:center;gap:1.1vh}
-.name2{font-size:clamp(18px,2.6vh,34px);line-height:1.2;color:#fff}.says2,.tip2{font-size:clamp(14px,1.9vh,24px);line-height:1.2}.tip2{color:#a8acb8}
-.cover .xp{width:min(56vw,900px);height:clamp(17px,2vh,26px);margin:0}.cover .xp i{width:100%;transform-origin:left;transform:scaleX(0);transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}
-.off2{position:absolute;right:18px;bottom:16px;padding:8px 12px;color:#a8acb8;font-size:14px;cursor:pointer}.off2:hover{color:#fff}
-/* over the game its window can be as big as the screen: everything grows with it, in whole steps of the realm's own pixels */
-@media (min-height:950px){.over main{zoom:1.25}}@media (min-height:1250px){.over main{zoom:1.6}}
-/* the same bars and logo as on Minecraft's own first page behind it (src-tauri/menu/haven.css): so nothing jumps when this window fades */
-.over main .bar.top,.over main .bar.low{height:13.5%}.over main .title{top:.8%;width:auto;height:18%;left:50%;translate:-50% 0}
-@media (max-width:1100px){.over main .title{width:20%;height:auto}}
-.over .menu{inset:20.5% 26px 15.5%}.over .menu-foot{bottom:0;height:13.5%}

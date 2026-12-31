@@ -9,13 +9,10 @@ mod engine;
 mod inside;
 mod link;
 mod mac;
-mod menu;
 mod meter;
 mod news;
 mod own;
 mod raise;
-mod talk;
-mod vanilla;
 mod ready;
 mod report;
 mod worlds;
@@ -92,18 +89,15 @@ fn room(on: bool) {
     if on { calm::watch() } else { calm::stop() }
 }
 
-/// the program whose window is in front, by its number and its name (on the main thread, as macOS wants it)
-fn in_front() -> Option<(i32, String)> {
+/// the program whose window is in front (on the main thread, as macOS wants it): the display's tests look at it
+#[cfg(any(test, debug_assertions))]
+fn in_front() -> Option<i32> {
     use objc2::{class, msg_send, runtime::AnyObject};
     // SAFETY: AppKit is there in every window program; an object that is not there is null and is not asked
     unsafe {
         let space: *mut AnyObject = msg_send![class!(NSWorkspace), sharedWorkspace];
         let program: *mut AnyObject = msg_send![space.as_ref()?, frontmostApplication];
-        let program = program.as_ref()?;
-        let name: *mut AnyObject = msg_send![program, localizedName];
-        let text: *const std::ffi::c_char = name.as_ref().map_or(std::ptr::null(), |n| msg_send![n, UTF8String]);
-        let name = if text.is_null() { String::new() } else { std::ffi::CStr::from_ptr(text).to_string_lossy().into_owned() };
-        Some((msg_send![program, processIdentifier], name))
+        Some(msg_send![program.as_ref()?, processIdentifier])
     }
 }
 
@@ -269,12 +263,6 @@ struct Extras {
     load: Option<String>,
     /// HaveN's loading screen over the game, with this name on it
     cover: Option<String>,
-    /// HaveN's own menu over the game, from now until the player picks a world, and again when they leave it
-    menu: bool,
-    /// our own pages instead of Minecraft's, whatever this start opens
-    pages: bool,
-    /// our own pack for Minecraft's older screens (vanilla.rs): in, or out again
-    vanilla: bool,
 }
 
 #[tauri::command]
@@ -284,25 +272,11 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         let _turn = turn;
         let engine = Engine::or_say()?;
         say(&app, "Looking for your Minecraft...");
-        // (our menu comes up before anything is asked: the game it was made for is the one of the last time, nearly always)
-        let (page, short) = (menu::home(), extras.cover.is_none());
-        let guess = std::fs::read_to_string(page.with_file_name("menu-game")).map(PathBuf::from).ok().filter(|g| extras.menu && engine.can("menu") && menu::works(g) && menu::speaks(g));
-        let mut over = guess.as_ref().filter(|_| !meter::running()).map(|g| cover::Over::ready(&app, &page, g.clone(), short));
         let now = engine.ask(&["status"])?;
         if now["running"].as_bool().unwrap_or(false) {
             return Err("Minecraft is already open.".into());
         }
         let game = engine::newest(&now["installed"]).and_then(|b| b["path"].as_str()).ok_or("Minecraft is not installed yet.")?.to_string();
-        let laid = (extras.pages || extras.menu) && engine.can("menu") && menu::works(Path::new(&game)) && menu::ready(Path::new(&game), &page).is_some();
-        let stands = laid && extras.menu && menu::speaks(Path::new(&game));
-        if laid {
-            let _ = std::fs::write(page.with_file_name("menu-game"), &game);
-        }
-        if !stands {
-            over = None;
-        } else {
-            over.get_or_insert_with(|| cover::Over::ready(&app, &page, PathBuf::from(&game), short));
-        }
         let backend = now["graphicsBackend"].as_str().ok_or("Blockintosh gave no graphics choice.")?.to_string();
         let with = ["--game-dir", game.as_str(), "--graphics-backend", backend.as_str()];
         say(&app, "Checking your sign-in...");
@@ -310,10 +284,6 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             return Err(explain("Microsoft did not accept the saved sign-in. Sign in once more and Minecraft starts by itself.".into()));
         }
         let _ = engine.ask(&[&["arke-prepare"], &with[..]].concat());
-        // (if it cannot be put in, Minecraft starts all the same, with its own look)
-        if let Err(e) = Engine::place().and_then(|place| vanilla::put(&place, extras.vanilla)) {
-            eprintln!("HaveN Vanilla: {e}");
-        }
         say(&app, "Starting Minecraft...");
         // (the same four values Blockintosh's own window sends: fewer frames in the background and when the Mac is hot)
         let mut extra = vec![("BOM_METAL_BACKGROUND_FPS", "30".to_string()), ("BOM_BACKGROUND_FPS", "30".to_string()), ("BOM_METAL_THERMAL_FPS", if extras.cool { "45" } else { "0" }.to_string())];
@@ -340,14 +310,9 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         if extras.room {
             room(true);
         }
-        if laid {
-            extra.push(("HAVEN_MENU", page.to_string_lossy().into_owned()));
-        }
         let to = |name: &str| extra.iter().any(|(k, _)| *k == name);
         let to = if to("HAVEN_LOAD") { curtain::To::World } else if to("HAVEN_REALM") || to("HAVEN_JOIN") { curtain::To::Far } else { curtain::To::Menu };
-        let cover = extras.cover.filter(|_| over.is_none()).map(|name| cover::Cover::ready(&app, to, name));
-        // (straight into a world: our menu comes when the player leaves it)
-        let over = over.or_else(|| laid.then(|| cover::Over::later(&app, &page, PathBuf::from(&game), short)));
+        let cover = extras.cover.map(|name| cover::Cover::ready(&app, to, name));
         // (the game always tells its frames, one line a second: so the debug display can come on at any time)
         let more = [(true, "--latency-trace"), (extras.apple, "--metal-hud"), (extras.buffer, "--triple-buffering")];
         let more: Vec<&str> = more.iter().filter(|(on, _)| *on).map(|(_, word)| *word).collect();
@@ -356,18 +321,12 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
                 open = true;
                 let _ = app.emit("game", true);
             }
-            if let Some(log) = e["line"].as_str().and_then(|l| l.strip_prefix("Persistent launch log: ")).map(PathBuf::from) {
-                if let Some(over) = &over {
-                    over.follow(log.clone());
-                }
-                if let Some(cover) = &cover {
-                    cover.follow(log);
-                }
+            if let (Some(cover), Some(log)) = (&cover, e["line"].as_str().and_then(|l| l.strip_prefix("Persistent launch log: "))) {
+                cover.follow(PathBuf::from(log));
             }
             pass_on(&app, &e);
         });
         drop(cover);
-        drop(over);
         let _ = app.emit("game", false);
         // (should the own engine ever not start the game: the next try is with Blockintosh's, if that is there)
         if ended.as_ref().is_err_and(|e| !open && !["Microsoft", "Blockintosh is busy"].iter().any(|w| e.starts_with(w))) && engine.own && Engine::installed().is_some() {
@@ -854,9 +813,7 @@ async fn dev_link(app: AppHandle) -> Answer<()> {
     static WATCH: AtomicBool = AtomicBool::new(false);
     let ears = app.clone();
     app.state::<link::Link>().listen(link::PORT, move |v| {
-        if !talk::world(&ears, &v) {
-            let _ = ears.emit("link", v);
-        }
+        let _ = ears.emit("link", v);
     })?;
     if !WATCH.swap(true, Ordering::SeqCst) {
         std::thread::spawn(move || {
@@ -1049,7 +1006,7 @@ fn main() {
     #[allow(unused_mut)]
     let mut context = tauri::generate_context!();
     #[cfg(debug_assertions)]
-    let quiet = std::env::var("HAVEN_TRY").is_ok_and(|v| v == "display" || v == "cover" || v == "menu");
+    let quiet = std::env::var("HAVEN_TRY").is_ok_and(|v| v == "display" || v == "cover");
     #[cfg(not(debug_assertions))]
     let quiet = false;
     if quiet {
@@ -1079,7 +1036,6 @@ fn main() {
             }
         })
         .setup(|app| {
-            talk::start(app.handle().clone());
             menu_bar(app)?;
             // (another program may have this shortcut: then the menu is still there)
             let _ = app.global_shortcut().register("Ctrl+Alt+D");
@@ -1087,13 +1043,12 @@ fn main() {
             match std::env::var("HAVEN_TRY").as_deref() {
                 Ok("display") => try_display(app.handle().clone()),
                 Ok("cover") => cover::try_it(app.handle().clone()),
-                Ok("menu") => cover::try_menu(app.handle().clone()),
                 Ok(_) => try_out(app.handle().clone()),
                 Err(_) => {}
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![start, my_worlds, cover::cover_now, cover::cover_off, cover::menu_pick, talk::talk_now, talk::talk_say, talk::talk_join, talk::talk_world, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, meter_off, session, friends, sign_in, sign_out, get_game, newer, stop_load, play, stop, save, save_inside, open, meter, meter_look, meter_fits, dev_look, dev_open, dev_export, dev_raise, dev_import, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![start, my_worlds, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, meter_off, session, friends, sign_in, sign_out, get_game, newer, stop_load, play, stop, save, save_inside, open, meter, meter_look, meter_fits, dev_look, dev_open, dev_export, dev_raise, dev_import, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {
