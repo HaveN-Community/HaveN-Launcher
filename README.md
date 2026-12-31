@@ -4,7 +4,7 @@
 
 **Play Minecraft Bedrock on your Mac, and get ready for the HaveN Clash realm.**
 
-### [Download for Mac](https://github.com/HaveN-Community/HaveN-Launcher/releases/latest)
+<a href="https://github.com/HaveN-Community/HaveN-Launcher/releases/latest"><img src="https://raw.githubusercontent.com/HaveN-Community/HaveN-Launcher/downloads/download.svg" alt="Download for Mac"></a>
 
 Free test version. Things can still go wrong.
 

@@ -1,0 +1,33 @@
+# keeps the number on the front page's download button right
+name: downloads
+on:
+  schedule:
+    - cron: "17 * * * *"
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths: [docs/make/button.py, docs/make/letters.json, .github/workflows/downloads.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: downloads
+jobs:
+  button:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Draw it, and keep it in its own branch when it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 docs/make/button.py "$RUNNER_TEMP/download.svg"
+          if git fetch -q origin downloads && git show FETCH_HEAD:download.svg | cmp -s - "$RUNNER_TEMP/download.svg"; then echo "nothing new"; exit 0; fi
+          git switch -q --orphan picture
+          cp "$RUNNER_TEMP/download.svg" .
+          git add download.svg
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "The download button"
+          git push -qf origin picture:downloads

@@ -83,6 +83,7 @@ python3 -m http.server 8461 --directory ui
 | `src-tauri/src/dev.rs`, `link.rs` | Developer mode: packs, and the line to the game |
 | `src-tauri/src/raise.rs` | a new version of the packs, everywhere the old number stands |
 | `src-tauri/src/news.rs` | messages to the players on Discord |
+| `docs/make/button.py`, `.github/workflows/downloads.yml` | the download button of the front page. GitHub counts anew every hour and keeps the picture in the branch `downloads` |
 | `docs/pictures/`, `docs/make/` | the pictures of the front page, and how to take them again: `bash docs/make/make.sh` |
 
 To try a part for a few seconds without anything on your screen, with what it does written in the terminal: `cd src-tauri && HAVEN_TRY=display cargo run` (or `cover`, or `rest` for the pages and the window that rests while the game runs). To look at the debug display's drawings: `HAVEN_FACES=/some/folder cargo test pictures -- --ignored`. Its letters come from `docs/make/letters.py`
