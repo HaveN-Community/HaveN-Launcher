@@ -1,0 +1,100 @@
+<!doctype html><meta charset="utf-8"><title>pictures</title>
+<!-- A drawn Mac desktop with the launcher's real pages in it. make.sh takes the pictures: desktop.html#home, #signin, ... -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1600px;height:1000px;overflow:hidden;position:relative;font:14px -apple-system,sans-serif;background:#79a9dc;-webkit-font-smoothing:antialiased}
+.wall{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.top{position:absolute;inset:0 0 auto;height:32px;display:flex;align-items:center;gap:22px;padding:0 16px;color:#fff;background:#0a0e1a8c;-webkit-backdrop-filter:blur(24px)}
+.top img{height:20px}.top b{font-weight:700}.top .r{margin-left:auto;display:flex;align-items:center;gap:17px}.top svg{height:15px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round}
+.dock{position:absolute;left:50%;bottom:9px;translate:-50% 0;display:flex;gap:11px;padding:9px 11px 13px;border-radius:24px;background:#ffffff47;border:1px solid #ffffff61;-webkit-backdrop-filter:blur(26px);box-shadow:0 10px 34px #0005}
+.dock i{position:relative;width:54px;height:54px;border-radius:13px;display:grid;place-items:center;box-shadow:0 2px 5px #0004}
+.dock i img{width:39px;height:39px;object-fit:contain}.dock i.app{background:none!important;box-shadow:none}.dock i.app img{width:62px;height:62px}
+.dock i.app::after{content:"";position:absolute;bottom:-9px;width:4px;height:4px;border-radius:2px;background:#fff}
+.dock hr{width:1px;height:48px;border:0;background:#ffffff70;align-self:center}
+.w{position:absolute;left:50%;top:42%;translate:-50% -50%;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #0007,0 34px 80px #000a,0 8px 22px #0006}
+.launch{width:1180px;height:740px;top:calc(50% - 22px)}.launch iframe{width:100%;height:100%;border:0;display:block}
+.lights{position:absolute;left:20px;top:19px;display:flex;gap:9px;z-index:5}.lights i{width:13px;height:13px;border-radius:50%;background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.mouse{position:absolute;z-index:9;width:30px;filter:drop-shadow(0 2px 3px #0008)}
+.ring{position:absolute;z-index:8;border:4px solid #ffd24a;border-radius:14px;box-shadow:0 0 0 3px #0006,0 0 26px #ffd24a99}
+/* the two windows of the Mac itself, drawn plainly */
+.mac{background:#f5f5f7;color:#1d1d1f}
+.folder{width:820px;height:480px}.folder .bar{height:52px;display:grid;place-items:center;font-weight:700;font-size:15px;color:#444;border-bottom:1px solid #0001}
+.folder .in{height:428px;display:flex;align-items:center;justify-content:center;gap:86px;background:#fff}
+.folder figure{text-align:center;font-size:17px;width:180px}.folder figure>*{display:block;margin:0 auto 14px}
+.folder .arrow{width:120px;margin-top:-36px}
+.sys{width:900px;height:600px;display:grid;grid-template-columns:250px 1fr}
+.sys nav{background:#e9e9ee;padding:58px 14px 0;font-size:14.5px;display:grid;align-content:start;gap:3px}.sys nav p{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:8px}.sys nav p::before{content:"";width:22px;height:22px;border-radius:6px;background:var(--c)}.sys nav .on{background:#0a6cff;color:#fff}
+.sys section{padding:18px 26px;background:#fff}.sys h1{font-size:18px;margin-bottom:20px}.sys h2{font-size:15px;margin:20px 0 9px}
+.card{background:#f3f3f6;border-radius:12px;padding:0 16px;font-size:14px}.card>div{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;padding:10px 0}.card>div+div{border-top:1px solid #0001}.card span{color:#6b6b70}
+.open{padding:6px 14px;border-radius:8px;background:#fff;box-shadow:0 0 0 1px #0002,0 1px 2px #0002;font-weight:500;color:#1d1d1f!important}
+.web{width:980px;height:600px;background:#fff}.web .bar{height:52px;display:grid;place-items:center;background:#ececf0;border-bottom:1px solid #0001}.web .bar span{width:520px;padding:6px 14px;border-radius:9px;background:#fff;text-align:center;font-size:14px;color:#555}
+.page{padding:38px 54px}.page h1{font-size:30px;display:flex;gap:14px;align-items:center}.page em{font:600 14px -apple-system;color:#1a7f37;border:1.5px solid #1a7f37;border-radius:20px;padding:3px 11px}.page p{margin:14px 0 30px;font-size:17px;color:#555}.page h2{font-size:20px;margin-bottom:14px}
+.files{border:1px solid #d5d8de;border-radius:10px;font-size:17px}.files div{display:flex;justify-content:space-between;padding:17px 20px;color:#444}.files div+div{border-top:1px solid #e3e5ea}.files b{color:#0969da}.files span{color:#777}
+.ask{width:340px;padding:26px 24px 22px;border-radius:26px;text-align:center}.ask h1{font-size:17px;margin:14px 0 8px}.ask p{font-size:14px;line-height:1.4;margin-bottom:18px}.ask .open{padding:10px;margin-top:9px;border-radius:12px;font-size:15px}.ask .blue{background:#0a6cff;color:#fff!important}
+</style>
+<body><script>
+const what = location.hash.slice(1) || "home", U = "../../ui/art/";
+const add = (html) => document.body.insertAdjacentHTML("beforeend", html);
+const lights = `<div class="lights"><i></i><i></i><i></i></div>`;
+const SHOTS = { // the page, the wallpaper, and the view behind the big button
+  home: { wall: "island", view: "friends" }, "5-signin": { wall: "farm", view: "dock", hash: "new" }, "6-loading": { wall: "farm", view: "market", hash: "new" },
+  friends: { wall: "market", page: "friends" }, realm: { wall: "dock", page: "realm" }, settings: { wall: "island", page: "settings" }, story: { wall: "evening", page: "story" }, learn: { wall: "auction", page: "learn" },
+  "1-download": { wall: "farm" }, "2-install": { wall: "farm" }, "3-warning": { wall: "farm" }, "4-allow": { wall: "farm" },
+};
+const shot = SHOTS[what];
+add(`<img class="wall" src="${U}view_${shot.wall}.jpg">`);
+const app = what === "4-allow" ? "System Settings" : what === "1-download" ? "Browser" : what === "2-install" || what === "3-warning" ? "Finder" : "HaveN Launcher";
+add(`<div class="top"><img src="${U}h.png"><b>${app}</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span><div class="r">
+<svg viewBox="0 0 28 14"><rect x="1" y="1.5" width="22" height="11" rx="3.5"/><rect x="3.4" y="3.9" width="14" height="6.2" rx="1.6" fill="#fff" stroke="none"/><path d="M26 5.5v3"/></svg>
+<svg viewBox="0 0 20 15"><path d="M1.5 5.2a12.5 12.5 0 0 1 17 0M4.6 8.6a8 8 0 0 1 10.8 0"/><circle cx="10" cy="12.4" r="1.5" fill="#fff" stroke="none"/></svg>
+<svg viewBox="0 0 16 16"><circle cx="6.8" cy="6.8" r="5"/><path d="m10.6 10.6 4 4"/></svg>
+<span>Wed Dec 30&ensp;9:41 AM</span></div></div>`);
+const tile = (art, a, b) => `<i style="background:linear-gradient(${a},${b})"><img src="${U}${art}.png"></i>`;
+if (/^[1-4]/.test(what)) add("<style>.dock i.app::after{display:none}</style>");
+add(`<div class="dock">${tile("chat", "#5fb4ff", "#2c6ae0")}${tile("book", "#ffd98a", "#d79a3a")}${tile("sun_corn", "#bff08d", "#4fa34a")}${tile("generator", "#8d96ad", "#474f66")}<i class="app"><img src="../../src-tauri/icons/icon.png"></i>${tile("core", "#ffb0a0", "#c04a48")}${tile("portal", "#cba6ff", "#6a3cc4")}${tile("infinite_chest", "#aee9ff", "#4c93c9")}${tile("gear", "#dfe3ea", "#8f97a6")}<hr>${tile("lock", "#f3f4f7", "#b9bfcb")}</div>`);
+const pictures = (doc) => Promise.all([...doc.images].map((i) => i.decode().catch(() => {})));
+const mouse = (x, y) => add(`<svg class="mouse" style="left:${x}px;top:${y}px" viewBox="0 0 20 28"><path d="M2 1.5v20l4.8-4.4 3.2 7.6 3.9-1.7-3.2-7.4h6.6z" fill="#111" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/></svg>`);
+const ring = (r, d = 7) => add(`<div class="ring" style="left:${r.left - d}px;top:${r.top - d}px;width:${r.width + 2 * d}px;height:${r.height + 2 * d}px"></div>`);
+const point = (r) => { ring(r); mouse(r.left + r.width * 0.72, r.top + r.height * 0.62); };
+
+(async () => {
+if (what === "1-download") {
+  add(`<div class="w mac web">${lights}<div class="bar"><span>github.com/HaveN-Community/HaveN-Launcher/releases</span></div><div class="page"><h1>HaveN Launcher 0.4.1 <em>Latest</em></h1><p>The newest version is always at the top. Look for Assets and press the zip file.</p>
+  <h2>Assets</h2><div class="files"><div id="zip"><b>HaveN-Launcher-0.4.1.zip</b><span>7.7 MB</span></div><div>Source code (zip)<span>for developers</span></div><div>Source code (tar.gz)<span>for developers</span></div></div></div></div>`);
+  await pictures(document); point(document.getElementById("zip").getBoundingClientRect());
+} else if (what === "3-warning") {
+  add(`<div class="w mac ask"><img src="../../src-tauri/icons/icon.png" width="84"><h1>"HaveN Launcher" Not Opened</h1><p>Apple could not verify "HaveN Launcher" is free of malware that may harm your Mac or compromise your privacy.</p><div class="open blue" id="done">Done</div><div class="open">Move to Trash</div></div>`);
+  await pictures(document); point(document.getElementById("done").getBoundingClientRect());
+} else if (what === "2-install") {
+  add(`<div class="w mac folder">${lights}<div class="bar">HaveN Launcher</div><div class="in"><figure><img src="../../src-tauri/icons/icon.png" width="150">HaveN Launcher</figure>
+  <svg class="arrow" viewBox="0 0 120 50"><path d="M4 25h100M84 6l22 19-22 19" fill="none" stroke="#3a86ff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <figure><svg width="150" height="150" viewBox="0 0 150 150"><path d="M10 38a10 10 0 0 1 10-10h34l12 13h64a10 10 0 0 1 10 10v66a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10z" fill="#4aa8ea"/><path d="M10 56h130v61a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10z" fill="#74c4f8"/><path d="m59 107 16-32 16 32M65 96h20" fill="none" stroke="#3b93d3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>Applications</figure></div></div>`);
+  mouse(560, 440);
+} else if (what === "4-allow") {
+  const row = (name, c, on) => `<p class="${on ? "on" : ""}" style="--c:${c}">${name}</p>`;
+  add(`<div class="w mac sys">${lights}<nav>${row("Wi-Fi", "#3a86ff")}${row("Battery", "#3cc45a")}${row("General", "#8e8e93")}${row("Desktop & Dock", "#30333a")}${row("Displays", "#35a7e8")}${row("Wallpaper", "#46b8d8")}${row("Notifications", "#ee4b4b")}${row("Sound", "#ef4f8a")}${row("Privacy & Security", "#ffffff66", 1)}</nav>
+  <section><h1>Privacy & Security</h1><div class="card"><div>Files & Folders<span>›</span></div><div>Full Disk Access<span>›</span></div><div>Screen Recording<span>›</span></div></div><h2>Security</h2><div class="card"><div>Allow applications from<span>App Store & Known Developers</span></div><div><p>"HaveN Launcher" was blocked to protect your Mac.</p><span class="open" id="open">Open Anyway</span></div></div></section></div>`);
+  await pictures(document); point(document.getElementById("open").getBoundingClientRect());
+} else {
+  add(`<div class="w launch">${lights}<iframe src="../../ui/index.html#${shot.hash ?? ""}"></iframe></div>`);
+  const frame = document.querySelector("iframe"), nap = (ms) => new Promise((r) => setTimeout(r, ms));
+  frame.onload = async () => {
+    const w = frame.contentWindow, d = frame.contentDocument, at = (el) => { const a = el.getBoundingClientRect(), f = frame.getBoundingClientRect(); return { left: a.left + f.left, top: a.top + f.top, width: a.width, height: a.height }; };
+    // a made-up player among HaveN's own people
+    w.eval(`sample.game = ${shot.hash ? null : '"1.26.71.1"'}; sample.answers.session = ((was) => () => ({ ...was(), name: sample.signedIn ? "Player" : null }))(sample.answers.session);
+      sample.answers.friends = () => ({ state: "ready", friends: [["Skerry", 1, 0, 1, "Playing Minecraft"], ["Dot", 1, 0, 1, "Playing Minecraft"], ["Bramble", 1, 0, 0, "Online"], ["Twill", 1, 1, 0, "Away"], ["Cobb", 0, 0, 0, "Offline"]].map(([name, online, away, minecraft, doing]) => ({ name, online: !!online, away: !!away, minecraft: !!minecraft, doing })) });
+      sample.answers.get_game = () => { heard.say?.("Getting Minecraft from the Microsoft Store..."); heard.load?.({ done: 1.1e9, all: 2.3e9 }); return new Promise(() => {}); };`);
+    await nap(1500);
+    w.eval(`refresh()`); await nap(900);
+    if (shot.page) w.eval(`show("${shot.page}")`);
+    const css = d.createElement("style"); css.textContent = `*{animation:none!important;transition:none!important}.views img{opacity:0!important}.views img[src*="view_${shot.view}"]{opacity:1!important}`; d.head.append(css);
+    await nap(500);
+    if (what === "5-signin") point(at(d.querySelector(".box .btn")));
+    if (what === "6-loading") { d.querySelector(".box .btn").click(); await nap(3000); d.getElementById("toast").style.display = "none"; }
+    if (what === "home") { const r = at(d.querySelector(".box .btn")); mouse(r.left + r.width * 0.7, r.top + r.height * 0.6); }
+    await pictures(d); await pictures(document); await nap(400); document.title = "ready";
+  };
+}
+if (!document.querySelector("iframe")) { await pictures(document); setTimeout(() => (document.title = "ready"), 400); }
+})();
+</script></body>

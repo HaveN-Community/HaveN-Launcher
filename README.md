@@ -1,88 +1,104 @@
+<div align="center">
+
+<img src="ui/art/title.png" width="420" alt="HaveN Clash">
+
 # HaveN Launcher
 
-A Mac launcher for **HaveN Clash**, built with Rust and Tauri 2.
+**Play Minecraft Bedrock on your Mac, and get ready for the HaveN Clash realm.**
+
+### [Download for Mac](https://github.com/HaveN-Community/HaveN-Launcher/releases/latest)
+
+Free test version. Things can still go wrong.
+
+[Install](#install) · [Sign in and play](#sign-in-and-play) · [What is inside](#what-is-inside) · [Help](#help) · [Discord](https://discord.gg/b3a3xSM4A9)
+
+<img src="docs/pictures/home.jpg" alt="HaveN Launcher on a Mac, ready to play">
+
+</div>
+
+## What you need
+
+- A Mac with Apple silicon (M1 or newer, or a MacBook Neo)
+- macOS 15 or newer
+- About 10 GB of free space
+- A Microsoft account that owns Minecraft for Windows
+
+## Install
+
+### 1. Download the zip
+
+Open the [newest version](https://github.com/HaveN-Community/HaveN-Launcher/releases/latest). Under **Assets**, press the file that starts with `HaveN-Launcher`.
+
+<img src="docs/pictures/1-download.jpg" width="720" alt="The zip file under Assets">
+
+### 2. Move it to Applications
+
+Open the zip in your Downloads. Then drag **HaveN Launcher** into your **Applications** folder.
+
+<img src="docs/pictures/2-install.jpg" width="720" alt="Dragging HaveN Launcher into Applications">
+
+### 3. Open it once and press Done
+
+Your Mac stops it the first time. That happens because Apple has not checked this app yet. Press **Done**, not Move to Trash.
+
+<img src="docs/pictures/3-warning.jpg" width="720" alt="The warning, with Done marked">
+
+### 4. Press Open Anyway
+
+1. Open **System Settings**
+2. Press **Privacy & Security** and scroll down to **Security**
+3. Beside HaveN Launcher, press **Open Anyway**
+4. Your Mac asks once more, and may want your Mac password. Press **Open Anyway** again
+
+You only do this once for each version you download.
+
+<img src="docs/pictures/4-allow.jpg" width="720" alt="Privacy and Security, with Open Anyway marked">
+
+## Sign in and play
+
+### 5. Sign in
+
+If you see **Set up**, press it first and wait. Then press **Sign in** and use the Microsoft account that owns Minecraft. You sign in on Microsoft's own page, so the launcher never sees your password.
+
+<img src="docs/pictures/5-signin.jpg" width="720" alt="The Sign in button">
+
+### 6. Wait for Minecraft
+
+The launcher now gets Minecraft from the Microsoft Store. It is about 2 GB, so the first time takes a while.
+
+<img src="docs/pictures/6-loading.jpg" width="720" alt="Minecraft is downloading">
+
+### 7. Press Play
+
+That is it. Have fun!
+
+## What is inside
+
+| | |
+|---|---|
+| **Friends**<br>See who is online and who is playing<br><img src="docs/pictures/friends.jpg" alt="Friends"> | **Settings**<br>One click finds the best choice for your Mac<br><img src="docs/pictures/settings.jpg" alt="Settings"> |
+| **The realm**<br>HaveN Clash and your own realms<br><img src="docs/pictures/realm.jpg" alt="The realm"> | **Season 1**<br>The story and the people of the island<br><img src="docs/pictures/story.jpg" alt="Season 1"> |
+
+The HaveN Clash realm is not open yet. The launcher says so when it is.
+
+## Help
+
+| What happens | What to do |
+|---|---|
+| Your Mac says the app was not opened | Do [step 4](#4-press-open-anyway) |
+| There is no Open Anyway button | Open the launcher once more, press Done, and look again. The button goes away after about an hour |
+| Minecraft does not start | In the launcher's settings, set **run with** to **rosetta** |
+| Minecraft is slow | In the launcher's settings, press **Best for my Mac** |
+| Something else | [Tell us here](https://github.com/HaveN-Community/HaveN-Launcher/issues). Everybody can read it, so leave out passwords and codes |
+
+**New version?** Download it the same way and replace the old one. Your worlds stay.
+
+## More
+
+- [For developers](docs/DEVELOPERS.md): how it works and how to build it
+- [Credits](CREDITS.md): the projects this one stands on
+- [License](LICENSE): the code is AGPL-3.0-only. The HaveN Clash name, logo, pictures, letters and story belong to the HaveN Clash team and are not covered by it
+
+The pictures show a made-up player. The Mac's own windows are drawn, so yours can look a little different.
 
 **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
-
-Made by the HaveN Clash team. Contact: [write to us here](https://github.com/HaveN-Community/HaveN-Launcher/issues). Everybody can read what is written there, so leave out passwords, codes and private things.
-
-## Download and test
-
-This is an early test version. Things can go wrong.
-
-1. Open [Releases](https://github.com/HaveN-Community/HaveN-Launcher/releases) and download the newest `HaveN-Launcher` zip
-2. Open the zip and drag HaveN Launcher into your Applications folder
-3. Open it. Your Mac stops it the first time, because the app is not checked by Apple yet
-4. Open System Settings, then Privacy & Security, scroll down and press Open Anyway. You only do this once
-5. Sign in with the Microsoft account that owns Minecraft for Windows
-
-You need macOS 15 or newer, a Mac with Apple silicon, and about 10 GB of free space. Something wrong? [Tell us here](https://github.com/HaveN-Community/HaveN-Launcher/issues).
-
-## What it does
-
-- **Play:** starts your own copy of Minecraft for Windows on your Mac
-- **Sign in with Xbox:** on Microsoft's own page. The launcher never sees your password
-- **Friends:** your Xbox friends, and who is playing
-- **Season 1, the book, how to play, the realm:** the game's story and guide, in the look of its own menus
-- **Settings:** low, medium or high, the best choice for your Mac, a light setup for vibrant visuals, and each setting by itself, Minecraft's own ones too. Those are changed only while the game is closed; the file from before stays beside it as `options.before-haven-launcher.txt`
-- **The realm:** HaveN Clash first, in a big card; below it the player's other realms, invites and codes, and how to get a realm. An owner gets a dashboard: live player count, who is there, open or closed, what new players may do, an invite link
-- **Packs (for owners and makers):** which version of a pack is on this Mac and which in the realm, and a new version with one click. The last step, putting it into the realm, is only possible in Minecraft itself
-- **Messages (for owners and makers):** tell the players on Discord what is new, through a channel's webhook or the HaveN bot, which can also send it as DMs to people who asked for them. The link is kept in the Mac's keychain, and nothing is sent without a press on Send
-- **Its own engine:** a copy of the part of Blockintosh that runs Minecraft, with three small changes (see `src-tauri/src/own.rs`). It is made on the player's Mac, from the Blockintosh that is there or from its official release. Worlds, packs and the sign-in stay where they are. If a start with it fails, the next one is with Blockintosh's
-- **Minecraft comes by itself:** a new player only signs in. The launcher then gets the newest Minecraft from the Microsoft Store with that sign-in, and later each new version. The version before stays on the Mac; older ones the launcher got itself are removed. "Not now" stops a download, and a switch in the settings turns it off
-- **A look before you play:** says so when low power mode, a full memory, a full disk or an empty battery will make the game slow
-- **Problem report:** a file about the last start in Downloads, without names, accounts, addresses or codes. It is sent nowhere
-- **Room for other apps:** while you are in another app, Minecraft gets the Mac's full speed only half of the time
-- **Rosetta or FEX:** the two ways Blockintosh can run the game, as a switch in the settings. The launcher keeps its own choice and does not change that of Blockintosh's window. **Apple or Mullion:** the two ways the picture is drawn
-- **Debug display:** a small window over the game, in full screen too, with fps, a graph of every second, memory, heat, and what slows the game down. Pick what it shows, how big and how see-through it is. Drag it anywhere; Control + Option + D or the H in the menu bar turns it on and off, also in the game
-- **Developer mode:** com.mojang and your packs with one click, import, export, and reload in the game. For the reload, the world needs cheats, and you type `/connect localhost:19135` once in its chat. The launcher listens only on this Mac
-
-The part that runs the game comes from [Blockintosh](https://blockintosh.org). You don't have to install Blockintosh: without it, the launcher gets its official release (914 MB) and checks it first. You need macOS 15 or newer, a Mac with Apple silicon, and a Microsoft account that owns Minecraft for Windows. The launcher contains no Minecraft files.
-
-## Build it
-
-You need Rust and the Tauri command line tool.
-
-```bash
-cargo install tauri-cli --version "^2" --locked
-```
-
-```bash
-cd src-tauri && cargo test && cargo tauri build
-```
-
-To look at the screens without building, serve the `ui` folder and open it in a browser. It then shows a made-up player.
-
-```bash
-python3 -m http.server 8461 --directory ui
-```
-
-## Where things are
-
-| Folder | What is in it |
-|---|---|
-| `ui/content/*.json` | every text: chapters, the book, how to play, the realm's code, tips, colors |
-| `ui/art/` | pictures and the letters |
-| `ui/app.js`, `ui/looks.js`, `ui/style.css` | the pages, the gradients, the look |
-| `src-tauri/src/engine.rs` | everything asked of Blockintosh |
-| `src-tauri/src/own.rs` | the launcher's own engine, and every change in it |
-| `src-tauri/src/realms.py` | everything asked of Microsoft's Realms service |
-| `src-tauri/src/cinnabar.rs` | Cinnabar, switched off for now (`CINNABAR` in `ui/app.js`) |
-| `src-tauri/src/ready.rs`, `report.rs` | the look before playing, the problem report |
-| `src-tauri/src/mac.rs` | which settings suit which Mac |
-| `src-tauri/src/inside.rs` | Minecraft's own settings (options.txt) |
-| `src-tauri/src/calm.rs` | room for other apps |
-| `src-tauri/src/meter.rs`, `ui/meter.*` | the debug display |
-| `src-tauri/src/dev.rs`, `link.rs` | Developer mode: packs, and the line to the game |
-| `src-tauri/src/raise.rs` | a new version of the packs, everywhere the old number stands |
-| `src-tauri/src/news.rs` | messages to the players on Discord |
-
-To try the debug display and the new pages for a few seconds, with what they show written in the terminal: `cd src-tauri && HAVEN_TRY=1 cargo run`
-
-**When the realm opens:** put its code into `ui/content/realm.json` (`"code"`), and its number (`"id"`), so that the launcher knows which of a player's realms it is.
-**When a chapter opens:** put its text into `season.json` and `book.json`.
-
-## License
-
-The code is AGPL-3.0-only, see [LICENSE](LICENSE). Credits: [CREDITS.md](CREDITS.md).
-The HaveN Clash name, logo, pictures, letters and story belong to the HaveN Clash team and are not covered by the code's license.
