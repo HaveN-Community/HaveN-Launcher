@@ -5,8 +5,8 @@
   "use strict";
   var E = window.engine;
   if (!E || window.HaveN) return;
-  var AT = "/hbui/haven/", MANY = 4000, WORDS = 60, NOTHING = /^\/(idle-route|gameplay|core|pre-start)?(\/|$)/;
-  var told = "", paged = 0, talked = null, seen = {}, last = {}, started = null, tries = 0, inGame = false, wasIn = false, route = "", at = 1 + Math.floor(Math.random() * MANY);
+  var AT = "/hbui/haven/", MANY = 4000, ORDER = [0, 1], NOTHING = /^\/(idle-route|gameplay|core|pre-start)?(\/|$)/;
+  var paged = 0, talked = null, seen = {}, last = {}, started = null, tries = 0, inGame = false, wasIn = false, route = "", at = 1 + Math.floor(Math.random() * MANY);
 
   /** a small file of the launcher's is read, once; the page can't write, and the launcher sees which one was read */
   function read(name, then) {
@@ -18,9 +18,10 @@
     late = setTimeout(done, 1500);
     document.head.appendChild(s);
   }
+  /** (in an order that only the launcher knows, and gives us: so it can tell us from everybody else who reads files) */
   function say(word) {
-    seen[word] = ((seen[word] || Math.floor(Math.random() * WORDS)) % WORDS) + 1;
-    read("say-" + word + "-" + seen[word]);
+    seen[word] = (seen[word] || 0) + 1;
+    read("say-" + word + "-" + (1 + ((ORDER[0] + seen[word] * ORDER[1]) % 61)));
   }
   /** Minecraft's own switches, by their names in its menu */
   function ask(name, then) {
@@ -135,8 +136,6 @@
     var tabs = /^\/play\/\w+$/.test(route);
     put("haven-play", !veiled && tabs);
     put("haven-else", !veiled && !tabs && ours && !/^\/(main-menu|oreui-settings)/.test(route));
-    var now = !ours ? "none" : first ? "first" : tabs ? "play" : /^\/(create-new|edit)-world/.test(route) ? "world" : /^\/oreui-settings/.test(route) ? "set" : "else";
-    if (now !== told) { told = now; say("p-" + now); }
   }
   /** out of a world: at once our picture, so that nothing else is seen until the launcher's menu stands over it */
   function veil() {

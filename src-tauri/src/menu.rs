@@ -5,6 +5,10 @@
 //!
 //! The script opens the world the player picked, in the game that already runs. So launcher and script have to talk: the script reads small
 //! files (it may do no more), and the launcher sees by a file's time of last reading that it was read.
+//!
+//! Others read files too. On 31 December 2026 Spotlight went through all of them, the launcher took every one for a word and set each back,
+//! which made Spotlight read it again: the menu came to the front 47 times a second, nothing could be closed any more, and the Mac had to be
+//! switched off. Since then: a folder Spotlight leaves out, an order only the script knows (Order), and a brake (Brake).
 use serde_json::Value;
 use std::fs::{self, FileTimes, OpenOptions};
 use std::io::Write;
@@ -27,8 +31,9 @@ const LOGO: &[u8] = include_bytes!("../../ui/art/title.png");
 const FONT: &[u8] = include_bytes!("../../ui/art/haven.ttf");
 include!(concat!(env!("OUT_DIR"), "/skin.rs"));
 /// what the script can say, and how many files there are for each word: a page keeps what it has read, so every time it reads another one
-const WORDS: [&str; 15] = ["ready", "heard", "yes", "no", "in", "back", "open", "chat", "here", "p-none", "p-first", "p-play", "p-world", "p-set", "p-else"];
-const EACH: usize = 60;
+const WORDS: [&str; 9] = ["ready", "heard", "yes", "no", "in", "back", "open", "chat", "here"];
+/// (a prime number: so every step goes through all of them)
+const EACH: usize = 61;
 const MANY: usize = 4000;
 /// the same length always: it is written over while the game may be reading
 const LONG: usize = 8000;
@@ -36,8 +41,9 @@ const LONG: usize = 8000;
 /// Minecraft's colours, and the realm's instead (ui/style.css)
 const HUES: [(&str, &str); 9] = [("#1e1e1f", "#0b0b0e"), ("#242425", "#17181c"), ("#313233", "#1c1d21"), ("#48494a", "#24262b"), ("#58585a", "#33353c"), ("#6e6f70", "#4a4d58"), ("#3c8527", "#557f45"), ("#6cc349", "#aeee7a"), ("#b1b2b5", "#a8acb8")];
 
+/// (Spotlight leaves out a folder whose name ends like this)
 pub fn home() -> PathBuf {
-    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default().join("Library/Application Support/HaveN Launcher/menu")
+    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default().join("Library/Application Support/HaveN Launcher/menu.noindex")
 }
 /// a menu that did not answer once is not tried again with the same Minecraft: the player gets the way that was there before
 fn mute() -> PathBuf {
@@ -127,6 +133,11 @@ pub fn ready(game: &Path, to: &Path) -> Option<()> {
     let theirs = game.join(PAGE);
     let index = page(&fs::read_to_string(theirs.join("index.html")).ok()?)?;
     let ours = to.join("haven");
+    // (up to 0.7.1 all this lay in "menu", where Spotlight read it)
+    let before = to.with_file_name("menu");
+    if to.file_name().is_some_and(|n| n == "menu.noindex") && before.join("haven/haven.js").is_file() {
+        std::thread::spawn(move || fs::remove_dir_all(before));
+    }
     fs::create_dir_all(ours.join("skin")).ok()?;
     fs::create_dir_all(ours.join("icon")).ok()?;
     let mut now = String::new();
@@ -146,7 +157,8 @@ pub fn ready(game: &Path, to: &Path) -> Option<()> {
         }
     }
     put(&to.join("index.html"), index.as_bytes()).ok()?;
-    put(&ours.join("haven.js"), SCRIPT.as_bytes()).ok()?;
+    let order = Order::new();
+    put(&ours.join("haven.js"), order.into(SCRIPT).as_bytes()).ok()?;
     put(&ours.join("haven.css"), STYLE.as_bytes()).ok()?;
     put(&ours.join("pages.js"), PAGES.replace("%GAME%", &now).as_bytes()).ok()?;
     put(&ours.join("pages.css"), PAGES_STYLE.as_bytes()).ok()?;
@@ -192,8 +204,47 @@ fn write(file: &Path, text: &str) -> std::io::Result<()> {
     OpenOptions::new().write(true).create(true).truncate(false).open(file)?.write_all(&all)
 }
 
+/// in which order the script reads the files of a word. Both sides know it, nobody else does: it is another one at every start
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Order {
+    first: usize,
+    step: usize,
+}
+const ORDER: &str = "ORDER = [0, 1]";
+impl Order {
+    fn new() -> Order {
+        let n = SystemTime::now().duration_since(UNIX_EPOCH).map_or(7, |d| d.as_nanos() as usize / 1000);
+        // (never the next one or the one before: that is how others go through a folder)
+        Order { first: n % EACH, step: 7 + n / EACH % (EACH - 14) }
+    }
+    fn into(self, script: &str) -> String {
+        script.replace(ORDER, &format!("ORDER = [{}, {}]", self.first, self.step))
+    }
+    /// the one that stands in the script
+    fn of(script: &str) -> Option<Order> {
+        let (first, step) = script.split_once("ORDER = [")?.1.split_once(']')?.0.split_once(", ")?;
+        Some(Order { first: first.parse().ok()?, step: step.parse().ok()? })
+    }
+    /// the file for a word that is said for the n-th time (1, 2, 3...)
+    fn file(self, n: usize) -> usize {
+        1 + (self.first + n * self.step) % EACH
+    }
+}
+
+/// for the tests: the file the script reads when it says a word for the n-th time
+#[cfg(debug_assertions)]
+pub fn said_as(to: &Path, word: &str, n: usize) -> PathBuf {
+    to.join(format!("haven/say-{word}-{}.js", Line::new(to).order.file(n)))
+}
 pub struct Line {
     ours: PathBuf,
+    order: Order,
+    /// how often each word was said
+    said: [usize; WORDS.len()],
+    /// somebody else reads our files: until then nothing counts, and nothing is touched
+    noise: Option<Instant>,
+    /// how often that happened. After the third time the launcher does not listen any more
+    noises: u32,
     next: u64,
     /// the two things the script is told: what to open, and the chat
     wish: String,
@@ -201,7 +252,9 @@ pub struct Line {
 }
 impl Line {
     pub fn new(to: &Path) -> Line {
-        Line { ours: to.join("haven"), next: SystemTime::now().duration_since(UNIX_EPOCH).map_or(1, |d| d.as_millis() as u64), wish: String::new(), chat: String::new() }
+        let ours = to.join("haven");
+        let order = fs::read_to_string(ours.join("haven.js")).ok().and_then(|s| Order::of(&s)).unwrap_or_else(Order::new);
+        Line { ours, order, said: [0; WORDS.len()], noise: None, noises: 0, next: SystemTime::now().duration_since(UNIX_EPOCH).map_or(1, |d| d.as_millis() as u64), wish: String::new(), chat: String::new() }
     }
     /// {world}, {realm} or {friend}: the script reads it within a third of a second
     pub fn send(&mut self, wish: &Value) -> bool {
@@ -228,18 +281,75 @@ impl Line {
         self.tell();
     }
     /// what the script said since the last time. `few`: only the words that count while the player is in a world, so that it costs next to nothing
-    pub fn heard(&self, few: bool) -> Vec<&'static str> {
+    pub fn heard(&mut self, few: bool, now: Instant) -> Vec<&'static str> {
+        if self.noises > 2 {
+            return vec![];
+        }
+        if let Some(until) = self.noise {
+            if now < until {
+                return vec![];
+            }
+            self.noise = None;
+            for w in 0..WORDS.len() {
+                (1..=EACH).map(|k| self.file(w, k)).filter(|f| was_read(f)).for_each(|f| { let _ = unread(&f); });
+            }
+            return vec![];
+        }
         let mut all = vec![];
-        for w in WORDS.into_iter().filter(|w| !few || ["back", "open", "ready", "chat"].contains(w) || w.starts_with("p-")) {
-            for k in 1..=EACH {
-                let file = self.ours.join(format!("say-{w}-{k}.js"));
-                if was_read(&file) {
-                    let _ = unread(&file);
-                    all.push(w);
+        for (w, word) in WORDS.into_iter().enumerate().filter(|(_, w)| !few || ["back", "open", "ready", "chat", "here"].contains(w)) {
+            let read: Vec<usize> = (1..=EACH).filter(|k| was_read(&self.file(w, *k))).collect();
+            if read.is_empty() {
+                continue;
+            }
+            // (one may have been missed)
+            let mut n = self.said[w];
+            let mut left = read.len();
+            for next in self.said[w] + 1..=self.said[w] + 3 + read.len() {
+                if read.contains(&self.order.file(next)) && left > 0 {
+                    (n, left) = (next, left - 1);
                 }
             }
+            // (a page that opened anew begins from the start, and says so first of all)
+            let anew = word == "here" && read == [self.order.file(1)];
+            if left > 0 && !anew || read.len() > 6 {
+                self.noises += 1;
+                self.noise = Some(now + Duration::from_secs(20 << self.noises));
+                return vec![];
+            }
+            all.push((w, if anew { 1 } else { n }, read));
         }
-        all
+        if all.iter().any(|(w, n, _)| WORDS[*w] == "here" && *n == 1) {
+            self.said = [0; WORDS.len()];
+        }
+        let mut words = vec![];
+        for (w, n, read) in all {
+            self.said[w] = n;
+            for k in read {
+                let _ = unread(&self.file(w, k));
+                words.push(WORDS[w]);
+            }
+        }
+        words
+    }
+    fn file(&self, w: usize, k: usize) -> PathBuf {
+        self.ours.join(format!("say-{}-{k}.js", WORDS[w]))
+    }
+    /// somebody else reads our files
+    pub fn is_noisy(&self) -> bool {
+        self.noise.is_some() || self.noises > 2
+    }
+}
+
+/// whatever goes wrong: our window comes to the front a few times in a row at most, and then never again in this start
+#[derive(Default)]
+pub struct Brake(Vec<Instant>);
+impl Brake {
+    const MOST: usize = 4;
+    /// it wants to come up. false: no more
+    pub fn may(&mut self, now: Instant) -> bool {
+        self.0.retain(|t| now.duration_since(*t) < Duration::from_secs(15));
+        self.0.push(now);
+        self.0.len() <= Self::MOST
     }
 }
 
@@ -355,6 +465,10 @@ impl Way {
         }
     }
     fn home(&mut self) -> Vec<Do> {
+        // (it stands there already)
+        if self.at == At::Menu {
+            return vec![];
+        }
         (self.at, self.opened, self.arrived, self.end) = (At::Menu, false, false, None);
         vec![Do::Menu]
     }
@@ -526,7 +640,7 @@ mod tests {
     #[test]
     fn straight_into_a_world_and_back_to_our_menu() {
         let mut g = Gone::default();
-        assert!(!["here", "p-none", "ready", "in", "p-set"].iter().any(|w| g.word(w)), "on the way there and in the world nothing comes up");
+        assert!(!["here", "ready", "in", "yes"].iter().any(|w| g.word(w)), "on the way there and in the world nothing comes up");
         assert!(g.word("back"));
         let mut g = Gone::default();
         g.word("in");
@@ -537,6 +651,18 @@ mod tests {
         assert!(w.covers() && w.is_ready());
         w.pick(true, t);
         assert_eq!(w.tick(t), [Do::Send], "the next world opens at once");
+    }
+    #[test]
+    fn never_again_and_again_to_the_front() {
+        let t = Instant::now();
+        let mut w = Way::new(t, false);
+        assert!(["back", "open", "chat", "ready", "open"].iter().all(|x| w.word(x, t).is_empty()), "it stands there already");
+        // (whatever sends it away and calls it back: a few times, then no more)
+        let (mut b, mut up) = (Brake::default(), 0);
+        for k in 0..500u64 { if b.may(t + Duration::from_millis(k * 21)) { up += 1; } }
+        assert_eq!(up, 4);
+        let mut b = Brake::default();
+        assert!((0..50).all(|k| b.may(t + S(k * 8))), "somebody who goes in and out of worlds all the time");
     }
     #[test]
     fn a_page_from_our_menu() {
@@ -598,23 +724,53 @@ mod tests {
         assert_eq!(fs::read_to_string(to.join("index-1.css")).unwrap(), "a{color:#557f45}");
         assert_eq!(fs::read(to.join("assets/animation-0123.gif")).unwrap(), WAIT, "the nine squares, under the name the page asks for");
         let mut line = Line::new(&to);
-        assert!(line.heard(false).is_empty());
+        let (order, now) = (line.order, Instant::now());
+        assert_eq!(Order::of(&fs::read_to_string(to.join("haven/haven.js")).unwrap()), Some(order), "both sides have the same order");
+        // the script: the n-th time it says a word
+        let says = |w: &str, n: usize| { fs::read(to.join(format!("haven/say-{w}-{}.js", order.file(n)))).unwrap(); };
+        assert!(line.heard(false, now).is_empty());
         assert!(line.send(&serde_json::json!({ "world": "Xul3=" })));
         let told = fs::read_to_string(to.join("haven/n-3777.js")).unwrap();
         assert!(told.contains("Xul3=") && told.len() == LONG);
-        fs::read(to.join("haven/say-heard-7.js")).unwrap();
-        assert_eq!(line.heard(false), ["heard"]);
-        assert!(line.heard(false).is_empty(), "every word once");
-        fs::read(to.join("haven/say-heard-7.js")).unwrap();
-        assert_eq!(line.heard(false), ["heard"], "and again when it is said again");
+        for n in 1..=200 {
+            says("heard", n);
+            assert_eq!(line.heard(false, now), ["heard"], "time {n}");
+            assert!(line.heard(false, now).is_empty(), "every word once");
+        }
+        says("open", 1); says("open", 2);
+        assert_eq!(line.heard(false, now), ["open", "open"], "twice in a row");
+        says("open", 4);
+        assert_eq!(line.heard(false, now), ["open"], "one was missed");
+        // a page that opened anew begins from the start
+        says("here", 1); says("ready", 1);
+        assert_eq!(line.heard(false, now), ["ready", "here"]);
+        says("open", 1); says("heard", 1);
+        assert_eq!(line.heard(false, now), ["heard", "open"]);
         line.clear();
         assert!(fs::read_to_string(to.join("haven/n-12.js")).unwrap().trim().is_empty());
         let since = Instant::now();
-        line.heard(false);
+        line.heard(false, now);
         println!("listened in {:?}", since.elapsed());
         let since = Instant::now();
-        line.heard(true);
+        line.heard(true, now);
         println!("in a world in {:?}", since.elapsed());
+
+        // Spotlight, or whoever goes through the whole folder, some files at a time and again and again (31 December 2026): hardly a word
+        // comes of it, and after the third time nothing is even set back any more, so that nobody has a reason to read it again
+        let (mut words, mut t) = (0, now);
+        for _ in 0..4 {
+            for w in WORDS {
+                for k in 1..=EACH {
+                    fs::read(to.join(format!("haven/say-{w}-{k}.js"))).unwrap();
+                    if k % 12 == 0 { t += Duration::from_millis(250); words += line.heard(false, t).len(); }
+                }
+            }
+            t += Duration::from_secs(200);
+            words += line.heard(false, t).len();
+        }
+        assert!(words <= 3, "{words} false words");
+        assert!(line.is_noisy() && line.noises == 3, "it does not listen any more: {}", line.noises);
+        assert!(was_read(&to.join("haven/say-open-5.js")), "and it leaves them alone");
         let _ = fs::remove_dir_all(&p);
     }
     /// the real Minecraft's page: cargo test real_page -- --ignored --nocapture

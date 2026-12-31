@@ -2,7 +2,7 @@
 //! there; when it comes and goes is curtain.rs. As the menu (ui/index.html#over) it is there the moment the player presses Play, while
 //! Minecraft opens behind it, and it comes back whenever they leave a world; how that goes on is menu.rs.
 use crate::curtain::{Curtain, Step, To};
-use crate::menu::{self, Diary, Do, Gone, Line, Way};
+use crate::menu::{self, Brake, Diary, Do, Gone, Line, Way};
 use crate::talk;
 use serde_json::{json, Value};
 use std::io::{Read, Seek, SeekFrom};
@@ -101,7 +101,7 @@ impl Over {
     /// for a start straight into a world, with the loading screen or without: nothing is seen of it until the player leaves that world
     pub fn later(app: &AppHandle, page: &Path, game: PathBuf, short: bool) -> Over {
         let over = Over { app: app.clone(), turn: Arc::default(), log: Arc::default(), ended: Arc::default() };
-        let (app, line, turn, log, ended) = (app.clone(), Line::new(page), over.turn.clone(), over.log.clone(), over.ended.clone());
+        let (app, mut line, turn, log, ended) = (app.clone(), Line::new(page), over.turn.clone(), over.log.clone(), over.ended.clone());
         std::thread::spawn(move || {
             let (mut gone, mut diary) = (Gone::default(), Diary::new());
             diary.note("straight into a world");
@@ -110,7 +110,7 @@ impl Over {
                 if ended.load(Ordering::SeqCst) {
                     return;
                 }
-                let all = line.heard(false);
+                let all = line.heard(false, Instant::now());
                 all.iter().for_each(|w| diary.note(w));
                 if all.iter().fold(false, |home, w| gone.word(w) || home) {
                     break;
@@ -158,7 +158,7 @@ fn away(app: &AppHandle, turn: u64) {
 /// follows the game while it runs: its log, what our script in it says, and what the player picks
 fn go(app: &AppHandle, turn: u64, mut line: Line, log: &Mutex<Option<PathBuf>>, game: &Path, mut way: Way, mut diary: Diary) {
     // (the second curtain only reads where the game is drawn)
-    let (mut place, mut read) = (Curtain::new(To::Place), Reader::default());
+    let (mut place, mut read, mut brake) = (Curtain::new(To::Place), Reader::default(), Brake::default());
     let (mut wish, mut aside, mut round, mut up, mut said) = (Value::Null, Aside::default(), 0u32, false, 0u64);
     while TURN.load(Ordering::SeqCst) == turn {
         let now = Instant::now();
@@ -196,7 +196,12 @@ fn go(app: &AppHandle, turn: u64, mut line: Line, log: &Mutex<Option<PathBuf>>, 
         if let Some(s) = place.tick(now) {
             placed(app, s);
         }
-        for w in line.heard(!way.covers()) {
+        let noisy = line.is_noisy();
+        let words = line.heard(!way.covers(), now);
+        if !noisy && line.is_noisy() {
+            diary.note("somebody else reads our files");
+        }
+        for w in words {
             diary.note(w);
             if w == "chat" {
                 let _ = app.emit("write", ());
@@ -211,6 +216,13 @@ fn go(app: &AppHandle, turn: u64, mut line: Line, log: &Mutex<Option<PathBuf>>, 
             match d {
                 Do::Send => {
                     line.send(&wish);
+                }
+                Do::Menu if !brake.may(now) => {
+                    // (never again what happened on 31 December 2026, menu.rs: then rather no menu of ours for the rest of this start)
+                    diary.note("too often: our menu stays away");
+                    line.clear();
+                    talk::shown(talk::GAME, false);
+                    return away(app, turn);
                 }
                 Do::Menu => {
                     line.clear();
@@ -567,8 +579,8 @@ pub fn try_menu(app: AppHandle) {
         std::fs::write(&log, "").unwrap();
         menu::ready(&game, &page).unwrap();
         let line = |l: &str| writeln!(std::fs::OpenOptions::new().append(true).open(&log).unwrap(), "{l}").unwrap();
-        let mut k = 0;
-        let mut says = |w: &str| { k += 1; std::fs::read(page.join(format!("haven/say-{w}-{k}.js"))).unwrap(); };
+        let mut times = std::collections::HashMap::new();
+        let mut says = |w: &str| { let k = times.entry(w.to_string()).or_insert(0); *k += 1; std::fs::read(menu::said_as(&page, w, *k)).unwrap(); };
         let wish = || std::fs::read_to_string(page.join("haven/n-9.js")).unwrap().trim().to_string();
         let look = |what: &str| {
             use objc2::{msg_send, runtime::AnyObject};
@@ -623,6 +635,14 @@ pub fn try_menu(app: AppHandle) {
         says("yes");
         rest(1000);
         look("on the page for a new world");
+        // (Spotlight and its like go through the whole folder, again and again)
+        for _ in 0..2 {
+            for f in std::fs::read_dir(page.join("haven")).unwrap().flatten().filter(|f| f.file_name().to_string_lossy().starts_with("say-")) {
+                let _ = std::fs::read(f.path());
+                rest(3);
+            }
+        }
+        look("somebody read all files");
         println!("bad picks: {:?} {:?} {:?}", menu_pick(app.clone(), "realm", "12;x", ""), menu_pick(app.clone(), "world", "../x", ""), menu_pick(app.clone(), "page", "/x", ""));
         drop(over);
         rest(1300);

@@ -852,6 +852,8 @@ async function overGame() {
     const was = document.body.classList.contains("loading");
     document.body.classList.toggle("loading", !now.menu);
     if (!now.menu) { load.start(); return load.told(now); }
+    // (nothing new: then nothing is drawn. A button that is made anew under the mouse cannot be pressed)
+    if (!was && state.page === "worlds" && state.up === !!now.ready) return;
     state.up = !!now.ready;
     show("worlds", true);
     if (was) { setTimeout(load.stop, 400); look_up(); }
