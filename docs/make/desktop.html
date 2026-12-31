@@ -59,8 +59,8 @@ const point = (r) => { ring(r); mouse(r.left + r.width * 0.72, r.top + r.height 
 
 (async () => {
 if (what === "1-download") {
-  add(`<div class="w mac web">${lights}<div class="bar"><span>github.com/HaveN-Community/HaveN-Launcher/releases</span></div><div class="page"><h1>HaveN Launcher 0.5.0 <em>Latest</em></h1><p>The newest version is always at the top. Look for Assets and press the zip file.</p>
-  <h2>Assets</h2><div class="files"><div id="zip"><b>HaveN-Launcher-0.6.0.zip</b><span>7.7 MB</span></div><div>Source code (zip)<span>for developers</span></div><div>Source code (tar.gz)<span>for developers</span></div></div></div></div>`);
+  add(`<div class="w mac web">${lights}<div class="bar"><span>github.com/HaveN-Community/HaveN-Launcher/releases</span></div><div class="page"><h1>HaveN Launcher 0.7.0 <em>Latest</em></h1><p>The newest version is always at the top. Look for Assets and press the zip file.</p>
+  <h2>Assets</h2><div class="files"><div id="zip"><b>HaveN-Launcher-0.7.0.zip</b><span>22.5 MB</span></div><div>Source code (zip)<span>for developers</span></div><div>Source code (tar.gz)<span>for developers</span></div></div></div></div>`);
   await pictures(document); point(document.getElementById("zip").getBoundingClientRect());
 } else if (what === "3-warning") {
   add(`<div class="w mac ask"><img src="../../src-tauri/icons/icon.png" width="84"><h1>"HaveN Launcher" Not Opened</h1><p>Apple could not verify "HaveN Launcher" is free of malware that may harm your Mac or compromise your privacy.</p><div class="open blue" id="done">Done</div><div class="open">Move to Trash</div></div>`);
@@ -83,7 +83,9 @@ if (what === "1-download") {
     // a made-up player among HaveN's own people
     w.eval(`sample.game = ${shot.hash ? null : '"1.26.71.1"'}; sample.answers.session = ((was) => () => ({ ...was(), name: sample.signedIn ? "Player" : null }))(sample.answers.session);
       sample.answers.friends = () => ({ state: "ready", friends: [["Skerry", 1, 0, 1, "Playing Minecraft"], ["Dot", 1, 0, 1, "Playing Minecraft"], ["Bramble", 1, 0, 0, "Online"], ["Twill", 1, 1, 0, "Away"], ["Cobb", 0, 0, 0, "Offline"]].map(([name, online, away, minecraft, doing]) => ({ name, online: !!online, away: !!away, minecraft: !!minecraft, doing, world: name === "Skerry" ? { key: "a", name: "The Frying Pan", players: 2, most: 8, full: false, closed: false, version: "1.26.71" } : null })) });
-      sample.answers.get_game = () => { heard.say?.("Getting Minecraft from the Microsoft Store..."); heard.load?.({ done: 1.1e9, all: 2.3e9 }); return new Promise(() => {}); };`);
+      sample.answers.get_game = () => { heard.say?.("Getting Minecraft from the Microsoft Store..."); heard.load?.({ done: 1.1e9, all: 2.3e9 }); return new Promise(() => {}); };
+      // (what somebody sees who downloads it: the chat is not open yet. take this line out when it is)
+      sample.talk = { rev: 9, on: false, me: null, list: [] }; chat.heard(sample.talk);`);
     await nap(1500);
     if (shot.view) w.eval(`state.view = VIEWS.indexOf("${shot.view}"); state.page = "none"; show("home")`);
     w.eval(`refresh()`); await nap(900);
