@@ -33,11 +33,12 @@ h1,h2,h3{font-size:inherit;line-height:inherit}
 .mark{display:block;flex:none;width:104px;margin:0 auto 16px;pointer-events:none}
 .tabs{flex:1;display:flex;flex-direction:column;gap:14px;min-height:0}
 .tabs>div{display:grid;gap:4px}.tabs>div:last-child{margin-top:auto}
-.tabs button{--line:#170b2e;--rim:#7a59bd;--face:#4b2d8a;--foot:#2f1a5c;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:12px;height:56px;padding:0 8px var(--p) 7px;color:#e3dbf7;text-shadow:2px 2px 0 #1a0d35;white-space:nowrap;background:var(--face);border:var(--p) solid var(--line);box-shadow:inset 0 calc(-2*var(--p)) var(--foot),inset 0 var(--p) var(--rim),inset var(--p) 0 var(--rim)}
-.tabs .slot{width:40px;height:38px;padding:5px}
+.tabs button{--line:#170b2e;--rim:#7a59bd;--face:#4b2d8a;--foot:#2f1a5c;display:grid;grid-template-columns:var(--s) minmax(0,1fr);align-items:center;gap:12px;height:calc(var(--s) + 7*var(--p));padding:calc(2*var(--p)) 8px calc(3*var(--p)) calc(2*var(--p));color:#e3dbf7;text-shadow:2px 2px 0 #1a0d35;white-space:nowrap;background:var(--face);border:var(--p) solid var(--line);box-shadow:inset 0 calc(-2*var(--p)) var(--foot),inset 0 var(--p) var(--rim),inset var(--p) 0 var(--rim)}
+/* (--s: the slot. It is square, and has one of the realm's pixels of room on every side of the button's face) */
+.tabs{--s:41px}.tabs .slot{width:var(--s);height:var(--s);padding:5px}
 .tabs .slot img{width:100%;height:100%;min-height:0;min-width:0}
 .tabs button:hover{color:#fff;filter:brightness(1.15)}
-.tabs button:active{padding-bottom:0;box-shadow:inset 0 calc(-1*var(--p)) var(--foot),inset 0 var(--p) var(--rim),inset var(--p) 0 var(--rim)}
+.tabs button:active{padding-top:calc(3*var(--p));padding-bottom:calc(2*var(--p));box-shadow:inset 0 calc(-1*var(--p)) var(--foot),inset 0 var(--p) var(--rim),inset var(--p) 0 var(--rim)}
 .tabs [aria-current]{--line:#1a2c1c;--rim:#97b983;--face:#557f45;--foot:#335632;color:#fff;text-shadow:2px 2px 0 #26361f}
 .tabs [aria-current] .slot{background:linear-gradient(#4a7044,#9dc296)}
 /* home: the realm's loading screen */
@@ -50,7 +51,7 @@ h1,h2,h3{font-size:inherit;line-height:inherit}
 /* at the top left where one plays, at the right who plays: a picture and two lines each, the same on both sides */
 .badge{position:absolute;top:15px;display:grid;grid-auto-flow:column;align-items:center;gap:12px;max-width:calc(50% - min(19%,200px) - 26px);height:58px}.badge.l{left:20px}.badge.r{right:20px;text-align:right}
 .badge>span:not(.slot,.face){display:grid;gap:4px;min-width:0}.badge b{font-size:20px;line-height:24px;white-space:nowrap}.badge .soft{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.badge .slot{width:58px;height:58px;padding:7px}.badge .face{width:52px;height:52px;margin:3px}.badge .plate{justify-self:end;max-width:100%}
+.badge .slot{width:58px;height:58px;padding:7px}.badge .slot img{width:100%;height:100%;min-width:0;min-height:0}.badge .face{width:52px;height:52px;margin:3px}.badge .plate{justify-self:end;max-width:100%}
 .badge:hover .soft{color:#fff}.badge:hover .slot,.badge:hover .face{box-shadow:0 0 0 var(--p) #fff}
 .badge-in{position:absolute;top:20px;right:20px}
 .lamp{display:inline-block;flex:none;width:10px;height:10px;margin-right:8px;background:#6d7280;box-shadow:inset -3px -3px #0004,2px 2px #0e0f12}.lamp.on{background:#86d858}
@@ -183,8 +184,8 @@ button.row:not(:disabled):hover{background:#3a3e48}
 .toast.on{translate:-50% 0}
 @media (max-width:1100px){.quests{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.play{min-width:180px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (max-height:760px){.side{padding-top:36px}.mark{width:84px;margin-bottom:12px}.tabs{gap:11px}.tabs>div{gap:3px}.tabs button{height:52px}}
-@media (max-height:690px){.mark{width:62px;margin-bottom:9px}.tabs{gap:8px}.tabs button{height:47px;grid-template-columns:36px minmax(0,1fr)}.tabs .slot{width:36px;height:32px;padding:4px}}
+@media (max-height:760px){.side{padding-top:36px}.mark{width:84px;margin-bottom:12px}.tabs{gap:11px}.tabs>div{gap:3px}.tabs{--s:39px}}
+@media (max-height:690px){.mark{width:62px;margin-bottom:9px}.tabs{gap:8px}.tabs{--s:33px}.tabs .slot{padding:4px}}
 .heed{color:var(--gold,#ffd24a)}
 .heed button{text-decoration:underline;text-underline-offset:4px}
 .picks{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:var(--dark2)}.picks .btn{min-height:36px;padding:0 10px var(--p)}
@@ -213,6 +214,7 @@ button.row:not(:disabled):hover{background:#3a3e48}
 main:has(.win)~.toast{top:auto;bottom:34px;translate:-50% 140px}main:has(.win)~.toast.on{translate:-50% 0}
 .note{text-align:center;text-wrap:balance;margin-top:9px;letter-spacing:-.4px}
 .tools .btn.green:disabled{--line:#1a2c1c;--rim:#97b983;--face:#557f45;--foot:#335632;color:#fff;opacity:.45}
+@media (max-width:1320px){.wider{display:none}}
 @media (max-width:1140px){.wide{display:none}.badge b{font-size:16px}.last{justify-content:space-between}.last .soft{display:none}.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set>.soft{display:none}.set>span:not(.end){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media (max-width:1080px){.set{gap:11px;padding:5px 12px}.set.own{grid-template-columns:24px 170px minmax(0,1fr)}.set .marks{gap:10px}.last{gap:4px 16px}.badge{gap:9px}.badge.l{left:14px}.badge.r{right:14px}.badge .slot{width:48px;height:48px;padding:5px}.badge .face{width:44px;height:44px}}
 
