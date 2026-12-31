@@ -177,6 +177,13 @@ impl Engine {
         c
     }
 
+    /// turns all the engine's scripts into code once, so that the first start after an update is as quick as the next ones
+    pub fn warm(&self) {
+        if self.own {
+            let _ = self.python().args(["-m", "compileall", "-q"]).arg(self.app.join("Contents/Resources/backend/scripts")).output();
+        }
+    }
+
     /// a question with one answer
     pub fn ask(&self, args: &[&str]) -> Result<Value, String> {
         let out = self.command(args).output().map_err(|_| "Blockintosh did not start.".to_string())?;
@@ -323,6 +330,43 @@ with (DATA / 'operation.lock').open('a') as lock:
         all
     }
 
+    /// looks whether all of Minecraft's files are there and as big as they should be (0.8 seconds)
+    pub fn whole(&self, game: &str) -> Result<bool, String> {
+        const LOOK: &str = "import sys
+sys.path.insert(0, 'scripts')
+import launcher_installation as i
+try:
+    i.verify(sys.argv[1])
+except RuntimeError:
+    print('broken')
+else:
+    print('whole')
+";
+        let out = self.python().args(["-c", LOOK, game]).output().map_err(|_| "Blockintosh did not start.".to_string())?;
+        match String::from_utf8_lossy(&out.stdout).trim() {
+            "whole" => Ok(true),
+            "broken" => Ok(false),
+            _ => Err("I couldn't look at Minecraft's files.".into()),
+        }
+    }
+    /// gets the same Minecraft again when some of its files are broken, and then throws the broken one away. True: it had to
+    pub fn mend_game(&self, tell: impl FnMut(Value), broken: impl FnOnce() -> Result<(), String>) -> Result<bool, String> {
+        let of = |all: &Value| newest(all).and_then(|b| Some((b["path"].as_str()?.to_string(), b["version"].as_str()?.to_string())));
+        let (path, version) = of(&self.ask(&["status"])?["installed"]).ok_or("Minecraft is not installed yet.")?;
+        if self.whole(&path)? {
+            return Ok(false);
+        }
+        broken()?;
+        self.get_game(Some(&version), tell)?;
+        let now = self.ask(&["status"])?["installed"].clone();
+        let new = now.as_array().into_iter().flatten().any(|b| b["version"] == version.as_str() && b["edition"] == "release" && b["path"] != path.as_str());
+        if !new {
+            return Err("Minecraft's files are still broken. Please try again later.".into());
+        }
+        self.set(&["delete-build", "--game-dir", &path])?;
+        Ok(true)
+    }
+
     /// Minecraft's com.mojang folder, as Blockintosh told it
     pub fn place() -> Result<PathBuf, String> {
         if let Some(p) = PLACE.lock().unwrap().clone() {
@@ -334,6 +378,10 @@ with (DATA / 'operation.lock').open('a') as lock:
     }
 }
 static PLACE: Mutex<Option<PathBuf>> = Mutex::new(None);
+/// the folder with one folder for each player (Users/<number>): their worlds and pictures are in there
+pub fn users() -> Result<PathBuf, String> {
+    Engine::place()?.ancestors().nth(3).map(Path::to_path_buf).ok_or("Minecraft has no folder yet. Start it once.".into())
+}
 /// the way into each world the page knows, by its key: the page itself never gets the numbers of players
 static LINKS: Mutex<std::collections::BTreeMap<String, String>> = Mutex::new(std::collections::BTreeMap::new());
 fn remember(world: &Value) {
@@ -460,6 +508,12 @@ fn kind(words: &str) -> String {
         "Microsoft's servers did not answer. Check your internet and try again.".into()
     } else if has(&["unified sign-in", "no longer accepts", "Store sign-in is still required", "exchange MS token"]) {
         "Microsoft did not accept the saved sign-in. Sign in once more and Minecraft starts by itself.".into()
+    } else if has(&["Too many devices"]) {
+        "Too many devices use your Microsoft account. Take an old one off the list, then press Play again.".into()
+    } else if has(&["missing or incomplete game files", "installation verification failed"]) {
+        "Some of Minecraft's files are broken. Press Repair: your worlds stay as they are.".into()
+    } else if has(&["not enough free space"]) {
+        "Your disk is full. Make some room and try again.".into()
     } else if has(&["Another launcher operation"]) {
         "Blockintosh is busy with something else. Close its window and try again.".into()
     } else {
@@ -522,6 +576,10 @@ fn last_error(text: &str) -> Option<String> {
 fn plain(text: &str) -> Option<String> {
     let line = text.lines().rev().map(str::trim).find(|l| !l.is_empty())?;
     let line = line.split_once("Error: ").map_or(line, |(_, rest)| rest);
+    // (these carry a link or a folder, and are worth telling all the same: `kind` says them without it)
+    if ["Too many devices", "not enough free space"].iter().any(|w| line.contains(w)) {
+        return Some(line.to_string());
+    }
     (!line.contains('/') && !line.starts_with("File ") && line.len() < 240).then(|| line.to_string())
 }
 
@@ -606,6 +664,10 @@ mod tests {
         assert!(!kind("xbl_preauth: device.auth POST failed").contains("xbl"));
         assert!(kind("The Microsoft Store operation could not complete. Retry unified sign-in if needed.").contains("once more"));
         assert_eq!(kind("Close Minecraft first."), "Close Minecraft first.");
+        let said = |text: &str| kind(&plain(text).unwrap());
+        assert!(said("Too many devices are linked to this Microsoft account, so Microsoft will not license the game to this Mac. Remove a device you no longer use at https://account.microsoft.com/devices/content, then try again.").starts_with("Too many devices use"));
+        assert_eq!(said("RuntimeError: Minecraft download stopped because there is not enough free space in /Users/x/games. Free 3 GB."), "Your disk is full. Make some room and try again.");
+        assert!(said("RuntimeError: Minecraft has missing or incomplete game files. Reinstall this same build to repair its assets before launching. Your worlds have not been modified.").contains("Press Repair"));
     }
 
     #[test]

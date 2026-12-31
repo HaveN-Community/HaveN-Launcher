@@ -4,7 +4,6 @@
 use crate::sensors;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::PathBuf;
-use std::process::Command;
 use std::time::Instant;
 
 /// macOS's own count for a process (libproc's rusage_info_v0)
@@ -70,8 +69,34 @@ fn size(line: &str) -> Option<[u32; 2]> {
 fn find(all: &str, name: &str) -> Option<i32> {
     all.lines().find(|l| l.ends_with(name)).and_then(|l| l.split_whitespace().next()?.parse().ok())
 }
-fn programs() -> String {
-    Command::new("/bin/ps").args(["-axo", "pid=,comm="]).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default()
+/// every program of this player, by the name it was started with: the same list as `ps -axo pid=,comm=` gives, but without starting a
+/// program for it. (A program of somebody else tells its name to nobody, and is not in it)
+pub fn programs() -> String {
+    // SAFETY: macOS writes at most as many numbers as there is room for
+    let all = unsafe {
+        let mut all = vec![0i32; libc::proc_listallpids(std::ptr::null_mut(), 0).max(0) as usize + 64];
+        let n = libc::proc_listallpids(all.as_mut_ptr().cast(), (all.len() * 4) as i32).max(0) as usize;
+        all.truncate(n);
+        all
+    };
+    let (mut told, mut room) = (String::new(), vec![0u8; 1 << 20]);
+    for pid in all {
+        if let Some(name) = started_as(pid, &mut room) {
+            told.push_str(&format!("{pid} {name}\n"));
+        }
+    }
+    told
+}
+/// the first of a program's own words. Before it macOS puts how many there are, and the file it came from
+fn started_as(pid: i32, room: &mut [u8]) -> Option<String> {
+    let (mut what, mut size) = ([libc::CTL_KERN, libc::KERN_PROCARGS2, pid], room.len());
+    // SAFETY: at most `size` bytes are written into `room`
+    let went = unsafe { libc::sysctl(what.as_mut_ptr(), 3, room.as_mut_ptr().cast(), &mut size, std::ptr::null_mut(), 0) };
+    let words = room.get(4..size).filter(|_| went == 0)?;
+    let file = words.iter().position(|b| *b == 0)?;
+    let from = file + words[file..].iter().position(|b| *b != 0)?;
+    let name = words[from..].split(|b| *b == 0).next()?;
+    (!name.is_empty()).then(|| String::from_utf8_lossy(name).replace('\n', " "))
 }
 /// Minecraft's own process, asked without Blockintosh
 pub fn game() -> Option<i32> {

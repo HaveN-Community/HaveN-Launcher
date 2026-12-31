@@ -1,52 +1,104 @@
-/* The realm's own interface, drawn by the page: gray windows, slots, flat buttons, dark panels, the loading screen's bars. --p is one of the realm's pixels. The colours are those of the pack (flat.py HUES, book_page.py, settings_page.py). */
+/* The realm's own interface, drawn by the page: gray windows with a coloured band, slots, flat buttons, dark panels, the loading screen's bars.
+   The colours are those of the pack (flat.py HUES, book_page.py, settings_page.py).
+   --p is one of the realm's pixels; app.js makes it a whole number of the screen's dots (3px at the normal size).
+   How big everything is drawn comes from the window's size (src/fit.rs), so these numbers are for a page of about 1080 to 1400 by 610 to 860. */
 @font-face{font-family:HaveN;src:url(art/haven.ttf)}
-:root{--p:3px;--window:#c6c6c6;--ink:#404040;--dark:#1c1d21;--dark2:#24262b;--head:#33353c;--soft:#a8acb8;color-scheme:dark}
+:root{--p:3px;--side:232px;--window:#c6c6c6;--ink:#404040;--dark:#1c1d21;--dark2:#24262b;--head:#33353c;--soft:#a8acb8;
+  --brand:#b45cff,#7d8ff2 30%,#58c8ff 65%,#e8f6ff;--ice:#1c3a66,#9fdcff,#1c3a66;color-scheme:dark}
 *{box-sizing:border-box;margin:0;font-weight:400;font-synthesis:none}
 html,body{height:100%;overflow:hidden}
 img,svg,canvas,a{-webkit-user-drag:none}
-body{display:grid;grid-template-columns:234px minmax(0,1fr);background:#050508;color:#fff;font:16px/22px HaveN,ui-monospace,monospace;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;cursor:default;text-shadow:2px 2px 0 #3f3f3f}
+body{display:grid;grid-template-columns:var(--side) minmax(0,1fr);background:#050508;color:#fff;font:16px/22px HaveN,ui-monospace,monospace;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;cursor:default;text-shadow:2px 2px 0 #3f3f3f}
 button{font:inherit;color:inherit;text-shadow:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
 button:disabled{cursor:default}
-:focus-visible{outline:var(--p) solid #fff;outline-offset:0}
+:focus-visible{outline:var(--p) solid #fff;outline-offset:0}.btn:focus-visible,.field:focus-visible{outline-offset:calc(-1*var(--p))}
 main{position:relative;height:100vh;overflow:hidden;outline:0}
 h1,h2,h3{font-size:inherit;line-height:inherit}
 .tint{background:linear-gradient(rgba(255,255,255,.2) 37.5%,rgba(255,255,255,.1) 37.5% 50%,rgba(255,255,255,.04) 50% 62.5%,rgba(0,0,0,.05) 62.5% 75%,rgba(0,0,0,.12) 75%),var(--ink);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(.125em .125em 0 rgba(10,8,18,.75))}
 .soft{color:var(--soft)}
-/* slots and buttons */
+.name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------------------------------------------------------------- the realm's hues: a dark line, a bright rim, one tone, a darker foot */
+.btn{--line:#2b2b2b;--rim:#a8a8a8;--face:#757575;--foot:#505050}
+.gray{--line:#2b2b2b;--rim:#a8a8a8;--face:#757575;--foot:#505050}.slate{--line:#15161a;--rim:#686e7a;--face:#3c4049;--foot:#25282e}
+.green{--line:#1a2c1c;--rim:#97b983;--face:#557f45;--foot:#335632}.darkgreen{--line:#14201a;--rim:#7fa374;--face:#3f6340;--foot:#243f2b}
+.blue{--line:#17223a;--rim:#8caace;--face:#4a6c9c;--foot:#2c4570}.darkblue{--line:#111a2b;--rim:#7390b4;--face:#37527a;--foot:#202f50}
+.gold{--line:#33200f;--rim:#d0ac5c;--face:#a67a30;--foot:#6c431d}.yellow{--line:#251b10;--rim:#a99456;--face:#705c2c;--foot:#48371c}
+.red{--line:#2e141b;--rim:#c98070;--face:#8f4340;--foot:#5a2832}.purple{--line:#1e1230;--rim:#a384ca;--face:#664890;--foot:#3c2a66}
+
+/* ---------------------------------------------------------------- slots and buttons */
 .slot{display:grid;place-items:center;background:#8b8b8b;box-shadow:inset var(--p) var(--p) #373737,inset calc(-1*var(--p)) calc(-1*var(--p)) #fff}
 .slot img{object-fit:contain;max-width:100%;max-height:100%;pointer-events:none}
-.slot.gold{background:linear-gradient(#a8843f,#dcc68d)}.slot.green{background:linear-gradient(#4a7044,#9dc296)}
+.slot.gold{background:linear-gradient(#a8843f,#dcc68d)}.slot.green{background:#5d8546}
 .slot.shut{background:#5e5e62;box-shadow:inset var(--p) var(--p) #373737,inset calc(-1*var(--p)) calc(-1*var(--p)) #8a8a8e}
 .slot[aria-pressed=true],.slot:not(.shut):hover{box-shadow:inset 0 0 0 var(--p) #fff}
 .sign{width:24px;height:27px}
-.btn{--line:#2b2b2b;--rim:#a8a8a8;--face:#757575;--foot:#505050;display:inline-grid;grid-auto-flow:column;place-content:center;align-items:center;gap:10px;min-height:48px;padding:0 20px var(--p);text-align:center;background:var(--face);border:var(--p) solid var(--line);box-shadow:inset 0 calc(-2*var(--p)) var(--foot),inset 0 var(--p) var(--rim),inset var(--p) 0 var(--rim)}
-.btn.green{--line:#1a2c1c;--rim:#97b983;--face:#557f45;--foot:#335632}.btn.blue{--line:#17223a;--rim:#8caace;--face:#4a6c9c;--foot:#2c4570}
-.btn.gold{--line:#33200f;--rim:#d0ac5c;--face:#a67a30;--foot:#6c431d}.btn.red{--line:#2e141b;--rim:#c98070;--face:#8f4340;--foot:#5a2832}
+.btn{display:inline-grid;grid-auto-flow:column;place-content:center;align-items:center;gap:10px;min-height:48px;padding:0 20px var(--p);text-align:center;white-space:nowrap;background:var(--face);border:var(--p) solid var(--line);box-shadow:inset 0 calc(-2*var(--p)) var(--foot),inset 0 var(--p) var(--rim),inset var(--p) 0 var(--rim);transition:filter .1s}
 .btn:not(:disabled):hover{filter:brightness(1.12)}
 .btn:not(:disabled):active{padding-bottom:0;box-shadow:inset 0 calc(-1*var(--p)) var(--foot),inset 0 calc(2*var(--p)) var(--line),inset 0 calc(3*var(--p)) var(--rim),inset var(--p) 0 var(--rim)}
-.btn:disabled{--line:#2b2b2b;--rim:#a8a8a8;--face:#757575;--foot:#505050;color:#c6c6c6}
+.btn:disabled{--line:#2b2b2b;--rim:#a8a8a8;--face:#757575;--foot:#505050;color:#dcdcdc}
+.btn .icon,.btn .sign{width:18px;height:20px}
 .plate{max-width:290px;padding:2px 9px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#474c6b;border:var(--p) solid #d8dbdf;border-bottom-color:#787092}
-/* the side: the purple of the app's own icon, with the logo's colours down its edge. A page is a flat button as in the realm's windows, its picture in a slot; the open one is green */
-.side{position:relative;z-index:2;display:flex;flex-direction:column;height:100vh;padding:42px calc(12px + var(--p)) 12px 12px;background:linear-gradient(#411e7c,#1c0f38)}
-.side::after{content:"";position:absolute;top:0;right:0;bottom:0;width:var(--p);background:linear-gradient(#b45cff,#7d8ff2 30%,#58c8ff 65%,#e8f6ff)}
-.grip{position:absolute;inset:0 0 auto;height:42px}
-.mark{display:block;flex:none;width:104px;margin:0 auto 16px;pointer-events:none}
-.tabs{flex:1;display:flex;flex-direction:column;gap:14px;min-height:0}
-.tabs>div{display:grid;gap:4px}.tabs>div:last-child{margin-top:auto}
-.tabs button{--line:#170b2e;--rim:#7a59bd;--face:#4b2d8a;--foot:#2f1a5c;display:grid;grid-template-columns:var(--s) minmax(0,1fr);align-items:center;gap:12px;height:calc(var(--s) + 7*var(--p));padding:calc(2*var(--p)) 8px calc(3*var(--p)) calc(2*var(--p));color:#e3dbf7;text-shadow:2px 2px 0 #1a0d35;white-space:nowrap;background:var(--face);border:var(--p) solid var(--line);box-shadow:inset 0 calc(-2*var(--p)) var(--foot),inset 0 var(--p) var(--rim),inset var(--p) 0 var(--rim)}
-/* (--s: the slot. It is square, and has one of the realm's pixels of room on every side of the button's face) */
-.tabs{--s:41px}/* (its dark upper edge melts into the button, so in the exact middle it looks too low) */
-.tabs .slot{width:var(--s);height:var(--s);padding:5px;position:relative;top:-2px}
-.tabs .slot img{width:100%;height:100%;min-height:0;min-width:0}
-.tabs button:hover{color:#fff;filter:brightness(1.15)}
-.tabs button:active{padding-top:calc(3*var(--p));padding-bottom:calc(2*var(--p));box-shadow:inset 0 calc(-1*var(--p)) var(--foot),inset 0 var(--p) var(--rim),inset var(--p) 0 var(--rim)}
-.tabs [aria-current]{--line:#1a2c1c;--rim:#97b983;--face:#557f45;--foot:#335632;color:#fff;text-shadow:2px 2px 0 #26361f}
-.tabs [aria-current] .slot{background:linear-gradient(#4a7044,#9dc296)}
-/* home: the realm's loading screen */
+.face{flex:none;width:38px;height:38px;background:#5d6070;display:grid;place-items:center;box-shadow:0 0 0 var(--p) #0e0f12;overflow:hidden}.face img{width:100%;height:100%}
+.lamp{display:inline-block;flex:none;width:10px;height:10px;margin-right:8px;background:#6d7280;box-shadow:inset -3px -3px #0004,2px 2px #0e0f12}.lamp.on{background:#86d858}
+/* the realm's bar, in ten parts */
+.xp{position:relative;display:block;height:15px;margin-top:10px;overflow:hidden;background:linear-gradient(#273329 33%,#13201a 33% 66%,#263229 66%);border:var(--p) solid #0e1110}
+.xp i{display:block;height:100%;transform-origin:left;background:linear-gradient(#74a74a 33%,#aeee7a 33% 66%,#699843 66%);transition:transform .4s linear}
+.xp::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 3px),#0e1110 calc(10% - 3px) 10%)}
+.squares{display:grid;grid-template-columns:repeat(3,8px);gap:3px;flex:none}
+/* (it changes in ten steps a turn, not sixty times a second: a download may take a quarter of an hour) */
+.squares i{height:8px;background:#aeee7a;opacity:.18;animation:sq 1.2s steps(10) infinite}
+.squares i:nth-child(5){visibility:hidden}
+@keyframes sq{0%{opacity:1}60%,100%{opacity:.18}}
+
+/* ---------------------------------------------------------------- the side: the purple of the app's own icon, with the logo's colours down its edge.
+   A page is a slot and its name. Only the open one stands on a plate, the realm's green, with its slot in a white frame; the plate slides there (app.js: rail).
+   Every number is a step of 4, and the first 48 points belong to the window's own three buttons */
+.side{position:relative;z-index:6;display:flex;flex-direction:column;height:100vh;padding:46px calc(12px + var(--p)) 12px 12px;background:linear-gradient(#431f7f,#190e33);text-shadow:2px 2px 0 #1a0d35;--s:34px;--row:44px}
+.side::after{content:"";position:absolute;top:0;right:0;bottom:0;width:var(--p);background:linear-gradient(var(--brand))}
+.grip{position:absolute;inset:0 0 auto;height:46px}
+.mark{display:block;flex:none;width:84px;margin:0 auto 14px;pointer-events:none}
+.tabs{flex:1;display:flex;flex-direction:column;gap:16px;min-height:0}
+.part{display:grid;gap:4px}
+/* (no z-index on a row: its plate lies under it all, and a click on it still finds the row) */
+.go{position:relative;flex:none;display:grid;grid-template-columns:var(--s) minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;height:var(--row);padding:0 10px 0 6px;color:#e2daf6;white-space:nowrap;transition:background .1s,color .1s}
+.go .slot{width:var(--s);height:var(--s);padding:5px}
+.go .slot img{width:100%;height:100%;min-height:0;min-width:0}
+.go:not([aria-current]):hover{color:#fff;background:#ffffff14}
+.go:active>*,.fold:active>*,button.news:active>*{transform:translateY(var(--p))}
+.go:focus-visible{outline-offset:calc(-1*var(--p))}
+.go .end{display:flex;align-items:center;min-width:24px;justify-content:center;padding:0 7px 2px;color:#b6e08f;background:#0f081f8c}
+.go .end:has(.lamp){position:absolute;top:3px;left:calc(var(--s) + 1px);min-width:0;padding:0;background:none}.go .end .lamp{margin:0;box-shadow:inset -3px -3px #0004,0 0 0 2px #0e0f12}
+.go[aria-current]{color:#fff;text-shadow:2px 2px 0 #26361f}
+.go[aria-current]::before{content:"";position:absolute;inset:0;z-index:-1;background:#557f45;box-shadow:inset 0 var(--p) #97b983,inset 0 calc(-1*var(--p)) #335632}
+.go[aria-current] .slot{background:#5d8546;box-shadow:inset 0 0 0 var(--p) #fff}
+.go[aria-current] .end{color:#fff;background:#26361f8c}.go[aria-current] .end:has(.lamp){background:none}
+.tip{display:none}
+/* its foot: what is going on, the settings, and the button that makes it slim */
+.below{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;margin-top:12px}
+.fold{display:grid;place-items:center;width:32px;height:var(--row);opacity:.8;transition:opacity .1s,background .1s}.fold:hover{opacity:1;background:#ffffff14}.fold .sign{width:16px;height:18px}
+.news{position:relative;grid-column:1/-1;display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 10px;align-items:center;min-height:56px;margin-bottom:8px;padding:7px 10px 8px 9px;text-align:left;background:#0f081f;border:var(--p) solid;border-image:linear-gradient(90deg,#7a59bd,#58c8ff) 1;transition:background .1s}
+button.news:hover{background:#24124a}
+.news .icon{width:24px;height:26px;margin-left:2px}.news .squares{margin-left:2px}
+.news b{line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.news .soft{line-height:20px;color:#b9abda;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.news>span:nth-child(2){display:grid;min-width:0}
+.news .xp{grid-column:1/-1;height:12px;margin:5px 0 0}
+/* slim: only the slots, as wide as the window's own three buttons need it. By itself in a small window, or when the player wants it so. The name comes out beside the mouse */
+.slim{--side:80px}
+.slim .mark{width:50px}
+.slim .go{grid-template-columns:var(--s);justify-content:center;padding:0}
+.slim .go>.name{display:none}
+.slim .go .end{position:absolute;top:0;right:0;min-width:0;padding:0 5px 1px;line-height:16px;color:#1d2a18;text-shadow:none;background:#86d858}.slim .go .end:has(.lamp){left:auto;right:4px}
+.slim .below{grid-template-columns:minmax(0,1fr)}.slim .fold{width:100%;height:30px}
+.slim .news{grid-template-columns:minmax(0,1fr);justify-items:center;min-height:0;padding:7px 4px}.slim .news>span:nth-child(2){display:none}.slim .news .xp{width:100%}.slim .news .icon,.slim .news .squares{margin:0}
+.slim .tip{position:absolute;left:calc(100% + 12px);top:50%;translate:0 -50%;padding:7px 13px 9px;color:#fff;text-shadow:2px 2px 0 #1a0d35;white-space:nowrap;background:#2a1555;border:var(--p) solid;border-image:linear-gradient(90deg,#b45cff,#58c8ff) 1;pointer-events:none}
+.slim .go:hover .tip,.slim .go:focus-visible .tip,.slim .news:hover .tip,.slim .news:focus-visible .tip{display:block}
+
+/* ---------------------------------------------------------------- home: the realm's loading screen */
 .views{position:absolute;inset:0}
 .views img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.views .new{animation:come 1.2s both}@keyframes come{from{opacity:0}}
 .bar{position:absolute;left:0;right:0;background:#050508}
-.bar::after{content:"";position:absolute;left:0;right:0;height:var(--p);background:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66)}
+.bar::after{content:"";position:absolute;left:0;right:0;height:var(--p);background:linear-gradient(90deg,var(--ice))}
 .bar.top{top:0;height:92px}.bar.top::after{bottom:0}.bar.low{bottom:0;height:86px}.bar.low::after{top:0}
 .title{position:absolute;top:10px;left:50%;width:min(38%,400px);translate:-50% 0;pointer-events:none}
 /* at the top left where one plays, at the right who plays: a picture and two lines each, the same on both sides */
@@ -55,180 +107,233 @@ h1,h2,h3{font-size:inherit;line-height:inherit}
 .badge .slot{width:58px;height:58px;padding:7px}.badge .slot img{width:100%;height:100%;min-width:0;min-height:0}.badge .face{width:52px;height:52px;margin:3px}.badge .plate{justify-self:end;max-width:100%}
 .badge:hover .soft{color:#fff}.badge:hover .slot,.badge:hover .face{box-shadow:0 0 0 var(--p) #fff}
 .badge-in{position:absolute;top:20px;right:20px}
-.lamp{display:inline-block;flex:none;width:10px;height:10px;margin-right:8px;background:#6d7280;box-shadow:inset -3px -3px #0004,2px 2px #0e0f12}.lamp.on{background:#86d858}
-.box{position:absolute;left:50%;bottom:26px;translate:-50% 0;width:min(660px,calc(100% - 40px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;align-items:center;padding:20px 22px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66) 1}
-.box p{margin-top:8px;text-wrap:pretty}
-.now{display:flex;gap:12px;align-items:center;color:var(--soft)}
-.play{min-width:232px;height:88px;font-size:32px;line-height:32px;text-shadow:4px 4px 0 #26361f;padding:0 26px var(--p)}
-.play.blue{text-shadow:4px 4px 0 #1f2f48}.play:disabled{text-shadow:4px 4px 0 #3a3a3a}.play.long{font-size:24px}
+/* the panel with the big button: at the left what is going on, or where one can go right on */
+.box{position:absolute;left:50%;bottom:22px;translate:-50% 0;width:min(700px,calc(100% - 40px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 24px;align-items:center;padding:16px 20px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1}
+.box h1{display:flex;align-items:center;gap:12px;font-size:20px;line-height:26px}
+.box .says{min-width:0}.box .says>p{margin-top:6px;color:var(--soft);text-wrap:pretty}
+.play{min-width:232px;height:82px;font-size:32px;line-height:32px;text-shadow:4px 4px 0 #26361f;padding:0 26px var(--p)}
+.play.blue{text-shadow:4px 4px 0 #1f2f48}.play.red{text-shadow:4px 4px 0 #40191b}.play:disabled{text-shadow:4px 4px 0 #3a3a3a}.play.long{font-size:24px}
+.with{display:grid;gap:7px;justify-items:center}.with .soft{white-space:nowrap}
+.into{display:grid;gap:3px;margin:7px -8px 0}
+.into button{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:13px;align-items:center;height:56px;padding:0 10px 0 8px}
+.into button:hover{background:#1b2436}.into .shot-in{width:76px;height:43px;aspect-ratio:auto;box-shadow:0 0 0 var(--p) #2b2d34}.into button:hover .shot-in{box-shadow:0 0 0 var(--p) #fff}.into .shot-in .none{padding:3px}
+.into .sign{width:16px;height:18px;opacity:.35}.into button:hover .sign{opacity:1}
 .marks{display:flex;flex-wrap:wrap;gap:4px 18px}.marks span{display:inline-flex;align-items:center;gap:7px}.marks .sign{width:16px;height:18px}
-.squares{display:grid;grid-template-columns:repeat(3,8px);gap:3px;flex:none}
-.squares i{height:8px;background:#263229;animation:sq 1.2s infinite}
-.squares i:nth-child(5){visibility:hidden}
-@keyframes sq{0%{background:#f4ffdf}12%{background:#aeee7a}35%{background:#3b7d46}60%,100%{background:#263229}}
-.xp{position:relative;height:15px;margin-top:10px;background:linear-gradient(#273329 33%,#13201a 33% 66%,#263229 66%);border:var(--p) solid #0e1110}
-.xp i{display:block;height:100%;background:linear-gradient(#74a74a 33%,#aeee7a 33% 66%,#699843 66%)}
-.xp::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 3px),#0e1110 calc(10% - 3px) 10%)}
-/* a window of the realm */
-.back{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.42)}
-.win{position:absolute;inset:34px 22px 22px;display:flex;flex-direction:column;padding:15px 21px 21px;background:var(--window)}
-.win>header{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:34px;margin-bottom:9px}
-.win h1{font-size:24px;line-height:28px;color:var(--ink);text-shadow:none}
+/* the way to the first game, in three steps */
+.steps{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:11px;padding:0;list-style:none}.steps li{display:flex;align-items:center;gap:9px;color:#8d919d;white-space:nowrap}
+.steps i{display:grid;place-items:center;width:26px;height:26px;font-style:normal;background:#24262b;box-shadow:inset 0 0 0 var(--p) #3c4049}.steps i .sign{width:16px;height:18px}
+.steps .done{color:#86d858}.steps .done i{background:#335632;box-shadow:inset 0 0 0 var(--p) #557f45}.steps .now{color:#fff}.steps .now i{background:#4a6c9c;box-shadow:inset 0 0 0 var(--p) #8caace}
+/* one line under it all, when something would make the game slow */
+.heed{grid-column:1/-1;margin:13px -20px -16px;padding:8px 20px 10px;color:#ffd24a;text-align:center;background:#17130a;border-top:var(--p) solid #3a2f14;text-wrap:balance}
+.heed button{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.heed.calm{color:var(--soft);background:#0b0c12;border-color:#1b2436}
+/* what play starts (for makers): a green word, and its choices above it while the mouse is there */
+.choices{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:8px;color:var(--soft)}
+.choice{position:relative;white-space:nowrap}.choice .chosen,.choice .only{color:#86d858}
+.chosen:hover,.choice:focus-within .chosen{text-decoration:underline;text-underline-offset:4px}
+.others{position:absolute;z-index:3;left:0;bottom:100%;display:none;min-width:200px;padding:6px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1}
+.choice:hover .others,.choice:focus-within .others{display:grid}
+.others button{display:flex;align-items:center;gap:10px;padding:7px 10px;color:#fff}.others .sign,.others i{flex:none;width:16px;height:18px}
+.others button[aria-pressed=true]{color:#86d858}.others button:not(:disabled):hover{background:#3a3e48}.others button:disabled{color:#7d818c}
+
+/* ---------------------------------------------------------------- a window of the realm: gray, its title dark on it, the player's name at the right.
+   Nothing ever stands behind the title: the realm had a coloured band there for some hours, and the user took it out of every menu */
+/* (only this window is round at its corners, in steps of one pixel as the game's own; what is in it has square ones: the user, 31 December) */
+/* (dark by being see-through over black: a filter would be worked out anew with every picture the page draws) */
+.back{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.back:has(~.menu){opacity:.42}
+.win{position:absolute;inset:28px max(20px,calc(50% - 620px)) 20px;display:flex;flex-direction:column;padding:12px 18px 18px;background:
+  linear-gradient(#373737 0 0) calc(3*var(--p)) 0/calc(100% - 6*var(--p)) var(--p),linear-gradient(#373737 0 0) 0 calc(3*var(--p))/var(--p) calc(100% - 6*var(--p)),
+  linear-gradient(#fff 0 0) calc(3*var(--p)) 100%/calc(100% - 6*var(--p)) var(--p),linear-gradient(#fff 0 0) 100% calc(3*var(--p))/var(--p) calc(100% - 6*var(--p)),
+  linear-gradient(#373737 0 0) var(--p) var(--p)/calc(2*var(--p)) var(--p),linear-gradient(#8b8b8b 0 0) calc(100% - var(--p)) var(--p)/calc(2*var(--p)) var(--p),
+  linear-gradient(#8b8b8b 0 0) var(--p) calc(100% - var(--p))/calc(2*var(--p)) var(--p),linear-gradient(#fff 0 0) calc(100% - var(--p)) calc(100% - var(--p))/calc(2*var(--p)) var(--p),
+  linear-gradient(#373737 0 0) var(--p) calc(2*var(--p))/var(--p) var(--p),linear-gradient(#8b8b8b 0 0) calc(100% - var(--p)) calc(2*var(--p))/var(--p) var(--p),
+  linear-gradient(#8b8b8b 0 0) var(--p) calc(100% - calc(2*var(--p)))/var(--p) var(--p),linear-gradient(#fff 0 0) calc(100% - var(--p)) calc(100% - calc(2*var(--p)))/var(--p) var(--p),
+  linear-gradient(var(--window) 0 0) 50% 50%/calc(100% - 2*var(--p)) calc(100% - 2*var(--p)),linear-gradient(var(--window) 0 0) 50% 50%/calc(100% - 2*var(--p)) calc(100% - 4*var(--p));background-repeat:no-repeat}
+.win>header{flex:none;display:flex;justify-content:space-between;align-items:center;gap:16px;height:38px;margin-bottom:9px}
+.win h1{font-size:24px;line-height:28px;white-space:nowrap;color:var(--ink);text-shadow:none}
 .win>header h1,.win>header .plate{pointer-events:none}
-.tools{display:flex;align-items:center;gap:6px;min-width:0}.tools>.face{width:32px;height:32px;margin:0 3px 0 6px}.hint{color:var(--ink);text-shadow:none;white-space:nowrap}.tools .btn{min-height:36px;padding:0 16px var(--p)}
-.fill{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8b8b8b #373737}
-.panel{background:var(--dark);border:var(--p) solid;border-color:#373737 #fff #fff #373737}
+.tools{display:flex;align-items:center;gap:6px;min-width:0}.tools>.face{width:30px;height:30px;margin:0 3px 0 5px}.tools .btn{min-height:36px;padding:0 14px var(--p)}
+.fill{flex:1;min-width:0;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8b8b8b #373737}
+.panel{position:relative;background:var(--dark);border:var(--p) solid;border-color:#373737 #fff #fff #373737}
+/* (what is in a panel scrolls inside of its line) */
+.panel:has(>.fill){display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);min-width:0;min-height:0}.win>.panel:has(>.fill),.side-by>.panel{flex:1}
 .row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 14px;text-align:left}
 .row:nth-child(odd){background:var(--dark2)}
 .row.top{min-height:34px;padding-top:4px;padding-bottom:4px;background:var(--head);color:var(--soft)}
-button.row:not(:disabled):hover{background:#3a3e48}
+button.row{transition:background .1s}button.row:not(:disabled):hover{background:#3a3e48}
 .row .end{margin-left:auto;flex:none}
-.foot{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;margin-top:9px}
-.foot .btn{min-height:54px}
-.under{color:var(--ink);text-shadow:none;margin-top:12px}
+.row.tall{min-height:62px}.what{display:grid;min-width:0}.row .end{padding-left:14px}
+.what .soft{text-wrap:pretty}
+/* (buttons beside each other touch, and share one line) */
+.foot{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin-top:9px}.foot>.btn+.btn,.places>.btn+.btn,.acts>.btn+.btn,.foot>.field+.btn{margin-left:calc(-1*var(--p))}
+.foot .btn{min-height:52px;padding:0 10px var(--p)}
+.under{color:var(--ink);text-shadow:none;margin-top:10px;text-wrap:pretty}
 .under button{text-decoration:underline;text-underline-offset:4px}
-/* season 1: the quests page */
-.quests{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;flex:1;min-height:0}
+.list{display:flex;flex-direction:column}.list .row{flex:none}
+.num{flex:none;width:26px}
+.value{color:#9fdcff}
+.fill>.row{flex:none}
+.empty{display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;padding:20px;height:100%}
+.empty img{height:min(30vh,220px)}.empty h2{font-size:20px;line-height:26px}.empty p{max-width:46ch;color:var(--soft);text-wrap:balance}.empty .btn{margin-top:6px}
+.empty .squares{margin-bottom:4px}
+.empty.low{height:auto;min-height:100%}.empty.low img{height:78px}.empty>.icon{width:60px;height:65px;margin-bottom:4px}
+/* what is open: green, with a white line at its foot, as the tabs of the realm */
+.open-now,.btn[aria-current]{box-shadow:inset 0 calc(-1*var(--p)) #fff,inset 0 var(--p) var(--rim),inset var(--p) 0 var(--rim)}
+/* there is more below: the last lines melt away (app.js: more) */
+.more{-webkit-mask:linear-gradient(#000 calc(100% - 54px),#0004);mask:linear-gradient(#000 calc(100% - 54px),#0004)}
+/* a page comes in, a little from below */
+.in>.win>:not(header),.in>.menu{animation:in .16s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+
+/* ---------------------------------------------------------------- season 1: the quests page */
+.quests{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;flex:1;min-height:0}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);min-height:0}
 .grid .slot{position:relative;min-height:0;min-width:0;padding:10px;overflow:hidden}
 .grid .slot>img:first-child{width:100%;height:100%}
 .grid .shut>img:first-child{filter:brightness(.6) saturate(.6)}
-.grid .lock{position:absolute;right:9px;bottom:9px;height:44px}
-.card{display:flex;flex-direction:column;position:relative;overflow-y:auto}
-.card::before{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:var(--stripe)}
-.card .who{display:flex;gap:14px;align-items:flex-end;padding:14px 16px 0 22px;background:linear-gradient(transparent 60%,rgba(0,0,0,.35))}
-.card .who img{height:min(26vh,210px);object-fit:contain;object-position:bottom;min-width:0;max-width:55%}
-.card .who div{padding-bottom:18px}
-.card .told{padding:14px 18px 18px 22px;display:grid;gap:10px}
+.grid .lock{position:absolute;right:9px;bottom:9px;height:min(44px,34%)}
+.card{display:flex;flex-direction:column}
+.striped::before{content:"";position:absolute;z-index:1;inset:0 auto 0 0;width:6px;background:var(--stripe)}
+.card .who{flex:none;display:flex;gap:14px;align-items:flex-end;padding:12px 16px 0 22px;background:linear-gradient(transparent 60%,rgba(0,0,0,.35))}
+.card .who img{height:clamp(96px,calc(46vh - 176px),210px);object-fit:contain;object-position:bottom;min-width:0;max-width:55%}
+.card .who div{padding-bottom:16px}
+.card .told{padding:13px 18px 16px 22px;display:grid;gap:9px}
 .card h2{font-size:24px;line-height:28px}
 /* the book: what is in it at the left, the text to scroll at the right */
-.book{--b:4px;position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr);color:#3d2b1a;text-shadow:none;background:#f3e6c8;border:var(--b) solid #4a3019;box-shadow:inset 0 0 0 var(--b) #6b4a2b,inset calc(-2*var(--b)) calc(-2*var(--b)) #e2d0a8,inset calc(2*var(--b)) 0 #e2d0a8}
+.book{--b:var(--p);position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr);color:#3d2b1a;text-shadow:none;background:#f3e6c8;border:var(--b) solid #4a3019;box-shadow:inset 0 0 0 var(--b) #6b4a2b,inset calc(-2*var(--b)) calc(-2*var(--b)) #e2d0a8,inset calc(2*var(--b)) 0 #e2d0a8}
 .book::before{content:"";position:absolute;inset:var(--b) 0;left:calc(100%*.72/1.72 - 4*var(--b));width:calc(8*var(--b));background:linear-gradient(90deg,#ecdebc 12.5%,#e4d4ae 12.5% 25%,#d3bf93 25% 37.5%,#a98f63 37.5% 62.5%,#d3bf93 62.5% 75%,#e4d4ae 75% 87.5%,#ecdebc 87.5%);pointer-events:none}
 .toc,.read{position:relative;margin:12px 8px;overflow-y:auto;outline:0}
 .toc{padding:6px 26px 6px 14px;scrollbar-width:none}
 .toc h2{margin:14px 10px 6px;padding-bottom:6px;border-bottom:var(--b) solid #cbb588}.toc h2:first-child{margin-top:0}
 .toc button,.toc .shut{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:32px;padding:3px 10px}
 .toc button:hover{background:#e4d4ae}.toc [aria-current]{color:#f3e6c8;background:#6b4a2b}.toc [aria-current]:hover{background:#6b4a2b}
-.toc .shut{color:#8a7350}.toc .shut img{height:22px;opacity:.75}
-.read{padding:6px 20px 10px 30px;font-size:18px;line-height:28px}
+.toc .shut{color:#7a6240}.toc .shut img{height:22px;opacity:.75}
+.read{padding:6px 20px 10px 30px;font-size:16px;line-height:28px}.read>section{max-width:70ch}
 .read h2{margin-bottom:10px;padding-bottom:7px;font-size:24px;line-height:28px;border-bottom:var(--b) solid #cbb588}.read section+section{margin-top:30px}
 .read p{text-indent:18px;margin-bottom:10px}.read .plain{text-indent:0;color:#7a6240;font-size:16px;line-height:22px}
 .read .ends{display:grid;justify-items:center;text-align:center;padding:16px 0 6px;border-top:var(--b) solid #cbb588}.read .ends img{height:52px;margin-bottom:8px}
 .read::-webkit-scrollbar{width:18px}.read::-webkit-scrollbar-track{background:#d3bf93;border:var(--b) solid #6b4a2b}.read::-webkit-scrollbar-thumb{background:#8a6238;border:var(--b) solid #6b4a2b;box-shadow:inset 2px 2px 0 #b58a55}
-/* how to play, the realm, friends */
+/* how to play */
 .parts .slot img{width:100%;height:100%;min-height:0;min-width:0}
-.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:9px;align-content:start}
-.parts button{display:flex;min-height:104px;align-items:center;gap:14px;padding:9px 14px 9px 9px}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(248px,1fr));gap:9px;align-content:start}
+.parts button{display:flex;min-height:98px;align-items:center;gap:14px;padding:9px 12px 9px 9px;transition:background .1s}
 .parts .what{flex:1}.parts .slot{flex:none;width:72px;height:72px;padding:6px}.parts b{font-size:20px;line-height:26px;color:#fff}.parts .what{gap:3px}
 .parts button:hover{background:var(--head)}.parts button:hover .slot{box-shadow:inset 0 0 0 var(--p) #fff}
 .guide{flex:1;min-height:0;display:grid;grid-template-columns:clamp(180px,22%,240px) minmax(0,1fr);gap:9px}
 .guide nav button{display:block;width:100%;min-height:40px;padding:7px 14px;color:#b6bac6}.guide nav button:nth-child(odd){background:#24262b}
-.guide nav button:hover{color:#fff;background:var(--head)}.guide nav [aria-current]{color:#fff;background:#557f45!important}
+.guide nav button:hover{color:#fff;background:var(--head)}.guide nav [aria-current]{color:#fff;background:#557f45!important;box-shadow:inset 0 var(--p) #97b983,inset 0 calc(-1*var(--p)) #335632}
 .told{padding:16px 20px;outline:0}.told header{display:flex;align-items:center;gap:16px;margin-bottom:12px}.told header .slot{flex:none;width:72px;height:72px;padding:5px}.told h2{font-size:24px;line-height:30px}
-.told h3{margin:4px 0 6px;color:#9fdcff}.told p{margin-bottom:8px;color:#d3d6df;text-wrap:pretty}.told b{color:#fff}.told .gap{height:6px;margin:0}.told p.soft{color:var(--soft)}
+.told h3{margin:4px 0 6px;color:#9fdcff}.told p{max-width:75ch;margin-bottom:8px;color:#d3d6df;text-wrap:pretty}.told b{color:#fff}.told .gap{height:6px;margin:0}.told p.soft{color:var(--soft)}
 .told .dot{position:relative;padding-left:24px}.told .dot::before{content:"";position:absolute;left:2px;top:5px;width:12px;height:12px;background:var(--dot);box-shadow:inset -3px -3px #0004,2px 2px #0e0f12}
 .told .dot b{color:color-mix(in srgb,var(--dot) 75%,#fff)}.told .odds span{display:inline-block;width:62px;color:#86d858}
-.told figure{margin:0 0 16px;background:#0b0c12;border:var(--p) solid #050508}.told video{display:block;width:100%;aspect-ratio:16/9;background:#9cc3f4}.told figcaption{min-height:44px;padding:10px 14px;text-align:center;color:#fff}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;flex:1;min-height:0}
-.shot{width:100%;height:100%;min-height:0;object-fit:cover;border:var(--p) solid #000}
-.list{display:flex;flex-direction:column;overflow-y:auto}.list .row{flex:none}
-.num{flex:none;width:26px}
-.face{flex:none;width:38px;height:38px;background:#5d6070;display:grid;place-items:center;box-shadow:0 0 0 var(--p) #0e0f12;overflow:hidden}.face img{width:100%;height:100%}
-.name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.empty{display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;padding:20px;height:100%}
-.empty img{height:min(32vh,230px)}.empty p{max-width:46ch;color:var(--soft)}
-/* the realm page: its three parts, the dashboard, the plans */
+.told figure{width:min(100%,calc((100vh - 330px)*16/9));margin:0 auto 16px;background:#0b0c12;border:var(--p) solid #050508}.told video{display:block;width:100%;aspect-ratio:16/9;background:#9cc3f4}.told figcaption{min-height:44px;padding:10px 14px;text-align:center;color:#fff}
+
+/* ---------------------------------------------------------------- the realm: its three parts, the dashboard, the plans */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;flex:1;min-height:0}
+.shot{display:block;width:100%;height:100%;min-height:0;object-fit:cover}
+/* HaveN Clash's own card, always first: a frame in the logo's colours, purple over blue to white */
+.hero{position:relative;flex:none;display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:20px;align-items:center;min-height:clamp(132px,24vh,176px);margin-bottom:9px;padding:14px 24px;overflow:hidden;background:#0b0c12;border:calc(2*var(--p)) solid;border-image:linear-gradient(90deg,var(--brand)) 1}
+.hero>*{position:relative}.hero-back{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.42}
+.hero-mark{width:96px}.hero-mark.slot{width:88px;height:88px;padding:9px}.hero h2{font-size:32px;line-height:38px;margin-bottom:4px}.hero-go{display:grid;gap:4px;min-width:200px}
 .two.dash{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
 .count{display:flex;align-items:center;gap:18px;padding:14px 18px;background:linear-gradient(#24262b,#16171b)}
 .count b{font-size:56px;line-height:56px;color:#86d858;text-shadow:4px 4px 0 #1d3315}.count>span{min-width:0}
 .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:9px}
-.plan{display:flex;flex-direction:column;gap:8px;padding:14px}.plan h2{font-size:32px;line-height:36px}.plan b{font-size:24px;line-height:28px}.plan .btn{margin-top:auto;padding:0 8px var(--p)}
-.field{min-width:0;min-height:54px;padding:0 16px;font:inherit;color:#fff;text-shadow:inherit;background:#16171b;border:var(--p) solid;border-color:#373737 #fff #fff #373737;border-radius:0;-webkit-user-select:text;user-select:text}
+.plan{display:flex;flex-direction:column;gap:8px;padding:14px}.plan h2{font-size:32px;line-height:36px}.plan b{font-size:24px;line-height:28px}.plan .btn{margin-top:auto;padding:0 8px var(--p)}.plan div{white-space:nowrap}
+.field{min-width:0;min-height:52px;padding:0 16px;font:inherit;color:#fff;text-shadow:inherit;background:#16171b;border:var(--p) solid;border-color:#373737 #fff #fff #373737;border-radius:0;-webkit-user-select:text;user-select:text}
 .field::placeholder{color:#a8acb8}
-/* settings and the Developer page: a name over a short plain note */
-.row.tall{min-height:62px}.what{display:grid;min-width:0}.row .end{padding-left:14px}
-.what .soft{text-wrap:pretty}
-.value{color:#9fdcff}
-.fill>.row{flex:none}
-/* one setting, one line: picture, name, a few words, value */
+.places{flex:none;display:grid;grid-template-columns:minmax(0,1.35fr) repeat(5,minmax(0,1fr));margin-bottom:9px}
+.places .btn,.acts .btn{min-height:40px;padding:0 12px var(--p)}.places .btn{padding:0 0 var(--p)}
+.acts{display:flex}
+.pack .slot{flex:none;width:46px;height:46px}
+.code{color:#86d858;text-decoration:underline;text-underline-offset:4px}
+/* a message to the players */
+.write{display:flex}.write .field{flex:none;border-width:0 0 var(--p);border-color:#373737}.write textarea.field{flex:1;min-height:120px;padding:14px 16px;resize:none;line-height:22px}
+.letter{margin:14px;padding:12px 16px;background:#2b2d31;border-left:6px solid #7d8ff2}.letter b{display:block;font-size:24px;line-height:28px;margin-bottom:6px;overflow-wrap:anywhere}.letter p{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ---------------------------------------------------------------- the settings. One setting, one line: picture, name, a few words, value */
 .icon{flex:none;width:24px;height:26px}
-.set{display:grid;grid-template-columns:24px 186px minmax(0,1fr) auto;gap:14px;min-height:50px;padding:5px 16px}
-.set>*{min-width:0}.set>.soft{color:#868b98;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.set .btn{min-height:38px}.set .needs{display:inline;margin:0 0 0 14px}
+.set{display:grid;grid-template-columns:24px 186px minmax(0,1fr) auto;gap:14px;min-height:48px;padding:5px 16px}
+.set>*{min-width:0}.set>.soft{color:#979ba8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.set .btn{min-height:38px}.set .needs{display:inline;margin:0 0 0 14px}
 .set .marks{flex-wrap:nowrap}.set>.face{width:24px;height:24px}
 .set.own{grid-template-columns:24px 186px minmax(0,1fr)}.set.own .field{min-height:38px;padding:0 12px}
 .fresh{box-shadow:inset 6px 0 #86d858}
 /* their parts at the left, as the pages of the index */
-.sets{grid-template-columns:clamp(190px,23%,226px) minmax(0,1fr)}.side-by{display:flex;flex-direction:column;min-width:0;min-height:0}
-.guide.sets nav button{display:flex;align-items:center;gap:12px;min-height:46px;white-space:nowrap}.sets nav .lamp{margin:0 0 0 auto}
+.sets{grid-template-columns:clamp(176px,22%,220px) minmax(0,1fr)}.left{display:flex;flex-direction:column;gap:9px;min-width:0;min-height:0}.left>.panel{flex:1}
+/* the search over them: it looks through all parts at once */
+.find{position:relative;flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;height:46px;padding:0 6px 0 14px;background:#16171b;border:var(--p) solid;border-color:#373737 #fff #fff #373737;cursor:text}
+.find:focus-within{border-color:#9fdcff}.find input{min-width:0;height:100%;padding:0;font:inherit;color:#fff;text-shadow:inherit;background:none;border:0;outline:0;-webkit-user-select:text;user-select:text}.find input::placeholder{color:#a8acb8}
+.find button{display:none;width:30px;height:32px;place-items:center;opacity:.7}.find button:hover{opacity:1}.find .sign{width:16px;height:18px}.find.on{grid-template-columns:auto minmax(0,1fr) auto}.find.on button{display:grid}
+mark{color:#ffd24a;background:none}
+.side-by{display:flex;flex-direction:column;min-width:0;min-height:0}
+.guide.sets nav button{display:flex;align-items:center;gap:12px;min-height:44px;white-space:nowrap}.sets nav .lamp{margin:0 0 0 auto}
 .sets .icon{width:20px;height:22px}.sets .set .icon{width:24px;height:26px}
 /* the last game in three numbers, and what discord shows */
 .last{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 20px;padding:11px 16px 12px;background:var(--head)}.last span:not(.soft){color:#d3d6df}.last b{margin-right:8px;font-size:24px;line-height:28px}.last .soft{margin-right:auto}
 .faces .slot{width:52px;height:52px;padding:5px}.faces .slot img{width:100%;height:100%;min-height:0}
 .seen{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 16px;align-items:center;margin:14px 16px 16px;padding:14px;background:#2b2d31;border-left:6px solid #7d8ff2}.seen img{width:72px;height:72px;object-fit:contain}.seen div{display:grid;overflow-wrap:anywhere}.seen div span{color:#d3d6df}.seen>.soft{grid-column:1/-1;margin-top:6px}
-
-.places{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(5,minmax(0,1fr));gap:3px;margin-bottom:9px}
-.places .btn,.acts .btn{min-height:40px;padding:0 12px var(--p)}.places .btn{padding:0 0 var(--p)}
-.acts{display:flex;gap:3px}
-.pack .slot{flex:none;width:46px;height:46px}
-.code{color:#86d858;text-decoration:underline;text-underline-offset:4px}
+.picks{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:var(--dark2)}.picks .btn{min-height:36px;padding:0 10px var(--p)}
 .blocks{display:inline-flex;gap:3px;margin-right:10px}.blocks i{width:9px;height:18px;background:#4b505b;box-shadow:2px 2px #0e0f12}.blocks .lit{background:currentColor}
-.low{color:#f0524a}.medium{color:#f7a82e}.high{color:#86d858}
-/* a switch: on is a green track with a white knob at the right, off a dark one with a gray knob at the left. Colour, side and word all say it */
-.flip{display:inline-flex;align-items:center;gap:12px}.flip.on{color:#86d858}.flip.off{color:#f0524a}
-.switch{position:relative;flex:none;width:63px;height:30px;border:var(--p) solid;border-color:#7d3431;background:#2a1213}.on .switch{border-color:#d2f5b0;background:#4d9a35;box-shadow:inset 0 calc(-2*var(--p)) #357024}
+span.low{color:#f0524a}.medium{color:#f7a82e}.high{color:#86d858}
+/* a switch, as in the realm's settings: on is a green frame with a white knob at the right, off a gray one with a gray knob at the left. Colour, side and word all say it */
+.flip{display:inline-flex;align-items:center;gap:12px}.flip.on{color:#86d858}.flip.off{color:#9a9fae}
+.switch{position:relative;flex:none;width:63px;height:30px;border:var(--p) solid;border-color:#686e7a;background:#16171b}.on .switch{border-color:#86d858;background:#1d3315}
 .switch::after{content:"";position:absolute;top:0;left:0;width:24px;height:24px;background:#8d919d;box-shadow:inset calc(-1*var(--p)) calc(-1*var(--p)) #5b5e69,inset var(--p) var(--p) #b9bcc6}.on .switch::after{left:auto;right:0;background:#fff;box-shadow:inset calc(-1*var(--p)) calc(-1*var(--p)) #b9c4b2}
+.needs{display:block;margin-top:4px;color:#f0524a}
+.row .end:has(.needs){text-align:right}
+.note{text-align:center;text-wrap:balance;margin-top:9px;letter-spacing:-.4px}
+.tools .btn.green:disabled{--line:#1a2c1c;--rim:#97b983;--face:#557f45;--foot:#335632;color:#fff;opacity:.45}
+/* which mac this is, and what it is good for */
+.mac .soft{text-wrap:balance}.mac{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 16px;align-items:center;padding:12px 16px 13px;background:var(--head)}.mac .icon{width:40px!important;height:43px!important}.mac>span{display:grid}.mac b{font-size:20px;line-height:26px}
+/* room on the disk: a line in as many colours as there are things */
+.disk{display:flex;height:18px;margin:12px 16px;border:var(--p) solid #0e1110;background:#24262b}.disk i{height:100%;box-shadow:inset 0 calc(-1*var(--p)) #0004}
+.sized{display:inline-block;min-width:72px;text-align:right}.set .end>.btn{margin-right:6px}
+.dot-in{display:inline-block;flex:none;width:12px;height:12px;margin:0 6px;box-shadow:inset -3px -3px #0004,2px 2px #0e0f12}
+
 /* what a setting does, beside the mouse */
 .hint-box{position:fixed;z-index:8;left:0;top:0;width:430px;max-width:calc(100vw - 16px);padding:13px 17px 12px;pointer-events:none;background:#0b0c12;border:var(--p) solid;border-image:linear-gradient(#9fdcff,#1c3a66) 1;visibility:hidden}.hint-box.on{visibility:visible}
 .hint-box b{color:#9fdcff}.hint-box p{margin-top:5px;text-wrap:pretty}.hint-box .speed{display:grid;grid-template-columns:auto 1fr;gap:12px;margin-top:10px;padding-top:9px;border-top:var(--p) solid #2b2d38}.hint-box .speed span{color:#a8acb8}
 .speed.fast{color:#86d858}.speed.slow{color:#ff7a70}.speed.mix{color:#f7c24e}.speed.none{color:#c6cad6}
-.toast{position:fixed;z-index:9;left:calc(50% + 117px);top:22px;translate:-50% -90px;max-width:560px;padding:12px 18px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66) 1;transition:translate .2s,visibility .2s}.toast:not(.on){visibility:hidden}
-.toast.on{translate:-50% 0}
-@media (max-width:1100px){.quests{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.play{min-width:180px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (max-height:760px){.side{padding-top:36px}.mark{width:84px;margin-bottom:12px}.tabs{gap:11px}.tabs>div{gap:3px}.tabs{--s:39px}}
-@media (max-height:690px){.mark{width:62px;margin-bottom:9px}.tabs{gap:8px}.tabs{--s:33px}.tabs .slot{padding:4px}}
-.heed{color:var(--gold,#ffd24a)}
-.heed button{text-decoration:underline;text-underline-offset:4px}
-.picks{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;background:var(--dark2)}.picks .btn{min-height:36px;padding:0 10px var(--p)}
-/* HaveN Clash's own card, always first: a frame in the logo's colours, purple over blue to white */
-.hero{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:20px;align-items:center;min-height:176px;margin-bottom:9px;padding:20px 24px;overflow:hidden;background:#0b0c12;border:6px solid;border-image:linear-gradient(90deg,#b45cff,#7d8ff2 30%,#58c8ff 65%,#e8f6ff) 1}
-.hero>*{position:relative}.hero-back{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.42)}
-.hero-mark{width:96px;image-rendering:auto}.hero h2{font-size:32px;line-height:38px;margin-bottom:4px}.hero-go{display:grid;gap:4px;min-width:200px}
-/* a message to the players */
-.write{display:flex}.write .field{flex:none;border-width:0 0 var(--p);border-color:#373737}.write textarea.field{flex:1;min-height:120px;padding:14px 16px;resize:none;line-height:22px}
-.letter{margin:14px;padding:12px 16px;background:#2b2d31;border-left:6px solid #7d8ff2}.letter b{display:block;font-size:24px;line-height:28px;margin-bottom:6px;overflow-wrap:anywhere}.letter p{white-space:pre-wrap;overflow-wrap:anywhere}
-/* what play starts: a green word, and its choices above it while the mouse is there */
-.choices{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:8px;color:var(--soft)}
-.choice{position:relative;white-space:nowrap}.choice .chosen,.choice .only{color:#86d858}
-.chosen:hover,.choice:focus-within .chosen{text-decoration:underline;text-underline-offset:4px}
-.others{position:absolute;z-index:3;left:0;bottom:100%;display:none;min-width:200px;padding:6px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,#1c3a66,#9fdcff,#1c3a66) 1}
-.choice:hover .others,.choice:focus-within .others{display:grid}
-.others button{display:flex;align-items:center;gap:10px;padding:7px 10px;color:#fff}.others .sign,.others i{flex:none;width:16px;height:18px}
-.others button[aria-pressed=true]{color:#86d858}.others button:not(:disabled):hover{background:#3a3e48}.others button:disabled{color:#7d818c}
-/* the words in the play panel start on one line at the left, and stand as one block in the middle of their side */
-.box>div:first-child{width:fit-content;justify-self:center}.box>div:has(.xp){width:100%}
-/* (the tip is as wide as the lines above it, so the block stays in its place when the tip changes) */
-.choices~p{width:0;min-width:100%}
-.needs{display:block;margin-top:4px;color:#f0524a}
-.row .end:has(.needs){text-align:right}
+.toast{position:fixed;z-index:9;left:calc(50% + var(--side)/2);top:22px;translate:-50% -140px;max-width:min(560px,calc(100vw - var(--side) - 40px));padding:12px 18px;text-align:center;text-wrap:balance;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1;transition:translate .2s,visibility .2s}.toast:not(.on){visibility:hidden}
+.toast.on{translate:-50% 0;cursor:pointer}
 /* (in a window a message comes from below: at the top it would cover the save button) */
 main:has(.win)~.toast{top:auto;bottom:34px;translate:-50% 140px}main:has(.win)~.toast.on{translate:-50% 0}
-.note{text-align:center;text-wrap:balance;margin-top:9px;letter-spacing:-.4px}
-.tools .btn.green:disabled{--line:#1a2c1c;--rim:#97b983;--face:#557f45;--foot:#335632;color:#fff;opacity:.45}
-@media (max-width:1320px){.wider{display:none}}
-@media (max-width:1140px){.wide{display:none}.badge b{font-size:16px}.last{justify-content:space-between}.last .soft{display:none}.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set>.soft{display:none}.set>span:not(.end){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-@media (max-width:1080px){.set{gap:11px;padding:5px 12px}.set.own{grid-template-columns:24px 170px minmax(0,1fr)}.set .marks{gap:10px}.last{gap:4px 16px}.badge{gap:9px}.badge.l{left:14px}.badge.r{right:14px}.badge .slot{width:48px;height:48px;padding:5px}.badge .face{width:44px;height:44px}}
+/* (and here it would cover the title) */
+main:has(.box)~.toast{top:176px;translate:-50% -16px}main:has(.box)~.toast.on{translate:-50% 0}.whole .toast{top:auto;bottom:112px;translate:-50% 16px}.whole .toast.on{translate:-50% 0}
 
-/* the world menu and the way there: the whole window, between the loading screen's black bars */
-.whole{grid-template-columns:minmax(0,1fr)}.whole .side{display:none}.whole .title{top:6px;z-index:2;width:min(24%,230px)}.back.clear{filter:none}
-.menu{position:absolute;inset:122px 26px 98px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}.menu .mine{padding:3px 8px 3px 3px}
+/* ---------------------------------------------------------------- the world menu and the way there: the whole window, between the loading screen's black bars */
+.whole{--side:0px;grid-template-columns:minmax(0,1fr)}.whole .side{display:none}.whole .title{top:6px;z-index:2;width:min(24%,230px)}.back.clear{opacity:1}
+.menu{position:absolute;inset:116px 26px 98px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}.menu .mine{padding:3px 8px 12px 3px}
 .menu .panel{background:#0b0c12e8}.menu h2{margin:14px 0 8px;font-size:20px;line-height:24px;text-shadow:2px 2px 0 #0008}
-.first{position:relative;display:block;width:100%;height:150px;overflow:hidden;border:var(--p) solid;border-image:linear-gradient(90deg,#b45cff,#7d8ff2 30%,#58c8ff 65%,#e8f6ff) 1}
+.first{position:relative;display:block;width:100%;height:clamp(118px,21vh,150px);overflow:hidden;border:var(--p) solid;border-image:linear-gradient(90deg,var(--brand)) 1}
 .first img{width:100%;height:100%;object-fit:cover}.first>span{position:absolute;inset:auto 0 0;display:grid;padding:9px 16px 11px;background:#050508d9}.first b{font-size:26px;line-height:30px}
-.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
-.world{display:grid;padding:0 0 9px;background:#0b0c12e8;border:var(--p) solid #2b2d34;overflow:hidden}.world b{padding:7px 11px 0;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.world .soft{padding:0 11px}
-.shot-in{display:block;aspect-ratio:16/9;background:linear-gradient(#7db4f2,#c7e0fb)}.shot-in img{display:block;width:100%;height:100%;object-fit:cover}.shot-in .none{object-fit:contain;padding:12px}
-.world:hover,.world:focus-visible{border-color:#fff;outline:0}.first:hover,.first:focus-visible{border-image:none;border-color:#fff;outline:0}
+.shelf>.soft{grid-column:1/-1}.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.world{position:relative;min-width:0;background:#0b0c12e8;border:var(--p) solid #2b2d34;overflow:hidden}
+.world:hover,.world:has(:focus-visible),.world.open{border-color:#fff}.first:hover,.first:focus-visible{border-image:none;border-color:#fff;outline:0}
+.world>button:first-child{display:grid;width:100%;padding:0 0 9px;outline-offset:calc(-1*var(--p))}.world b{padding:7px 11px 0;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.world .soft{padding:0 11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shot-in{display:block;aspect-ratio:16/9;background:linear-gradient(#7db4f2,#c7e0fb);overflow:hidden}.shot-in img{display:block;width:100%;height:100%;object-fit:cover}.shot-in .none{object-fit:contain;padding:12px}
+/* (its own page is behind this little button: copies, a file, its folder) */
+.world .about{position:absolute;top:6px;right:6px;width:36px;height:32px;display:grid;place-items:center;background:#050508cc;box-shadow:inset 0 0 0 var(--p) #2b2d34;opacity:.85}.world .about:hover{opacity:1;box-shadow:inset 0 0 0 var(--p) #fff}.world .about .icon{width:18px;height:20px}
+.menu:has(.one){grid-template-columns:minmax(0,1fr) 344px}.menu .panel.one{display:flex;flex-direction:column}.one .shot-in{flex:none}.menu .one h2{margin:0;padding:12px 14px 2px;overflow-wrap:anywhere}.one>p{padding:0 14px 10px}.one .foot{margin:0;padding:3px}.one .foot .btn{min-height:44px}.one .row{min-height:44px;gap:8px;padding:5px 10px 5px 14px;white-space:nowrap}.one .row .btn{min-height:36px;padding:0 10px var(--p)}.one .row .small{padding:0 8px var(--p)}.one>.fill{background:#0b0c12}.one>.low-line{padding:8px 14px 10px}.one .foot{grid-auto-flow:column}.one>.foot+.foot{padding-top:0}.one .foot:empty{display:none}
 .menu-foot{position:absolute;left:26px;right:26px;bottom:18px;display:flex;gap:9px;align-items:center}.menu-foot .plate{margin-left:auto}
 .on-way{position:absolute;left:0;right:0;bottom:0;height:86px;display:grid;place-content:center;justify-items:center;gap:5px}.on-way .big{font-size:20px;line-height:22px}.on-way .xp{width:min(56vw,640px);margin:0}
-.on-way .xp i{transform-origin:left;transform:scaleX(.32);animation:onway 14s cubic-bezier(.2,.7,.3,1) both}@keyframes onway{from{transform:scaleX(.02)}}
+.on-way .xp i{transition:none;transform:scaleX(.32);animation:onway 14s cubic-bezier(.2,.7,.3,1) both}@keyframes onway{from{transform:scaleX(.02)}}
+/* the pictures the player took */
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px;align-content:start}.photos{padding:9px}.photos button{overflow:hidden;background:#0b0c12;border:var(--p) solid #373737}.photos button:hover{border-color:#fff}.photos img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.photo{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;background:#0b0c12}.photo img{max-width:100%;max-height:100%;min-height:0;object-fit:contain}
+
+/* ---------------------------------------------------------------- small windows */
+/* the rows go by their own width: the side can be slim or wide */
+#rows{container-type:inline-size}
+@container (max-width:672px){.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set:not(.own)>.soft{display:none}}
+@media (max-width:1240px){.wider{display:none}}
+@media (max-width:1110px){body:not(.whole) .title{width:30%}.badge{max-width:calc(35% - 20px)}.two.dash{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+@media (max-width:1090px){.wide{display:none}.badge b{font-size:16px}.badge{gap:9px}.badge.l{left:14px}.badge.r{right:14px}.badge .slot{width:48px;height:48px;padding:5px}.badge .face{width:44px;height:44px}.last{justify-content:space-between;gap:4px 14px}.last .soft{display:none}.set{gap:11px;padding:5px 12px}.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set.own{grid-template-columns:24px 168px minmax(0,1fr)}.find{gap:8px;padding:0 4px 0 11px}.find button{width:24px}.set>.soft{display:none}.set>span:not(.end){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.win h1{font-size:20px}.play{min-width:200px}.menu{grid-template-columns:minmax(0,1fr) 288px}.hero{grid-template-columns:80px minmax(0,1fr) auto;gap:16px;padding:12px 18px}.hero-mark{width:80px}.hero-go{min-width:170px}}
+@media (max-width:980px){.foot .btn,.places .btn{padding-left:4px;padding-right:4px}.plan{padding:12px 10px}.plan h2{font-size:24px;line-height:28px}.plan b{font-size:20px}.count b{font-size:40px;line-height:44px}.win{inset:26px 14px 14px;padding:12px 15px 15px}.box{padding:14px 16px}.heed{margin:12px -16px -14px}body:not(.whole) .title{width:29%}.badge.r{max-width:33%}}
+@media (max-height:680px){.side{--s:32px;--row:40px;padding-top:44px}.mark{width:64px;margin-bottom:10px}.slim .mark{width:46px}.tabs{gap:12px}.part{gap:3px}.go .slot{padding:4px}.below{margin-top:8px}.bar.top{height:80px}.badge{top:10px}.title{top:7px;width:min(34%,340px)}.badge-in{top:14px}.bar.low{height:72px}.box{bottom:16px}.menu{inset:104px 22px 86px}main:has(.box)~.toast{top:148px}.menu-foot{bottom:13px}.one>.low-line{display:none}.win{inset:24px 16px 14px}.under{margin-top:8px}.foot .btn{min-height:48px}}
+@media (max-height:600px){.side{--s:28px;--row:34px;padding-top:40px}.mark{width:46px;margin-bottom:8px}.tabs{gap:10px}}
+/* whoever asked macOS for more contrast gets it here too */
+@media (prefers-contrast:more){:root{--soft:#d5d8e0}.set>.soft,.news .soft,.steps li{color:#d5d8e0}.go{color:#fff}.back{opacity:.25}.under{color:#16171b}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.still *{animation:none!important;transition:none!important}
+.still .squares i{opacity:.7}

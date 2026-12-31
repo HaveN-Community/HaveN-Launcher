@@ -12,6 +12,9 @@ pub struct World {
     pub mode: i32,
     /// its picture, as the page can show it
     pub face: Option<String>,
+    /// how many copies of it there are (copies.rs), and whether only they are left
+    pub copies: usize,
+    pub gone: bool,
 }
 
 /// a number out of level.dat: the kind of value, how long its name is, the name, then the number, its smallest part first
@@ -22,18 +25,24 @@ fn number<const N: usize>(all: &[u8], kind: u8, name: &str) -> Option<[u8; N]> {
     all.get(at..at + N)?.try_into().ok()
 }
 
-/// its folder's name is also the world's: letters, numbers and = + - _ only. Anything else is not from Minecraft, and never goes into a link
+/// its folder's name is also the world's: 12 letters and signs from Minecraft itself; one that came in as a file has the file's name, with
+/// spaces and dots (until 0.7.3 those did not show up here). It can name nothing outside of the folder of worlds
 pub fn fine(id: &str) -> bool {
-    !id.is_empty() && id.len() <= 80 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"=+-_".contains(&b))
+    !id.is_empty() && id.len() <= 160 && !id.starts_with('.') && !id.chars().any(|c| c.is_control() || "/\\:".contains(c))
 }
-/// the link that opens it, as Microsoft describes it for makers (minecraft://?load=...). A plus sign would be read as
-/// a space there
+/// the link that opens it, as Microsoft describes it for makers (minecraft://?load=...). Every other sign than letters and numbers is
+/// written as its number: a plus would be read as a space there
 pub fn link(id: &str) -> Option<String> {
-    fine(id).then(|| format!("minecraft://?load={}", id.replace('+', "%2B")))
+    let safe: String = id.bytes().map(|b| if b.is_ascii_alphanumeric() || b"=-_".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+    (fine(id) && safe.len() <= 300).then(|| format!("minecraft://?load={safe}"))
 }
 
 fn read(folder: &Path) -> Option<World> {
-    let id = folder.file_name()?.to_str()?.to_string();
+    read_as(folder, folder.file_name()?.to_str()?)
+}
+/// a copy of a world lies in a folder of another name
+pub fn read_as(folder: &Path, id: &str) -> Option<World> {
+    let id = id.to_string();
     let level = std::fs::read(folder.join("level.dat")).ok().filter(|_| fine(&id))?;
     let when = number::<8>(&level, 4, "LastPlayed").map(i64::from_le_bytes).filter(|t| *t > 0);
     let changed = || std::fs::metadata(folder.join("level.dat")).ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok().map(|d| d.as_secs());
@@ -43,8 +52,21 @@ fn read(folder: &Path) -> Option<World> {
         played: when.map(|t| t as u64).or_else(changed).unwrap_or(0) * 1000,
         mode: number::<4>(&level, 3, "GameType").map_or(0, i32::from_le_bytes),
         face: face.map(|b| format!("data:image/jpeg;base64,{}", base64::Engine::encode(&base64::engine::general_purpose::STANDARD, b))),
+        copies: 0,
+        gone: false,
         id,
     })
+}
+/// where one of them lies: of the account that has it. None: it is not there (any more)
+pub fn find(users: &Path, id: &str) -> Option<std::path::PathBuf> {
+    let of = |u: std::fs::DirEntry| u.path().join("games/com.mojang/minecraftWorlds").join(id);
+    std::fs::read_dir(users).ok().filter(|_| fine(id))?.flatten().filter(|u| u.file_name() != "Shared").map(of).find(|w| w.join("level.dat").is_file())
+}
+/// where a new one goes: beside the worlds of the account that played last
+pub fn shelf(users: &Path) -> Option<std::path::PathBuf> {
+    let last = all(users).into_iter().next().and_then(|w| find(users, &w.id)).and_then(|w| w.parent().map(Path::to_path_buf));
+    let one = || std::fs::read_dir(users).ok()?.flatten().filter(|u| u.file_name() != "Shared").map(|u| u.path().join("games/com.mojang")).find(|p| p.is_dir()).map(|p| p.join("minecraftWorlds"));
+    last.or_else(one)
 }
 
 /// the worlds of the account that played last ("Shared" belongs to nobody), the last played first
@@ -77,13 +99,18 @@ mod tests {
         make("1", "Xul3hx=", "New", 200, 1);
         make("2", "zz=", "Other account", 50, 0);
         make("Shared", "yy=", "Nobody's", 900, 0);
-        make("1", "bad name;rm", "Bad", 999, 0);
-        let all = all(&p);
+        make("1", ".import-x", "Half", 999, 0);
+        // (one that came in as a file: the engine names its folder after the file)
+        make("1", "My World (2).v1-0a1b2c3d4e5f", "From a file", 150, 0);
+        let (all, there, no, shelf) = (all(&p), find(&p, "aB+c="), find(&p, "../1"), shelf(&p));
         let _ = std::fs::remove_dir_all(&p);
-        assert_eq!(all.iter().map(|w| (w.name.as_str(), w.mode, w.played)).collect::<Vec<_>>(), [("New", 1, 200_000), ("Old", 0, 100_000)]);
+        assert_eq!(all.iter().map(|w| (w.name.as_str(), w.mode, w.played)).collect::<Vec<_>>(), [("New", 1, 200_000), ("From a file", 0, 150_000), ("Old", 0, 100_000)]);
+        assert_eq!((there, no), (Some(p.join("1/games/com.mojang/minecraftWorlds/aB+c=")), None));
+        assert_eq!(shelf, Some(p.join("1/games/com.mojang/minecraftWorlds")));
         assert_eq!(link("aB+c=").as_deref(), Some("minecraft://?load=aB%2Bc="));
-        assert_eq!(link("../x"), None);
-        assert_eq!(link("a b"), None);
+        assert_eq!(link("My World (2).v1-0a").as_deref(), Some("minecraft://?load=My%20World%20%282%29%2Ev1-0a"));
+        assert_eq!(link("h\u{f6}hle").as_deref(), Some("minecraft://?load=h%C3%B6hle"));
+        assert_eq!((link("../x"), link("a/b"), link("")), (None, None, None));
     }
     /// the worlds on this Mac: cargo test real_worlds -- --ignored --nocapture
     #[test]

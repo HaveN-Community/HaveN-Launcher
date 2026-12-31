@@ -1,0 +1,19 @@
+--- a/dlls/ntdll/heap.c
++++ b/dlls/ntdll/heap.c
+@@ -1881,6 +1881,11 @@ static NTSTATUS heap_release_bin_group( struct heap *heap, ULONG flags, struct bin *bin, struct group *group )
+ {
+     ULONG affinity = group->affinity;
++    ULONG cache_limit = ARRAY_SIZE(affinity_mapping);
++
++    /* Minecraft takes and gives back blocks of 48 bytes in bursts: keep up to 4096 empty groups of them (about 6 MiB) */
++    if (heap == process_heap && bin == heap->bins + BLOCK_SIZE_BIN(48))
++        cache_limit = 4095;
+ 
+     /* using InterlockedExchangePointer here would possibly return a group that has used blocks,
+@@ -1889,7 +1894,7 @@
+     /* try re-using the block group instead of releasing it */
+-    if (RtlQueryDepthSList( &bin->groups ) <= ARRAY_SIZE(affinity_mapping))
++    if (RtlQueryDepthSList( &bin->groups ) <= cache_limit)
+     {
+         RtlInterlockedPushEntrySList( &bin->groups, &group->entry );
+         return STATUS_SUCCESS;

@@ -2,6 +2,7 @@
 
 - [Blockintosh](https://github.com/multision/BedrockOnMacOS) (AGPL-3.0-only) runs the game, the sign-in and the friends list. HaveN Launcher is not made or approved by its team. Its engine is a copy of theirs with small changes, made on the player's Mac; nothing of it is included here. All changes and their source: `src-tauri/src/own.rs`.
 - Blockintosh itself builds on Wine, FEX, Xodus and Apple's Game Porting Toolkit. Their licenses come with it.
+- Two faults of [Wine](https://www.winehq.org) (LGPL-2.1 or later) are mended in that copy. The one with the timers was corrected in Wine itself by [this change](https://github.com/wine-mirror/wine/commit/7a89cb87c77d); the way here is our own. The one with the memory comes from [bedrock-on-macos](https://github.com/Roritharr/bedrock-on-macos) (LGPL-2.1 or later). Both as source code: [docs/wine](docs/wine/README.md).
 - [Cinnabar](https://github.com/cinnabar-mc/cinnabar) (PolyForm Noncommercial 1.0.0), the other way to play, with its owner's permission. Its official release is downloaded, nothing of it is included here.
 - How Microsoft's Realms service is asked was learned from [gophertunnel](https://github.com/Sandertv/gophertunnel) and [prismarine-realms](https://github.com/PrismarineJS/prismarine-realms) (both MIT). No code of theirs is in here.
 - The ideas for the look before playing and the cleaned report come from [BedrockOnLinux](https://github.com/Wyze3306/BedrockOnLinux) (MIT) and [Prism Launcher](https://github.com/PrismLauncher/PrismLauncher) (GPL-3.0). No code of theirs is in here.

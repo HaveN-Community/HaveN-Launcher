@@ -175,7 +175,7 @@
   "kind": "none"
  },
  "own": {
-  "text": "The engine is the part that lets Minecraft run on a Mac. HaveN is our own and can do more. Pick blockintosh if something does not work.",
+  "text": "The engine is the part that lets Minecraft run on a Mac. HaveN is our own: it can do more, and two of its faults are mended. Pick blockintosh if something does not work.",
   "speed": "about the same",
   "kind": "none"
  },
@@ -287,6 +287,71 @@
  "last": {
   "text": "How your last game ran, counted while you were in a world. When slow: one of ten seconds was slower than this. A stop: the picture stood still for a moment.",
   "speed": "above 50 feels smooth",
+  "kind": "none"
+ },
+ "size": {
+  "text": "The launcher grows with its window by itself. Pick bigger if the words are too small for you.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "side": {
+  "text": "Wide shows the names of the pages. Slim shows only their pictures, and leaves more room.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "still": {
+  "text": "On: nothing slides, fades or blinks in the launcher.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "copies": {
+  "text": "Each time you close Minecraft, the launcher copies the worlds you played. It keeps the five newest and one for each week of a month. You find them behind the little button on each world.",
+  "speed": "no change. a copy takes no room until your world changes",
+  "kind": "none"
+ },
+ "updates": {
+  "text": "Once a day the launcher asks GitHub for a newer launcher and gets it. It only changes when you press it. Nothing about you is sent.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "mend": {
+  "text": "Looks at every file of Minecraft and gets the broken ones again. That can be a download of 2.3 GB. Your worlds, packs and settings are not touched.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "good": {
+  "text": "The launcher remembers the settings of the last game that ran well. This takes them back.",
+  "speed": "as it was then",
+  "kind": "none"
+ },
+ "safe": {
+  "text": "Use this when Minecraft closes by itself. It switches off what is heavy or still new: vibrant visuals, faster waiting and the full retina picture.",
+  "speed": "light and steady",
+  "kind": "fast"
+ },
+ "file": {
+  "text": "Brings a world or a pack into Minecraft. It takes .mcworld, .mcpack and .mcaddon files. You can also drop them on the window.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "version": {
+  "text": "Looks for a newer launcher right now.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "before": {
+  "text": "The version you had before this one is still here. This brings it back.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "whatnew": {
+  "text": "A short list of what this version can do that the last one could not.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "disk": {
+  "text": "What HaveN Launcher and Minecraft take on your disk. Clear throws away the older versions of Minecraft. Your worlds stay.",
+  "speed": "no change",
   "kind": "none"
  }
 }

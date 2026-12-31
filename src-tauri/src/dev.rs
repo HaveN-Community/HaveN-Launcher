@@ -38,7 +38,7 @@ fn kind(m: &Value) -> Option<&'static str> {
     if has(&["data", "script", "javascript"]) { Some("bp") } else if has(&["resources"]) { Some("rp") } else if has(&["skin_pack"]) { Some("skin") } else { None }
 }
 /// a name that is safe as a file's name; §-colours go
-fn clean(name: &str) -> String {
+pub(crate) fn clean(name: &str) -> String {
     let mut out = String::new();
     let mut letters = name.chars();
     while let Some(c) = letters.next() {
@@ -51,7 +51,7 @@ fn clean(name: &str) -> String {
     let out: String = out.trim().trim_start_matches('.').chars().take(60).collect();
     if out.is_empty() { "pack".into() } else { out }
 }
-fn free(place: &Path, name: &str, end: &str) -> PathBuf {
+pub(crate) fn free(place: &Path, name: &str, end: &str) -> PathBuf {
     (1..).map(|n| place.join(if n == 1 { format!("{name}{end}") } else { format!("{name} {n}{end}") })).find(|p| !p.exists()).unwrap()
 }
 fn now() -> u64 {
@@ -84,7 +84,7 @@ pub fn packs(place: &Path) -> Vec<Value> {
     all
 }
 
-fn run(program: &str, args: &[&std::ffi::OsStr], at: Option<&Path>) -> Answer<String> {
+pub(crate) fn run(program: &str, args: &[&std::ffi::OsStr], at: Option<&Path>) -> Answer<String> {
     let mut c = Command::new(program);
     c.args(args);
     if let Some(at) = at { c.current_dir(at); }
@@ -221,7 +221,7 @@ mod tests {
         println!("packed {:?}", export(&ours, &out).unwrap());
         let text = std::fs::read_to_string(crate::inside::file(&place).unwrap()).unwrap();
         println!("now {:?}", crate::inside::read(&text));
-        let plan = crate::mac::plans().into_iter().find(|p| p.id == "vibrant").unwrap();
+        let plan = crate::mac::plans(&crate::mac::this_mac().1).into_iter().find(|p| p.id == "vibrant").unwrap();
         std::fs::write(out.join("options.txt"), crate::inside::change(&text, plan.inside.as_object().unwrap()).unwrap()).unwrap();
     }
 

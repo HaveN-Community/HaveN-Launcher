@@ -21,13 +21,15 @@ async function views() {
     img.src = `art/view_${VIEWS[k % VIEWS.length]}.jpg`;
     // (unpacked before it is shown: otherwise the change stutters)
     if (await img.decode().then(() => true, () => false)) {
+      // (the first one stands there at once: nothing fades while the game starts)
+      if (!last) Object.assign(img.style, { transition: "none", opacity: 1 });
       $("views").append(img);
       requestAnimationFrame(() => requestAnimationFrame(() => img.classList.add("on")));
       const old = last;
       last = img;
       setTimeout(() => old?.remove(), 1500);
     }
-    await wait(6500);
+    await wait(12000);
   }
 }
 async function tips() {

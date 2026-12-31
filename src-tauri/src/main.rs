@@ -3,11 +3,15 @@
 mod activity;
 mod calm;
 mod cinnabar;
+mod copies;
 mod cover;
+mod cures;
 mod curtain;
 mod dev;
+mod disk;
 mod display;
 mod engine;
+mod fit;
 mod inside;
 mod link;
 mod mac;
@@ -15,12 +19,15 @@ mod meter;
 mod net;
 mod news;
 mod own;
+mod photos;
+mod points;
 mod raise;
 mod ran;
 mod ready;
 mod report;
 mod sensors;
 mod starts;
+mod update;
 mod worlds;
 
 use engine::Engine;
@@ -28,7 +35,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
@@ -58,9 +65,34 @@ async fn off_main<T: Send + 'static>(work: impl FnOnce() -> Answer<T> + Send + '
 fn say(app: &AppHandle, words: &str) {
     let _ = app.emit("say", words);
 }
+/// how far a download is: in the window, and on the launcher's picture in the Dock for whoever does something else meanwhile
+fn load(app: &AppHandle, done: u64, all: u64) {
+    static TOLD: AtomicU64 = AtomicU64::new(0);
+    let _ = app.emit("load", json!({ "done": done.min(all), "all": all }));
+    let percent = 100 * done.min(all) / all.max(1);
+    if TOLD.swap(percent, Ordering::SeqCst) != percent {
+        dock(app, Some(percent));
+    }
+}
+fn dock(app: &AppHandle, percent: Option<u64>) {
+    use tauri::window::{ProgressBarState, ProgressBarStatus};
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_progress_bar(ProgressBarState { status: Some(if percent.is_some() { ProgressBarStatus::Normal } else { ProgressBarStatus::None }), progress: percent });
+    }
+}
+/// something that takes minutes. At its end the Dock's bar goes, and the picture jumps once if the player is somewhere else
+struct Long(AppHandle);
+impl Drop for Long {
+    fn drop(&mut self) {
+        dock(&self.0, None);
+        if let Some(w) = self.0.get_webview_window("main") {
+            let _ = w.request_user_attention(Some(tauri::UserAttentionType::Informational));
+        }
+    }
+}
 fn pass_on(app: &AppHandle, event: &Value) {
     if let (Some(done), Some(all)) = (event["completedBytes"].as_u64(), event["totalBytes"].as_u64().filter(|all| *all > 0)) {
-        let _ = app.emit("load", json!({ "done": done, "all": all }));
+        load(app, done, all);
     } else if let Some(words) = event["message"].as_str().or(event["line"].as_str()).and_then(engine::friendly) {
         say(app, words);
     } else if event["phase"] == "verifying" {
@@ -72,9 +104,11 @@ fn pass_on(app: &AppHandle, event: &Value) {
 async fn start() -> Answer<Value> {
     off_main(|| {
         calm::back();
+        update::opened();
         // (its own engine: made once, in about two seconds, and again after an update of Blockintosh. Without it, Blockintosh's)
         let _ = own::renew();
-        Ok(json!({ "mac": mac::this_mac(), "plans": mac::plans(), "engine": Engine::told(), "cinnabar": cinnabar::find().is_some() }))
+        let (mac, power) = mac::this_mac();
+        Ok(json!({ "mac": mac, "plans": mac::plans(&power), "engine": Engine::told(), "cinnabar": cinnabar::find().is_some(), "version": env!("CARGO_PKG_VERSION") }))
     })
     .await
 }
@@ -83,8 +117,13 @@ async fn start() -> Answer<Value> {
 #[tauri::command]
 async fn my_worlds() -> Answer<Vec<worlds::World>> {
     off_main(|| {
-        let users = Engine::place()?.ancestors().nth(3).map(Path::to_path_buf).unwrap_or_default();
-        Ok(worlds::all(&users))
+        let users = engine::users()?;
+        let mut all = worlds::all(&users);
+        for w in &mut all {
+            w.copies = copies::all(&copies::folder().join(&w.id)).len();
+        }
+        all.extend(copies::gone(&users, &copies::folder()));
+        Ok(all)
     })
     .await
 }
@@ -162,10 +201,27 @@ async fn sign_out() -> Answer<()> {
 async fn get_game(app: AppHandle, version: Option<String>) -> Answer<()> {
     let turn = Turn::take()?;
     off_main(move || {
-        let _turn = turn;
+        let (_turn, _long) = (turn, Long(app.clone()));
         ready::room_for(6)?;
         say(&app, "Getting Minecraft from the Microsoft Store...");
         Engine::or_say()?.get_game(version.as_deref(), |e| pass_on(&app, &e))
+    })
+    .await
+}
+/// looks at all of Minecraft's files, and gets the same version again if some are broken. True: it had to
+#[tauri::command]
+async fn mend(app: AppHandle) -> Answer<bool> {
+    let turn = Turn::take()?;
+    off_main(move || {
+        let (_turn, _long) = (turn, Long(app.clone()));
+        if meter::running() {
+            return Err("Close Minecraft first.".into());
+        }
+        say(&app, "Looking at all of Minecraft's files...");
+        Engine::or_say()?.mend_game(|e| pass_on(&app, &e), || {
+            say(&app, "Some files are broken. Getting them again...");
+            ready::room_for(6)
+        })
     })
     .await
 }
@@ -185,13 +241,13 @@ async fn stop_load() -> Answer<bool> {
 async fn get_engine(app: AppHandle) -> Answer<()> {
     let turn = Turn::take()?;
     off_main(move || {
-        let _turn = turn;
+        let (_turn, _long) = (turn, Long(app.clone()));
         ready::room_for(6)?;
         say(&app, "Getting the part that runs Minecraft...");
         let r = own::release();
         own::want(true)?;
         own::fetch(&r, &own::place(), |done| {
-            let _ = app.emit("load", json!({ "done": done.min(r.size), "all": r.size }));
+            load(&app, done, r.size);
             if done >= r.size {
                 say(&app, "Checking it and unpacking it...");
             }
@@ -217,11 +273,9 @@ async fn engine_of(own: bool) -> Answer<()> {
 async fn get_cinnabar(app: AppHandle) -> Answer<()> {
     let turn = Turn::take()?;
     off_main(move || {
-        let _turn = turn;
+        let (_turn, _long) = (turn, Long(app.clone()));
         say(&app, "Getting Cinnabar...");
-        cinnabar::get(|done, all| {
-            let _ = app.emit("load", json!({ "done": done.min(all), "all": all }));
-        })
+        cinnabar::get(|done, all| load(&app, done, all))
     })
     .await
 }
@@ -247,7 +301,7 @@ async fn net_look() -> Answer<Value> {
 async fn report(about: Value, name: Option<String>) -> Answer<String> {
     off_main(move || {
         let me = home().file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        let (downloads, told) = (home().join("Downloads"), json!({ "launcher": env!("CARGO_PKG_VERSION"), "mac": mac::this_mac(), "engine": Engine::told(), "now": ready::look(), "starts": starts::told(&starts_file()), "page": about }));
+        let (downloads, told) = (home().join("Downloads"), json!({ "launcher": env!("CARGO_PKG_VERSION"), "mac": mac::this_mac().0, "engine": Engine::told(), "now": ready::look(), "starts": starts::told(&starts_file()), "page": about }));
         let name = report::write(&downloads, &home().join("Library/Application Support/BedrockOnMacOS/logs/launches"), &told, &[&me, name.as_deref().unwrap_or("")])?;
         let _ = Command::new("/usr/bin/open").arg("-R").arg(downloads.join(&name)).status();
         Ok(name)
@@ -283,6 +337,8 @@ struct Extras {
     rest: bool,
     /// HaveN's loading screen over the game, with this name on it
     cover: Option<String>,
+    /// a copy of every world that was played, once the game is closed
+    copies: bool,
 }
 
 #[tauri::command]
@@ -365,20 +421,28 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         });
         OPEN.store(false, Ordering::SeqCst);
         drop(cover);
-        if let Some(seen) = watch.map(ran::Watch::end) {
+        let seen = watch.map(ran::Watch::end);
+        let tight = seen.as_ref().is_some_and(|s| s.tight);
+        if let Some(seen) = seen {
             if let Some(with) = ran::with(&before, &inside(), &now["graphics"], mac::hz()) {
                 ran::keep(&ran_file(), &seen, with);
             }
         }
         let _ = app.emit("game", false);
+        if extras.copies && open {
+            if let Ok(users) = engine::users() {
+                copies::after_game(&users, &copies::folder(), copies::now());
+            }
+        }
         // (should the own engine ever not start the game: the next try is with Blockintosh's, if that is there)
         if ended.as_ref().is_err_and(|e| !open && !["Microsoft", "Blockintosh is busy"].iter().any(|w| e.starts_with(w))) && engine.own && Engine::installed().is_some() {
             let _ = own::want(false);
             return Err("Minecraft did not start. Press Play again: then I try it another way.".into());
         }
         // (the page that asked may be gone by now: the next one is told)
-        *WRONG.lock().unwrap() = ended.as_ref().err().filter(|_| open).cloned();
-        if open { ended } else { ended.map_err(explain) }
+        let ended = ended.map_err(|e| if open { closed(e, tight) } else { explain(e) });
+        *LAST.lock().unwrap() = json!({ "wrong": ended.as_ref().err().filter(|_| open), "long": if open { since.elapsed().as_secs() } else { 0 } });
+        ended
     })
     .await
 }
@@ -389,13 +453,24 @@ fn starts_file() -> PathBuf {
 fn ran_file() -> PathBuf {
     home().join("Library/Application Support/HaveN Launcher/ran.json")
 }
-/// why the last game ended, if something was wrong
-static WRONG: Mutex<Option<String>> = Mutex::new(None);
+/// the last game: why it ended, if something was wrong, and after how many seconds
+static LAST: Mutex<Value> = Mutex::new(Value::Null);
+/// a game that ended by itself, in words a player can do something with
+fn closed(wrong: String, tight: bool) -> String {
+    if tight {
+        "Your Mac had no memory left, so Minecraft closed. Close other apps before you play.".into()
+    } else if wrong.starts_with("Blockintosh stopped") {
+        "Minecraft closed by itself. That happens now and then: just start it again.".into()
+    } else {
+        wrong
+    }
+}
 /// how the last game ran, and what that means for vibrant visuals
 #[tauri::command]
 fn how_it_ran() -> Value {
     let mut told = ran::told(&ran_file());
-    told["wrong"] = json!(WRONG.lock().unwrap().take());
+    let last = LAST.lock().unwrap().take();
+    (told["wrong"], told["long"]) = (last["wrong"].clone(), last["long"].clone());
     told
 }
 
@@ -422,7 +497,7 @@ async fn save(wish: mac::Wish) -> Answer<()> {
             engine.set(&["display-setting", "--hidpi", on(sharp)])?;
         }
         if let Some(draw) = wish.draw.as_deref().filter(|_| !engine::fex()) {
-            let apple = if mac::this_mac().system.split('.').next().and_then(|n| n.parse().ok()).unwrap_or(0) >= 27 { "d3dmetal" } else { "d3dmetal-gptk3" };
+            let apple = if mac::system().split('.').next().and_then(|n| n.parse().ok()).unwrap_or(0) >= 27 { "d3dmetal" } else { "d3dmetal-gptk3" };
             engine.set(&["graphics-backend", "--backend", if draw == "mullion" { "dxmt" } else { apple }])?;
         }
         // (each way to draw keeps its own upscaling)
@@ -522,11 +597,21 @@ fn wake(app: &AppHandle, front: bool) {
     let (app, quiet) = (app.clone(), !front);
     // (never on the main thread itself: a window is made there)
     std::thread::spawn(move || {
-        let there = app.get_webview_window("main").or_else(|| WebviewWindowBuilder::from_config(&app, &app.config().app.windows[0]).and_then(|w| w.visible(!quiet).focused(!quiet).build()).ok());
+        let there = app.get_webview_window("main").or_else(|| WebviewWindowBuilder::from_config(&app, &app.config().app.windows[0]).and_then(|w| w.focused(!quiet).build()).ok().inspect(|w| stand(&app, w)));
         if let (Some(w), true) = (there, front) {
             let _ = (w.unminimize(), w.show(), w.set_focus());
         }
     });
+}
+/// a new window goes to its place and gets its size before anybody sees it. Waits until that is done
+fn stand(app: &AppHandle, w: &tauri::WebviewWindow) {
+    let (done, wait) = std::sync::mpsc::channel();
+    let w = w.clone();
+    let _ = app.run_on_main_thread(move || {
+        fit::settle(&w);
+        let _ = done.send(());
+    });
+    let _ = wait.recv_timeout(Duration::from_secs(2));
 }
 /// lets the window go, and with it everything its page holds: about 100 MB that the game can use. True: it is gone
 fn rest(app: &AppHandle) -> bool {
@@ -635,14 +720,15 @@ async fn dev_raise(packs: Vec<(String, String)>, least: Vec<(String, String)>) -
     .await
 }
 
-/// a file dropped on the window, or one the player picks. A world goes the way Blockintosh takes worlds. Empty: nothing picked
+/// a file dropped on the window, or one the player picks: a world or packs, the way Blockintosh takes them. For a developer a pack goes to
+/// the ones that are being made, over the one that is there. Empty: nothing picked
 #[tauri::command]
-async fn dev_import(file: Option<PathBuf>) -> Answer<Vec<String>> {
+async fn bring_in(file: Option<PathBuf>, dev: bool) -> Answer<Vec<String>> {
     off_main(move || {
         let file = match file {
             Some(f) => f,
             None => {
-                const ASK: &str = "POSIX path of (choose file with prompt \"Pick a pack: .mcpack, .mcaddon, .zip or .mcworld\")";
+                const ASK: &str = "POSIX path of (choose file with prompt \"Pick a world or a pack: .mcworld, .mcpack, .mcaddon or .zip\")";
                 let out = Command::new("/usr/bin/osascript").args(["-e", "activate", "-e", ASK]).output().map_err(|_| "I couldn't ask for a file.".to_string())?;
                 match String::from_utf8_lossy(&out.stdout).trim() {
                     "" => return Ok(vec![]),
@@ -651,8 +737,11 @@ async fn dev_import(file: Option<PathBuf>) -> Answer<Vec<String>> {
             }
         };
         match file.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref() {
-            Some("mcpack" | "mcaddon" | "zip") => dev::import(&Engine::place()?, &file, &kept()?),
-            Some("mcworld" | "mctemplate") => {
+            Some("mcpack" | "mcaddon" | "zip") if dev => dev::import(&Engine::place()?, &file, &kept()?),
+            Some("mcworld" | "mctemplate" | "mcpack" | "mcaddon" | "zip") => {
+                if meter::running() {
+                    return Err("Close Minecraft first.".into());
+                }
                 Engine::or_say()?.set(&["import-content", "--files", &file.to_string_lossy()])?;
                 Ok(vec![file.file_stem().unwrap_or_default().to_string_lossy().into_owned()])
             }
@@ -732,7 +821,9 @@ async fn news_send(title: String, text: String, channel: bool, dms: bool) -> Ans
 }
 
 /// the only places the launcher opens; a page can't send a player anywhere else
-const LINKS: [(&str, &str); 10] = [
+const LINKS: [(&str, &str); 12] = [
+    ("devices", "https://account.microsoft.com/devices/content"),
+    ("newest", update::PAGE),
     ("cinnabar", "https://github.com/cinnabar-mc/cinnabar"),
     ("battery", "x-apple.systempreferences:com.apple.Battery-Settings.extension"),
     ("storage", "x-apple.systempreferences:com.apple.settings.Storage"),
@@ -776,50 +867,72 @@ fn try_rest(app: AppHandle) {
 }
 
 fn main() {
-    #[allow(unused_mut)]
-    let mut context = tauri::generate_context!();
+    let context = tauri::generate_context!();
     #[cfg(debug_assertions)]
     let quiet = std::env::var("HAVEN_TRY").is_ok();
     #[cfg(not(debug_assertions))]
     let quiet = false;
-    if quiet {
-        context.config_mut().app.windows[0].visible = false;
-    }
     tauri::Builder::default()
         .activate_ignoring_other_apps(!quiet)
         .manage(link::Link::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().with_handler(|app, key, e| if e.state() == ShortcutState::Pressed { shortcut(app, key) }).build())
         .on_window_event(|w, e| {
-            // (its red button only hides the window while the game runs; otherwise the launcher ends, with the display)
-            if let (tauri::WindowEvent::CloseRequested { api, .. }, "main") = (e, w.label()) {
-                if OPEN.load(Ordering::SeqCst) || meter::running() {
-                    api.prevent_close();
-                    let _ = w.hide();
-                } else {
-                    w.app_handle().exit(0);
+            let Some(own) = w.app_handle().get_webview_window(w.label()).filter(|_| w.label() == "main") else { return };
+            match e {
+                // (its red button only hides the window while the game runs; otherwise the launcher ends, with the display)
+                tauri::WindowEvent::CloseRequested { api, .. } => {
+                    fit::remember(&own);
+                    if OPEN.load(Ordering::SeqCst) || meter::running() {
+                        api.prevent_close();
+                        let _ = w.hide();
+                    } else {
+                        w.app_handle().exit(0);
+                    }
                 }
+                tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. } => {
+                    fit::grow(&own);
+                }
+                tauri::WindowEvent::Focused(false) => fit::remember(&own),
+                _ => {}
             }
         })
         .setup(|app| {
             menu_bar(app)?;
             // (another program may have this shortcut: then the menu is still there)
             let _ = app.global_shortcut().register("Ctrl+Alt+D");
+            // (its window is made unseen, see tauri.conf.json: first it goes to its place)
+            if let Some(w) = app.get_webview_window("main") {
+                fit::settle(&w);
+                #[cfg(debug_assertions)]
+                let seen = std::env::var("HAVEN_TRY").is_err();
+                #[cfg(not(debug_assertions))]
+                let seen = true;
+                if seen {
+                    let _ = (w.show(), w.set_focus());
+                }
+            }
             #[cfg(debug_assertions)]
             match std::env::var("HAVEN_TRY").as_deref() {
                 Ok("display") => display::try_it(app.handle().clone()),
                 Ok("cover") => cover::try_it(app.handle().clone()),
+                Ok("fit") => fit::try_it(app.handle().clone()),
                 Ok(_) => try_rest(app.handle().clone()),
                 Err(_) => {}
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![activity::activity, start, my_worlds, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, session, my_face, friends, sign_in, sign_out, get_game, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, dev_import, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![activity::activity, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {
             // (its window rests while the game runs: that is no reason to end)
             tauri::RunEvent::ExitRequested { code: None, api, .. } if OPEN.load(Ordering::SeqCst) => api.prevent_exit(),
-            tauri::RunEvent::ExitRequested { .. } => cover::end(app),
+            tauri::RunEvent::ExitRequested { .. } => {
+                if let Some(w) = app.get_webview_window("main") {
+                    fit::remember(&w);
+                }
+                cover::end(app);
+            }
             tauri::RunEvent::Exit => {
                 engine::stop_load();
                 display::end();

@@ -239,7 +239,7 @@ fn turn(app: &AppHandle, on: bool) {
     let app = app.clone();
     std::thread::spawn(move || {
         crate::calm::aside();
-        let mac = crate::mac::this_mac();
+        let mac = crate::mac::this_mac().0;
         *TOLD.lock().unwrap() = Some(Told::new(format!("{}, {} gb, {} hz", mac.chip.to_lowercase(), mac.memory, mac.hz)));
         let mut meter = meter::Meter::new(home().join("Library/Application Support/BedrockOnMacOS/logs/launches"));
         let mut kept = place();

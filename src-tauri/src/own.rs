@@ -6,12 +6,13 @@
 
 use crate::engine::Engine;
 use serde_json::{json, Value};
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-/// goes up when CHANGES changes: then the copy is made anew
-const ROUND: u64 = 3;
+/// goes up when CHANGES or the cures (cures.rs) change: then the copy is made anew
+const ROUND: u64 = 4;
 /// a copy without this change is not used
 const NEEDED: &str = "no extra backups";
 /// what it can do then, the file, the words there now, and ours
@@ -131,10 +132,41 @@ pub fn renew() -> Result<bool, String> {
     if !due(from.app(), &place()) || crate::meter::running() {
         return Ok(false);
     }
-    make(from.app(), &place()).map(|_| true)
+    make(from.app(), &place())?;
+    std::thread::spawn(move || {
+        crate::calm::aside();
+        prove(from.app(), &place());
+        if let Some(e) = Engine::find() {
+            e.warm();
+        }
+    });
+    Ok(true)
 }
 
-fn copy(from: &Path, to: &Path) -> Result<(), String> {
+/// tries what was changed, after the window is there: whatever does not run goes back to what it was
+fn prove(app: &Path, place: &Path) {
+    let part = "Contents/Resources/backend";
+    for cure in crate::cures::CURES.iter().filter(|c| can(place, c.what)) {
+        if !crate::cures::runs(&place.join(part), cure) {
+            crate::cures::undo(&place.join(part), &app.join(part), cure);
+            let left: Vec<String> = told(place)["can"].as_array().into_iter().flatten().filter_map(|c| c.as_str()).filter(|c| *c != cure.what).map(Into::into).collect();
+            let _ = std::fs::write(place.join("engine.json"), json!({ "round": ROUND, "can": left }).to_string());
+        }
+    }
+}
+
+/// Time Machine leaves this folder out: all of it can be got again, and it is 2.8 GB. The worlds are never in one of these.
+/// (The same mark as `tmutil addexclusion` makes. That program may need 11 seconds for it, and the window would wait)
+fn no_backup(folder: &Path) {
+    const NAME: &std::ffi::CStr = c"com.apple.metadata:com_apple_backup_excludeItem";
+    const MARK: &[u8] = b"bplist00_\x10\x11com.apple.backupd\x08\0\0\0\0\0\0\x01\x01\0\0\0\0\0\0\0\x01\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x1c";
+    if let Ok(path) = std::ffi::CString::new(folder.as_os_str().as_bytes()) {
+        // SAFETY: two texts with an end, and as many bytes as MARK has
+        unsafe { libc::setxattr(path.as_ptr(), NAME.as_ptr(), MARK.as_ptr().cast(), MARK.len(), 0, 0) };
+    }
+}
+
+pub(crate) fn copy(from: &Path, to: &Path) -> Result<(), String> {
     // (-c: the same blocks on the disk, until one of the two changes. On a disk that can't do it, a real copy. -p keeps the
     // times: Wine sets Windows up again when those are new)
     let ok = |args: &[&str]| Command::new("/bin/cp").args(args).arg(from).arg(to).output().is_ok_and(|o| o.status.success());
@@ -166,8 +198,11 @@ fn make(app: &Path, place: &Path) -> Result<(), String> {
                 return Err("This Blockintosh is newer than this launcher knows.".into());
             }
         }
-        std::fs::write(new.join("CHANGED.txt"), "This is a changed copy of a part of Blockintosh (https://github.com/multision/BedrockOnMacOS, AGPL-3.0), made by HaveN Launcher.\nChanged: scripts/launch-experiment.py, scripts/wine-handoff.py and scripts/launcher_transition.py. The changes are marked there. All of them, and their source: src/own.rs of HaveN Launcher.\nIt is not Blockintosh, and its makers have nothing to do with it.\n").map_err(wrong)?;
+        // (Wine of another version, or a Mac that does not let it be signed: then the copy is without this one)
+        can.extend(crate::cures::CURES.iter().filter(|c| crate::cures::apply(&new.join("Contents/Resources/backend"), c)).map(|c| c.what));
+        std::fs::write(new.join("CHANGED.txt"), "This is a changed copy of a part of Blockintosh (https://github.com/multision/BedrockOnMacOS, AGPL-3.0), made by HaveN Launcher.\nChanged: scripts/launch-experiment.py, scripts/wine-handoff.py and scripts/launcher_transition.py. The changes are marked there. All of them, and their source: src/own.rs of HaveN Launcher.\nChanged in Wine 12.0-rc1 (LGPL-2.1 or later): wineserver (timers that never end) and x86_64-windows/ntdll.dll (small pieces of memory are kept). Both changes and their source code: src/cures.rs and docs/wine/ of HaveN Launcher, https://github.com/HaveN-Community/HaveN-Launcher\nIt is not Blockintosh, and its makers have nothing to do with it.\n").map_err(wrong)?;
         std::fs::write(new.join("engine.json"), json!({ "round": ROUND, "can": can }).to_string()).map_err(wrong)?;
+        no_backup(&new);
         let old = place.with_extension("old");
         let _ = std::fs::remove_dir_all(&old);
         let _ = std::fs::rename(place, &old);
@@ -351,6 +386,12 @@ mod tests {
         make(from.app(), &place).unwrap();
         println!("copied in {:.1} s, can {}", since.elapsed().as_secs_f32(), told(&place)["can"]);
         assert!(can(&place, "quick") && can(&place, "realm") && can(&place, NEEDED));
+        let since = std::time::Instant::now();
+        prove(from.app(), &place);
+        println!("tried in {:.1} s", since.elapsed().as_secs_f32());
+        assert!(can(&place, "timers") && can(&place, "memory"));
+        let mark = Command::new("/usr/bin/tmutil").arg("isexcluded").arg(&place).output().unwrap();
+        assert!(String::from_utf8_lossy(&mark.stdout).contains("[Excluded]"));
         for (_, file, ..) in CHANGES {
             let file = place.join("Contents/Resources/backend/scripts").join(file);
             assert!(Command::new("/usr/bin/python3").arg("-c").arg("import ast,sys; ast.parse(open(sys.argv[1]).read())").arg(&file).status().unwrap().success(), "{file:?}");

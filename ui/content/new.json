@@ -1,0 +1,11 @@
+{
+  "0.8.0": [
+    ["lens", "search in the settings", "Type a word like shadows or fps, and you see what fits."],
+    ["speed", "less wasted work", "Two faults in the part that runs Minecraft are mended. Your Mac works less for nothing."],
+    ["layers", "copies of your worlds", "Each time you close Minecraft, your worlds are copied. A copy comes back as a new world."],
+    ["film", "your pictures", "Everything you take with F2 is on its own page."],
+    ["download", "it renews itself", "A new launcher comes by itself. You only press it."],
+    ["cog", "repair minecraft", "One button looks at every file and gets the broken ones again."],
+    ["resize", "right on every screen", "The launcher grows and shrinks with its window."]
+  ]
+}

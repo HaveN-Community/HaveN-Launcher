@@ -1,0 +1,7 @@
+--- a/server/timer.c
++++ b/server/timer.c
+@@ static int set_timer( struct timer *timer, timeout_t expire, unsigned int period, ...
+-    timer->when     = (expire <= 0) ? expire - monotonic_time : max( expire, current_time );
++    /* "never" minus the time since the start falls over the edge and becomes a time that is long over */
++    if (expire < 0) expire |= (timeout_t)1 << 62;
++    timer->when     = (expire <= 0) ? expire - monotonic_time : max( expire, current_time );

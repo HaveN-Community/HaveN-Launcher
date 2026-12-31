@@ -146,15 +146,8 @@ fn show(app: &AppHandle, step: Step) {
 }
 /// puts it over the game and shows it, without waking the launcher: the game keeps the keyboard. None: over the whole screen
 fn stand(app: &AppHandle, place: Option<[f64; 4]>) {
-    use objc2::encode::{Encode, Encoding};
+    use crate::points::Rect;
     use objc2::{class, msg_send, runtime::AnyObject};
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    struct Rect([f64; 4]);
-    // SAFETY: the same four numbers in the same order as macOS's own rectangle
-    unsafe impl Encode for Rect {
-        const ENCODING: Encoding = Encoding::Struct("CGRect", &[Encoding::Struct("CGPoint", &[Encoding::Double, Encoding::Double]), Encoding::Struct("CGSize", &[Encoding::Double, Encoding::Double])]);
-    }
     let Some(w) = app.get_webview_window(NAME) else { return };
     let _ = app.run_on_main_thread(move || {
         let Ok(n) = w.ns_window() else { return };
@@ -162,7 +155,7 @@ fn stand(app: &AppHandle, place: Option<[f64; 4]>) {
         unsafe {
             let n = &*n.cast::<AnyObject>();
             let frame = match place {
-                Some(p) => Rect(p),
+                Some(p) => Rect::from(p),
                 None => {
                     let screen: *mut AnyObject = msg_send![class!(NSScreen), mainScreen];
                     match screen.as_ref() {

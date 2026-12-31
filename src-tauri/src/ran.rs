@@ -25,6 +25,8 @@ pub struct Seen {
     seconds: Vec<(f64, f64)>,
     /// how busy the graphics chip was, now and then (percent)
     chip: Vec<f64>,
+    /// the Mac had next to no memory left at the last look
+    pub tight: bool,
 }
 /// what a game ran with
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -126,6 +128,7 @@ impl Watch {
                 let sight = game.and_then(crate::calm::seen).unwrap_or(false);
                 rule.take(&tail.new_lines(), sight, Instant::now());
                 turn += 1;
+                rule.seen.tight = crate::sensors::system::<u32>(c"kern.memorystatus_vm_pressure_level") >= 4;
                 if turn % 5 == 0 && sight && !rule.seen.seconds.is_empty() {
                     rule.seen.chip.extend(crate::sensors::chip());
                 }
@@ -251,7 +254,7 @@ mod tests {
         r.take(&line(48, 150), true, at(26));
         assert_eq!(r.seen.seconds.len(), 2);
         assert!(r.seen.sum(With::default()).is_none(), "two seconds say nothing");
-        let many = Seen { seconds: (0..100).map(|k| if k < 20 { (30.0, 150.0) } else { (60.0, 20.0) }).collect(), chip: vec![90.0, 95.0, 40.0] };
+        let many = Seen { seconds: (0..100).map(|k| if k < 20 { (30.0, 150.0) } else { (60.0, 20.0) }).collect(), chip: vec![90.0, 95.0, 40.0], ..Default::default() };
         let sum = many.sum(With::default()).unwrap();
         assert_eq!((sum.fps, sum.low, sum.stops, sum.chip), (60, 30, 12, Some(90)));
     }
@@ -260,7 +263,7 @@ mod tests {
     fn is_remembered_and_told() {
         let file = std::env::temp_dir().join(format!("haven-ran-{}.json", std::process::id()));
         assert_eq!(told(&file)["next"]["vsize"], 66, "no file yet");
-        let seen = |fps| Seen { seconds: vec![(fps, 20.0); 90], chip: vec![95.0] };
+        let seen = |fps| Seen { seconds: vec![(fps, 20.0); 90], chip: vec![95.0], ..Default::default() };
         keep(&file, &seen(40.0), With { graphics: 2, vsize: 66, vsync: true, most: 60, hz: 60 });
         keep(&file, &seen(60.0), With { graphics: 1, vsize: 66, vsync: true, most: 60, hz: 60 });
         let all = told(&file);

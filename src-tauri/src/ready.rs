@@ -1,5 +1,6 @@
 //! What makes Minecraft slow before it even starts, said while there is still time to do something about it. It only looks.
 
+use crate::sensors;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::process::Command;
@@ -35,13 +36,6 @@ struct Seen {
     memory: u32,
     apps: Vec<(String, u64)>,
 }
-fn battery(told: &str) -> Option<u32> {
-    if !told.contains("Battery Power") {
-        return None;
-    }
-    let (before, _) = told.split_once('%')?;
-    before.rsplit(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
-}
 
 fn words(s: &Seen) -> Vec<Value> {
     let mut say = vec![];
@@ -63,7 +57,7 @@ fn words(s: &Seen) -> Vec<Value> {
 
 /// what is free on the disk (if macOS doesn't say: enough)
 fn free() -> u64 {
-    read("/bin/df", &["-k", "/System/Volumes/Data"]).lines().nth(1).and_then(|l| l.split_whitespace().nth(3)).and_then(|k| k.parse::<u64>().ok()).map_or(u64::MAX, |k| k * 1024)
+    crate::disk::room().map_or(u64::MAX, |r| r.0)
 }
 /// said before a big download, and not after it
 pub fn room_for(gb: u64) -> Result<(), String> {
@@ -74,12 +68,14 @@ fn enough(free: u64, gb: u64) -> Result<(), String> {
 }
 
 pub fn look() -> Vec<Value> {
+    let memory = sensors::system::<u32>(c"kern.memorystatus_vm_pressure_level").max(1);
     words(&Seen {
-        low_power: read("/usr/bin/pmset", &["-g"]).lines().any(|l| l.contains("lowpowermode") && l.trim().ends_with('1')),
-        battery: battery(&read("/usr/bin/pmset", &["-g", "batt"])),
+        low_power: sensors::heat().1,
+        battery: sensors::battery().filter(|b| !b.plugged).map(|b| b.percent as u32),
         free: free(),
-        memory: read("/usr/sbin/sysctl", &["-n", "kern.memorystatus_vm_pressure_level"]).trim().parse().unwrap_or(1),
-        apps: biggest(&read("/bin/ps", &["-axo", "pid=,comm="]), crate::meter::held),
+        memory,
+        // (which apps are the biggest is only worth asking when memory is short)
+        apps: if memory >= 2 { biggest(&crate::meter::programs(), crate::meter::held) } else { vec![] },
     })
 }
 
@@ -117,8 +113,6 @@ mod tests {
 
     #[test]
     fn reads_what_macos_says() {
-        assert_eq!(battery("Now drawing from 'Battery Power'\n -InternalBattery-0 (id=22544483)\t29%; discharging; 1:07 remaining"), Some(29));
-        assert_eq!(battery("Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t29%; charging;"), None);
         let list = "  1 /sbin/launchd\n 20 /Applications/Brave Browser.app/Contents/MacOS/Brave Browser\n 21 /Applications/Brave Browser.app/Contents/Frameworks/x.app/Contents/MacOS/Helper\n 30 /Applications/Blockintosh.app/Contents/x\n 40 /Applications/Utilities/Terminal.app/Contents/MacOS/Terminal\n 50 /Users/a/Applications/Small.app/Contents/MacOS/Small";
         let held = |pid| Some(if pid == 50 { 5 } else { GB * pid as u64 });
         assert_eq!(biggest(list, held), vec![("Brave Browser".to_string(), 41 * GB), ("Terminal".into(), 40 * GB)].into_iter().collect::<Vec<_>>());

@@ -4,7 +4,9 @@
 //! Everything here runs on the main thread.
 
 use super::face::{Face, Key};
-use objc2::encode::{Encode, Encoding};
+use crate::points::{Point, Rect};
+#[cfg(debug_assertions)]
+use objc2::encode::Encoding;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Bool, ClassBuilder, Sel};
 use objc2::{class, msg_send, sel};
@@ -12,23 +14,6 @@ use std::cell::RefCell;
 use std::ffi::c_void;
 use std::sync::OnceLock;
 
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct Point(f64, f64);
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct Rect {
-    at: Point,
-    size: Point,
-}
-// SAFETY: the same numbers in the same order as macOS's own CGPoint and CGRect
-unsafe impl Encode for Point {
-    const ENCODING: Encoding = Encoding::Struct("CGPoint", &[Encoding::Double, Encoding::Double]);
-}
-// SAFETY: as above
-unsafe impl Encode for Rect {
-    const ENCODING: Encoding = Encoding::Struct("CGRect", &[Point::ENCODING, Encoding::Struct("CGSize", &[Encoding::Double, Encoding::Double])]);
-}
 #[link(name = "CoreGraphics", kind = "framework")]
 extern "C" {
     fn CGColorSpaceCreateDeviceRGB() -> *mut c_void;

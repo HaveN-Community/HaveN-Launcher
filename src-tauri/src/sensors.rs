@@ -23,11 +23,19 @@ extern "C" {
 }
 
 /// a number or a small struct macOS keeps under this name. Nothing there: zeros
-fn system<T: Copy + Default>(name: &CStr) -> T {
+pub fn system<T: Copy + Default>(name: &CStr) -> T {
     let (mut into, mut size) = (T::default(), std::mem::size_of::<T>());
     // SAFETY: at most `size` bytes are written into `into`
     unsafe { sysctlbyname(name.as_ptr(), (&mut into as *mut T).cast(), &mut size, std::ptr::null_mut(), 0) };
     into
+}
+/// a word macOS keeps under this name
+pub fn system_word(name: &CStr) -> String {
+    let (mut into, mut size) = ([0u8; 128], 128usize);
+    // SAFETY: at most `size` bytes are written into `into`
+    let went = unsafe { sysctlbyname(name.as_ptr(), into.as_mut_ptr().cast(), &mut size, std::ptr::null_mut(), 0) };
+    if went != 0 { return String::new() }
+    String::from_utf8_lossy(&into[..size.min(into.len())]).trim_end_matches('\0').to_string()
 }
 #[repr(C)]
 #[derive(Default, Clone, Copy)]
@@ -112,8 +120,23 @@ pub fn chip() -> Option<f64> {
     Part::find(c"IOAccelerator").as_ref().and_then(busy)
 }
 
+/// how many cores the graphics chip has. Older systems may not say it
+pub fn chip_cores() -> Option<u32> {
+    Part::find(c"IOAccelerator")?.number(c"gpu-core-count").map(|n| n as u32).filter(|n| (1..=512).contains(n))
+}
+/// a Mac that can be carried around has one
+pub fn battery() -> Option<Battery> {
+    Part::find(c"AppleSmartBattery").as_ref().and_then(charge)
+}
+fn charge(b: &Part) -> Option<Battery> {
+    let of = |key| b.number(key);
+    // (a full one of the older kind counts in another unit: so the two are divided)
+    let percent = 100.0 * of(c"CurrentCapacity")? / of(c"MaxCapacity")?.max(1.0);
+    Some(Battery { percent: percent.min(100.0), plugged: of(c"ExternalConnected").is_some_and(|v| v != 0.0), watts: -of(c"InstantAmperage").unwrap_or(0.0) * of(c"Voltage").unwrap_or(0.0) / 1e6 })
+}
+
 /// how hot the Mac is (0 to 3), and whether it saves power
-fn heat() -> (isize, bool) {
+pub fn heat() -> (isize, bool) {
     // SAFETY: NSProcessInfo may be asked from any thread
     unsafe {
         let info: *mut AnyObject = msg_send![class!(NSProcessInfo), processInfo];
@@ -188,12 +211,7 @@ impl Sensors {
             let a_second = |now: u32, was: u32| now.wrapping_sub(was) as f64 / when.duration_since(then).as_secs_f64().max(0.001);
             Net { came: a_second(udp.came, was.came), went: a_second(udp.went, was.went), lost: a_second(udp.full, was.full) }
         });
-        let battery = self.battery.as_ref().and_then(|b| {
-            let of = |key| b.number(key);
-            // (a full one of the older kind counts in another unit: so the two are divided)
-            let percent = 100.0 * of(c"CurrentCapacity")? / of(c"MaxCapacity")?.max(1.0);
-            Some(Battery { percent: percent.min(100.0), plugged: of(c"ExternalConnected").is_some_and(|v| v != 0.0), watts: -of(c"InstantAmperage").unwrap_or(0.0) * of(c"Voltage").unwrap_or(0.0) / 1e6 })
-        });
+        let battery = self.battery.as_ref().and_then(charge);
         let (heat, saving) = heat();
         let swap: Swap = system(c"vm.swapusage");
         Mac { chip: self.chip.as_ref().and_then(busy), cores: load, ram: self.ram, swap: swap.used, pressure: system(c"kern.memorystatus_vm_pressure_level"), heat, saving, battery, net }
