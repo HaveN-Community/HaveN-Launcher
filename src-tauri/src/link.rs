@@ -234,6 +234,9 @@ mod tests {
         let got: Value = serde_json::from_str(game.read().unwrap().to_text().unwrap()).unwrap();
         let line = got["body"]["commandLine"].as_str().unwrap().strip_prefix("tellraw @s ").unwrap().to_string();
         assert_eq!(serde_json::from_str::<Value>(&line).unwrap()["rawtext"][0]["text"], "§9discord §bSuncny§7: §fit \"works\" k!");
+        // (what was written before the chat is switched off has to arrive first: on a busy Mac it can be later)
+        let end = std::time::Instant::now() + Duration::from_secs(5);
+        while heard.lock().unwrap().len() < 4 && std::time::Instant::now() < end { std::thread::sleep(Duration::from_millis(5)); }
         link.chat(false);
         let off: Value = serde_json::from_str(game.read().unwrap().to_text().unwrap()).unwrap();
         assert_eq!(off["header"]["messagePurpose"], "unsubscribe");

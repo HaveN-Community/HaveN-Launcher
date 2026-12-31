@@ -87,7 +87,6 @@
   /** a gray window with its title, the way back, tabs, and what is in it */
   const window_ = (title, inside, tools = []) => el("win", [el("header", [el("title", [title]), el("tools", [...tools, btn("", "back", back)])]), ...inside]);
   const tabs = (all, now, press) => el("tabs", all.map(([id, name]) => btn(id === now ? "green" : "", name, () => id !== now && press(id))));
-  const plainly = () => btn("low", "minecraft's page", () => { plain = here; show(); });
   /** a question of ours over the page: [text, colour, what it does] */
   const cover = (what) => { fill(over, what ? [what] : []); kind(over, "gone", !what); };
   const ask = (title, text, answers, inside = []) => {
@@ -254,14 +253,14 @@
     j[call](id);
   };
   function play() {
-    keep(facet("vanilla.worldStartup", () => {}), facet("vanilla.notificationOptions", () => {}), facet("vanilla.networkWorldJoiner", () => {}));
+    keep(facet("vanilla.worldStartup", () => {}), facet("vanilla.notificationOptions", () => {}), facet("vanilla.networkWorldJoiner", () => {}), facet("vanilla.worldTransfer", () => {}));
     let part = "", ends = [];
     const list = el("list"), roll = rolls(list), head = el("head"), foot = el("foot");
     const PARTS = [["all", "worlds"], ["realms", "realms"], ["friends", "friends"], ["servers", "servers"]];
     const put = (inside) => { fill(list, inside); list.scrollTop = 0; setTimeout(roll.measure, 30); };
     const parts_ = {
       all() {
-        fill(foot, [btn("green", "new world", () => go("/create-new-world")), btn("", "from a template", () => go("/start-from-template/owned-by-me")), plainly()]);
+        fill(foot, [btn("green", "new world", () => go("/create-new-world")), btn("", "from a template", () => go("/start-from-template/owned-by-me")), btn("", "bring in a world", () => { const t = facets["vanilla.worldTransfer"]; if (t && t.now && t.now.importWorld && t.now.importWorld.run) t.now.importWorld.run(); else plainNow(); })]);
         put([wait("looking for your worlds...")]);
         const shelf = el("shelf"), some = [];
         ends.push(worlds((all) => {
@@ -274,7 +273,7 @@
         }), () => some.forEach((f) => f()));
       },
       realms() {
-        fill(foot, [btn("green", "enter an invite code", () => go("/join-realms-server")), btn("blue", "HaveN's menu", H.menu), plainly()]);
+        fill(foot, [btn("green", "enter an invite code", () => go("/join-realms-server")), btn("", "get a realm", () => go("/realms-plan-picker")), btn("blue", "HaveN's menu", H.menu)]);
         put([wait("looking for your realms...")]);
         const r = facets["vanilla.realmsListFacet"];
         if (r && r.now && r.now.forceFetchRealmsList) r.now.forceFetchRealmsList();
@@ -286,14 +285,14 @@
           was = key; came = true;
           put(all.map((x) => {
             const w = x.world, open = !w.expired && !w.closed, enter = () => { leaving(small(w.realmName), "joining the realm..."); go(`/realms-join-from-backend-transient/${w.id}/0`); };
-            const l = line("castle", w === haven ? "HaveN clash" : small(w.realmName), w.expired ? "its time has run out" : w.closed ? "closed right now" : `${online(w)}${w.maxPlayers ? ` of ${w.maxPlayers}` : ""} playing${x.isOwner ? ". this is yours" : ""}`, [x.isOwner && btn("", "change", () => go(`/edit-realm-world/${w.id}/general`)), btn("green", "play", enter)], open ? enter : null);
+            const l = line("castle", w === haven ? "HaveN clash" : small(w.realmName), w.expired ? "its time has run out" : w.closed ? "closed right now" : `${online(w)}${w.maxPlayers ? ` of ${w.maxPlayers}` : ""} playing${x.isOwner ? ". this is yours" : ""}`, [btn("", "members", () => go(`/realms/${w.id}/hub`)), x.isOwner && btn("", "change", () => go(`/edit-realm-world/${w.id}/general`)), btn("green", "play", enter)], open ? enter : null);
             if (w === haven) { kind(l, "rim", true); return el("tile low", [l]); }
             return l;
           }));
         }));
       },
       friends() {
-        fill(foot, [btn("green", "add a friend", () => go("/friends-drawer")), plainly()]);
+        fill(foot, [btn("green", "add a friend", () => go("/friends-drawer"))]);
         put([wait("looking who is playing...")]);
         let fr = [], lan = [], was = null;
         const draw = () => {
@@ -306,14 +305,14 @@
         ends.push(() => clearTimeout(late), facet("vanilla.friendworldlist", (f) => { fr = [...((f && f.friendWorlds) || [])]; if (fr.length || was) draw(); }), facet("vanilla.lanWorldList", (f) => { lan = [...((f && (f.lanWorlds || f.worlds)) || [])]; if (lan.length || was) draw(); }));
       },
       servers() {
-        fill(foot, [btn("green", "add a server", () => go("/play/servers/add")), plainly()]);
+        fill(foot, [btn("green", "add a server", () => go("/play/servers/add"))]);
         put([wait("looking for servers...")]);
         let mine = [], big = [], was = null;
         const draw = () => {
           const key = JSON.stringify([mine, big].map((l) => l.map((x) => [x.id, x.name])));
           if (key === was) return;
           was = key;
-          const row = (s, type, call) => { const enter = () => join(type, call, s.id, s.name); return line(s.image ? picture("face", s.image) : "windows", small(s.name), small(s.msgOfTheDay || (type === "external" ? "your server" : "")).replace(/§./g, "").split("\n")[0], [btn("green", "play", enter)], enter); };
+          const row = (s, type, call) => { const enter = () => join(type, call, s.id, s.name); return line(s.image ? picture("face", s.image) : "windows", small(s.name), small(s.msgOfTheDay || (type === "external" ? "your server" : "")).replace(/§./g, "").split("\n")[0], [type === "external" && btn("", "change", () => go(`/play/servers/${s.id}/external/edit`)), btn("green", "play", enter)], enter); };
           put([mine.length && el("row top", ["your servers"]), ...mine.map((s) => row(s, "external", "joinExternalServer")), big.length && el("row top", ["big servers"]), ...big.map((s) => row(s, "third-party", "joinThirdPartyServer")), !mine.length && !big.length && empty("no servers right now.")]);
         };
         const late = setTimeout(draw, 4000);
@@ -539,7 +538,7 @@
       }));
     };
     fill(list, [wait("looking for your settings...")]);
-    fill(page, [window_("settings", [head, body, el("foot", [says, plainly()])])]);
+    fill(page, [window_("settings", [head, body, el("foot", [says])])]);
     gather("settings-tabs-groups", 0);
     patient(() => part);
   }

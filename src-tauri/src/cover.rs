@@ -2,7 +2,7 @@
 //! there; when it comes and goes is curtain.rs. As the menu (ui/index.html#over) it is there the moment the player presses Play, while
 //! Minecraft opens behind it, and it comes back whenever they leave a world; how that goes on is menu.rs.
 use crate::curtain::{Curtain, Step, To};
-use crate::menu::{self, Do, Line, Way};
+use crate::menu::{self, Diary, Do, Gone, Line, Way};
 use crate::talk;
 use serde_json::{json, Value};
 use std::io::{Read, Seek, SeekFrom};
@@ -27,6 +27,8 @@ enum Picked {
     /// one's own world or not, and what the script in the game is told
     World(bool, Value),
     Minecraft,
+    /// a page of the menu
+    Page(Value),
 }
 /// the game's program, and whether our window should be seen now. When the player goes to another program it steps aside, and comes back
 static GAME: AtomicI32 = AtomicI32::new(0);
@@ -80,23 +82,48 @@ fn window(app: &AppHandle, page: &str, title: &str, now: Value) -> u64 {
 /// our menu over the game, for one start of it
 pub struct Over {
     app: AppHandle,
-    turn: u64,
+    /// 0: it was not seen yet
+    turn: Arc<AtomicU64>,
     log: Arc<Mutex<Option<PathBuf>>>,
+    ended: Arc<AtomicBool>,
 }
 impl Over {
     /// it stands there at once; the game is started behind it. `page`: where our part of the game's menu page was laid (menu.rs). `short`: the
     /// player wants Minecraft's own loading screen
     pub fn ready(app: &AppHandle, page: &Path, game: PathBuf, short: bool) -> Over {
-        *PICKED.lock().unwrap() = None;
-        GAME.store(0, Ordering::SeqCst);
-        let turn = window(app, "index.html#over", "HaveN Clash", json!({ "menu": true }));
-        STANDS.store(true, Ordering::SeqCst);
-        let place = *LAST.lock().unwrap();
-        stand(app, place.or_else(|| remembered(app)));
+        let turn = open(app, json!({ "menu": true }));
         let log = Arc::new(Mutex::new(None));
-        let over = Over { app: app.clone(), turn, log: log.clone() };
+        let over = Over { app: app.clone(), turn: Arc::new(AtomicU64::new(turn)), log: log.clone(), ended: Arc::default() };
         let (app, line) = (app.clone(), Line::new(page));
-        std::thread::spawn(move || go(&app, turn, line, &log, &game, short));
+        std::thread::spawn(move || go(&app, turn, line, &log, &game, Way::new(Instant::now(), short), Diary::new()));
+        over
+    }
+    /// for a start straight into a world, with the loading screen or without: nothing is seen of it until the player leaves that world
+    pub fn later(app: &AppHandle, page: &Path, game: PathBuf, short: bool) -> Over {
+        let over = Over { app: app.clone(), turn: Arc::default(), log: Arc::default(), ended: Arc::default() };
+        let (app, line, turn, log, ended) = (app.clone(), Line::new(page), over.turn.clone(), over.log.clone(), over.ended.clone());
+        std::thread::spawn(move || {
+            let (mut gone, mut diary) = (Gone::default(), Diary::new());
+            diary.note("straight into a world");
+            loop {
+                std::thread::sleep(Duration::from_millis(250));
+                if ended.load(Ordering::SeqCst) {
+                    return;
+                }
+                let all = line.heard(false);
+                all.iter().for_each(|w| diary.note(w));
+                if all.iter().fold(false, |home, w| gone.word(w) || home) {
+                    break;
+                }
+            }
+            let mine = open(&app, json!({ "menu": true, "ready": true }));
+            turn.store(mine, Ordering::SeqCst);
+            // (the game ended while the window was made)
+            if ended.load(Ordering::SeqCst) {
+                return away(&app, mine);
+            }
+            go(&app, mine, line, &log, &game, Way::back(Instant::now(), short), diary);
+        });
         over
     }
     pub fn follow(&self, log: PathBuf) {
@@ -105,16 +132,33 @@ impl Over {
 }
 impl Drop for Over {
     fn drop(&mut self) {
-        STANDS.store(false, Ordering::SeqCst);
-        if TURN.compare_exchange(self.turn, self.turn + 1, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
-            lift(&self.app, self.turn + 1);
+        self.ended.store(true, Ordering::SeqCst);
+        match self.turn.load(Ordering::SeqCst) {
+            0 => {}
+            turn => away(&self.app, turn),
         }
     }
 }
+fn open(app: &AppHandle, now: Value) -> u64 {
+    *PICKED.lock().unwrap() = None;
+    GAME.store(0, Ordering::SeqCst);
+    let turn = window(app, "index.html#over", "HaveN Clash", now);
+    STANDS.store(true, Ordering::SeqCst);
+    let place = *LAST.lock().unwrap();
+    stand(app, place.or_else(|| remembered(app)));
+    turn
+}
+/// the game is over
+fn away(app: &AppHandle, turn: u64) {
+    STANDS.store(false, Ordering::SeqCst);
+    if TURN.compare_exchange(turn, turn + 1, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
+        lift(app, turn + 1);
+    }
+}
 /// follows the game while it runs: its log, what our script in it says, and what the player picks
-fn go(app: &AppHandle, turn: u64, mut line: Line, log: &Mutex<Option<PathBuf>>, game: &Path, short: bool) {
+fn go(app: &AppHandle, turn: u64, mut line: Line, log: &Mutex<Option<PathBuf>>, game: &Path, mut way: Way, mut diary: Diary) {
     // (the second curtain only reads where the game is drawn)
-    let (mut way, mut place, mut read) = (Way::new(Instant::now(), short), Curtain::new(To::Place), Reader::default());
+    let (mut place, mut read) = (Curtain::new(To::Place), Reader::default());
     let (mut wish, mut aside, mut round, mut up, mut said) = (Value::Null, Aside::default(), 0u32, false, 0u64);
     while TURN.load(Ordering::SeqCst) == turn {
         let now = Instant::now();
@@ -122,6 +166,13 @@ fn go(app: &AppHandle, turn: u64, mut line: Line, log: &Mutex<Option<PathBuf>>, 
         if let Some(p) = PICKED.lock().unwrap().take() {
             all.extend(match p {
                 Picked::Minecraft => way.leave(),
+                Picked::Page(w) => {
+                    let steps = way.page(now);
+                    if !steps.is_empty() {
+                        wish = w;
+                    }
+                    steps
+                }
                 Picked::World(own, w) => {
                     let steps = way.pick(own, now);
                     if !steps.is_empty() {
@@ -146,6 +197,7 @@ fn go(app: &AppHandle, turn: u64, mut line: Line, log: &Mutex<Option<PathBuf>>, 
             placed(app, s);
         }
         for w in line.heard(!way.covers()) {
+            diary.note(w);
             if w == "chat" {
                 let _ = app.emit("write", ());
             }
@@ -153,6 +205,9 @@ fn go(app: &AppHandle, turn: u64, mut line: Line, log: &Mutex<Option<PathBuf>>, 
         }
         all.extend(way.tick(now));
         for d in all {
+            if !matches!(d, Do::Far(..)) {
+                diary.note(&format!("-> {d:?}"));
+            }
             match d {
                 Do::Send => {
                     line.send(&wish);
@@ -360,10 +415,15 @@ impl Reader {
         String::from_utf8_lossy(&whole).lines().map(String::from).collect()
     }
 }
-/// a click in the menu over the game. kind: "world" (its folder), "realm" (its number) or "friend" (the player's name)
+/// what the buttons under the menu open, by their address in Minecraft's page
+const PAGES: [(&str, &str); 4] = [("new", "/create-new-world"), ("settings", "/oreui-settings/general"), ("skins", "/persona"), ("store", "/marketplace")];
+/// a click in the menu over the game. kind: "world" (its folder), "realm" (its number), "friend" (the player's name) or "page" (PAGES)
 #[tauri::command]
 pub fn menu_pick(app: AppHandle, kind: &str, id: &str, name: &str) -> Result<(), String> {
+    // (a page of the menu, not a world: ours or Minecraft's)
+    let page = PAGES.iter().find(|(name, _)| kind == "page" && *name == id).map(|(_, at)| *at);
     let fine = match kind {
+        "page" => page.is_some(),
         "world" => crate::worlds::fine(id),
         "realm" => !id.is_empty() && id.len() <= 20 && id.bytes().all(|b| b.is_ascii_digit()),
         "friend" => !id.is_empty() && id.chars().count() <= 40 && !id.chars().any(|c| c.is_control() || "<>\\\"".contains(c)),
@@ -373,12 +433,14 @@ pub fn menu_pick(app: AppHandle, kind: &str, id: &str, name: &str) -> Result<(),
         return Err("I don't know this world.".into());
     }
     tell(&app, json!({ "name": name.chars().take(60).collect::<String>(), "far": 10, "says": "Opening Minecraft..." }));
-    *PICKED.lock().unwrap() = Some(Picked::World(kind == "world", json!({ kind: id })));
+    *PICKED.lock().unwrap() = Some(match page {
+        Some(at) => Picked::Page(json!({ "page": at })),
+        None => Picked::World(kind == "world", json!({ kind: id })),
+    });
     Ok(())
 }
-/// Minecraft's own menu: skins, the shop, a new world
-#[tauri::command]
-pub fn menu_plain() {
+/// the game as it is, without ours over it
+fn menu_plain() {
     *PICKED.lock().unwrap() = Some(Picked::Minecraft);
 }
 
@@ -555,7 +617,13 @@ pub fn try_menu(app: AppHandle) {
         says("open");
         rest(1000);
         look("and back");
-        println!("bad picks: {:?} {:?}", menu_pick(app.clone(), "realm", "12;x", ""), menu_pick(app.clone(), "world", "../x", ""));
+        menu_pick(app.clone(), "page", "new", "New world").unwrap();
+        rest(500);
+        println!("sent: {}", wish());
+        says("yes");
+        rest(1000);
+        look("on the page for a new world");
+        println!("bad picks: {:?} {:?} {:?}", menu_pick(app.clone(), "realm", "12;x", ""), menu_pick(app.clone(), "world", "../x", ""), menu_pick(app.clone(), "page", "/x", ""));
         drop(over);
         rest(1300);
         println!("closed: {}", app.get_webview_window(NAME).is_none());

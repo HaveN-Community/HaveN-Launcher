@@ -5,8 +5,8 @@
   "use strict";
   var E = window.engine;
   if (!E || window.HaveN) return;
-  var AT = "/hbui/haven/", MANY = 4000, WORDS = 60;
-  var talked = null, seen = {}, last = {}, started = null, tries = 0, inGame = false, wasIn = false, route = "", at = 1 + Math.floor(Math.random() * MANY);
+  var AT = "/hbui/haven/", MANY = 4000, WORDS = 60, NOTHING = /^\/(idle-route|gameplay|core|pre-start)?(\/|$)/;
+  var told = "", paged = 0, talked = null, seen = {}, last = {}, started = null, tries = 0, inGame = false, wasIn = false, route = "", at = 1 + Math.floor(Math.random() * MANY);
 
   /** a small file of the launcher's is read, once; the page can't write, and the launcher sees which one was read */
   function read(name, then) {
@@ -35,6 +35,8 @@
     var w = started;
     if (!w || inGame) return;
     tries += 1;
+    // (a page of the menu: when the player goes back from it, they are in our menu again)
+    if (w.page) { say("yes"); started = null; paged = 1; return go(w.page); }
     if (w.realm) { say("yes"); started = null; return go("/realms-join-from-backend-transient/" + w.realm + "/0"); }
     if (w.friend) {
       var list = (last["vanilla.friendworldlist"] || {}).friendWorlds || [], join = last["vanilla.networkWorldJoiner"], found = null;
@@ -65,7 +67,7 @@
   window.HaveN = {
     /** the launcher's menu over the game again (pages.js) */
     menu: function () { veil(); say("open"); },
-    /** what the launcher wants: {n: its number, at: when, world | realm | friend} */
+    /** what the launcher wants: {n: its number, at: when, world | realm | friend | page} */
     told: function (m) {
       if (!m || !m.n || m.n === seen.told || Math.abs(Date.now() - m.at) > 120000) return;
       seen.told = m.n;
@@ -123,13 +125,18 @@
     soon();
     if (!scene.parentNode) { document.body.insertBefore(scene, document.body.firstChild); document.body.appendChild(foot); document.body.appendChild(side); }
     var put = function (name, yes) { document.body.classList[yes ? "add" : "remove"](name); };
-    put("haven-out", !inGame);
-    put("haven-main", !inGame && (veiled || route === "/main-menu"));
-    put("haven-page", !veiled && !!route && route !== "/main-menu");
+    // (on some of the game's addresses this page draws nothing, or something small: then one of the game's older screens or the world is
+    // seen through it, and nothing of ours may lie over that)
+    var ours = !!route && !NOTHING.test(route), first = route === "/main-menu";
+    put("haven-out", !inGame && (!!veiled || ours));
+    put("haven-main", !inGame && (!!veiled || first));
+    put("haven-page", !veiled && ours && !first);
     put("haven-set", !veiled && route.indexOf("/oreui-settings") === 0);
     var tabs = /^\/play\/\w+$/.test(route);
     put("haven-play", !veiled && tabs);
-    put("haven-else", !veiled && !tabs && !!route && !/^\/(main-menu|oreui-settings)/.test(route));
+    put("haven-else", !veiled && !tabs && ours && !/^\/(main-menu|oreui-settings)/.test(route));
+    var now = !ours ? "none" : first ? "first" : tabs ? "play" : /^\/(create-new|edit)-world/.test(route) ? "world" : /^\/oreui-settings/.test(route) ? "set" : "else";
+    if (now !== told) { told = now; say("p-" + now); }
   }
   /** out of a world: at once our picture, so that nothing else is seen until the launcher's menu stands over it */
   function veil() {
@@ -141,7 +148,7 @@
 
   ask("vanilla.inGame", function (g) {
     inGame = !!(g && g.isInGame);
-    if (inGame) { if (!wasIn) say("in"); wasIn = true; started = null; }
+    if (inGame) { paged = 0; if (!wasIn) say("in"); wasIn = true; started = null; }
     else if (wasIn) { wasIn = false; since = Date.now(); veil(); say("back"); }
     sign();
   });
@@ -151,10 +158,13 @@
   E.on("core:router:changed", function (r) {
     var h = r && r.history, one = h && h[h.length - 1];
     route = String((one && one.pathname) || "");
+    if (paged && route !== "/main-menu") paged = 2;
+    else if (paged === 2) { paged = 0; veil(); say("open"); }
     sign();
   });
 
   function ready() {
+    say("here");
     sign();
     listen();
     // (only a menu that can open worlds counts as ready)

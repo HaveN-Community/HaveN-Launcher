@@ -27,7 +27,7 @@ const LOGO: &[u8] = include_bytes!("../../ui/art/title.png");
 const FONT: &[u8] = include_bytes!("../../ui/art/haven.ttf");
 include!(concat!(env!("OUT_DIR"), "/skin.rs"));
 /// what the script can say, and how many files there are for each word: a page keeps what it has read, so every time it reads another one
-const WORDS: [&str; 8] = ["ready", "heard", "yes", "no", "in", "back", "open", "chat"];
+const WORDS: [&str; 15] = ["ready", "heard", "yes", "no", "in", "back", "open", "chat", "here", "p-none", "p-first", "p-play", "p-world", "p-set", "p-else"];
 const EACH: usize = 60;
 const MANY: usize = 4000;
 /// the same length always: it is written over while the game may be reading
@@ -49,8 +49,27 @@ fn round(game: &Path) -> String {
 pub fn quiet(game: &Path) {
     let _ = fs::write(mute(), round(game));
 }
+/// our pages can be laid in
 pub fn works(game: &Path) -> bool {
-    game.join(PAGE).join("index.html").is_file() && fs::read_to_string(mute()).map_or(true, |t| t != round(game))
+    game.join(PAGE).join("index.html").is_file()
+}
+/// and the script in them answers, so that our menu can stand over the game and open worlds in it
+pub fn speaks(game: &Path) -> bool {
+    fs::read_to_string(mute()).map_or(true, |t| t != round(game))
+}
+/// what happened between the launcher and the game's page in the last start: times and our own few words, nothing else
+pub struct Diary(Option<fs::File>, Instant, usize);
+impl Diary {
+    pub fn new() -> Diary {
+        let file = home().with_file_name("menu-diary.txt");
+        Diary(fs::File::create(file).ok(), Instant::now(), 0)
+    }
+    pub fn note(&mut self, what: &str) {
+        self.2 += 1;
+        if let Some(f) = self.0.as_mut().filter(|_| self.2 < 2000) {
+            let _ = writeln!(f, "{:.1} {what}", self.1.elapsed().as_secs_f64());
+        }
+    }
 }
 
 /// the page of the game, with our style and script at the end of its head: they come after its own
@@ -211,7 +230,7 @@ impl Line {
     /// what the script said since the last time. `few`: only the words that count while the player is in a world, so that it costs next to nothing
     pub fn heard(&self, few: bool) -> Vec<&'static str> {
         let mut all = vec![];
-        for w in WORDS.into_iter().filter(|w| !few || ["back", "open", "ready", "chat"].contains(w)) {
+        for w in WORDS.into_iter().filter(|w| !few || ["back", "open", "ready", "chat"].contains(w) || w.starts_with("p-")) {
             for k in 1..=EACH {
                 let file = self.ours.join(format!("say-{w}-{k}.js"));
                 if was_read(&file) {
@@ -259,6 +278,8 @@ pub struct Way {
     heard: bool,
     opened: bool,
     own: bool,
+    /// not a world: a page of the menu
+    page: bool,
     end: Option<Instant>,
     arrived: bool,
     /// Minecraft's own loading screen: ours goes as soon as the script opens the world
@@ -275,11 +296,15 @@ const LONGEST: Duration = Duration::from_secs(120);
 
 impl Way {
     pub fn new(now: Instant, short: bool) -> Way {
-        Way { at: At::Menu, up: None, menu: None, ready: false, picked: now, sent: None, heard: false, opened: false, own: true, end: None, arrived: false, short }
+        Way { at: At::Menu, up: None, menu: None, ready: false, picked: now, sent: None, heard: false, opened: false, own: true, page: false, end: None, arrived: false, short }
     }
     /// Minecraft's menu is there, and our script in it
     pub fn is_ready(&self) -> bool {
         self.ready
+    }
+    /// a start straight into a world: the player is on their way there already, and our menu comes when they leave it
+    pub fn back(now: Instant, short: bool) -> Way {
+        Way { ready: true, ..Way::new(now, short) }
     }
     pub fn covers(&self) -> bool {
         self.at != At::Away
@@ -290,14 +315,23 @@ impl Way {
             return vec![];
         }
         (self.at, self.picked, self.sent, self.heard, self.opened, self.own, self.arrived) = (At::Going, now, None, false, false, own, false);
-        self.end = None;
+        (self.end, self.page) = (None, false);
         vec![Do::Load, if self.ready { Do::Far(50, "Opening your world...") } else { Do::Far(20, "Opening Minecraft...") }]
     }
-    /// the player wants Minecraft's own menu
+    /// a page of the menu: the player is there as soon as the script has opened it
+    pub fn page(&mut self, now: Instant) -> Vec<Do> {
+        if self.at == At::Going {
+            return vec![];
+        }
+        self.pick(false, now);
+        self.page = true;
+        vec![Do::Load, if self.ready { Do::Far(60, "Opening...") } else { Do::Far(20, "Opening Minecraft...") }]
+    }
     /// in a world, and not only in Minecraft's own menu
     pub fn is_in(&self) -> bool {
         self.at == At::Away && self.arrived
     }
+    /// the player wants Minecraft's own menu
     pub fn leave(&mut self) -> Vec<Do> {
         self.at = At::Away;
         vec![Do::Lift(true)]
@@ -312,6 +346,7 @@ impl Way {
             "back" => { self.ready = true; if self.at == At::Away || self.opened { self.home() } else { vec![] } }
             "open" | "chat" => { self.ready = true; self.home() }
             "heard" => { self.heard = true; vec![] }
+            "yes" if self.at == At::Going && self.page => self.leave(),
             "yes" if self.at == At::Going && self.short => self.lift(true),
             "yes" if self.at == At::Going => { self.heard = true; vec![Do::Far(65, "Opening your world...")] }
             "no" if self.at == At::Going => self.lift(false),
@@ -397,6 +432,22 @@ impl Joined for [Vec<Do>; 2] {
     }
 }
 
+/// a start straight into a world, before our menu was there once: is the player back in the menu now, or do they ask for ours?
+#[derive(Default)]
+pub struct Gone(bool);
+impl Gone {
+    pub fn word(&mut self, w: &str) -> bool {
+        match w {
+            "in" => self.0 = true,
+            "back" | "open" | "chat" => return true,
+            // (a page that opened anew after the world)
+            "ready" => return self.0,
+            _ => {}
+        }
+        false
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -471,6 +522,38 @@ mod tests {
         assert_eq!(w.tick(t), [Do::Send]);
         assert_eq!(w.word("yes", t), [Do::Lift(true)]);
         assert_eq!(w.word("back", t + S(50)), [Do::Menu]);
+    }
+    #[test]
+    fn straight_into_a_world_and_back_to_our_menu() {
+        let mut g = Gone::default();
+        assert!(!["here", "p-none", "ready", "in", "p-set"].iter().any(|w| g.word(w)), "on the way there and in the world nothing comes up");
+        assert!(g.word("back"));
+        let mut g = Gone::default();
+        g.word("in");
+        assert!(g.word("ready"), "the same for a page that opened anew");
+        assert!(Gone::default().word("open"));
+        let t = Instant::now();
+        let mut w = Way::back(t, false);
+        assert!(w.covers() && w.is_ready());
+        w.pick(true, t);
+        assert_eq!(w.tick(t), [Do::Send], "the next world opens at once");
+    }
+    #[test]
+    fn a_page_from_our_menu() {
+        let t = Instant::now();
+        let mut w = Way::new(t, false);
+        assert_eq!(w.page(t)[0], Do::Load);
+        assert!(w.page(t).is_empty() && w.pick(true, t).is_empty(), "one at a time");
+        w.line(UP, t + S(5));
+        w.word("ready", t + S(9));
+        assert_eq!(w.tick(t + S(9)), [Do::Send], "it waits for the game like a world does");
+        assert_eq!(w.word("yes", t + S(10)), [Do::Lift(true)]);
+        assert!(!w.is_in(), "that is the menu, not a world");
+        assert!(w.word("ready", t + S(11)).is_empty() && w.tick(t + S(90)).is_empty());
+        assert_eq!(w.word("open", t + S(95)), [Do::Menu]);
+        w.pick(true, t + S(96));
+        assert_eq!(w.tick(t + S(96)), [Do::Send]);
+        assert_eq!(w.word("yes", t + S(97)), [Do::Far(65, "Opening your world...")], "the next pick is a world again");
     }
     #[test]
     fn a_world_from_minecrafts_own_menu() {

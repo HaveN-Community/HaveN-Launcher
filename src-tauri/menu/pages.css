@@ -32,8 +32,7 @@
 #haven-own .foot{display:flex;flex-direction:row;align-items:center;margin-top:9u}
 #haven-own .foot .btn{flex:1 1 0;height:54u;margin-left:3u}
 #haven-own .foot>:first-child{margin-left:0}
-#haven-own .foot .btn.low{flex:none;color:#e8e8ea}
-#haven-own .foot .says{flex:1 1 0;min-width:0;height:54u;margin-right:9u;padding:0 14u;display:flex;flex-direction:column;justify-content:center;overflow:hidden;line-height:20u;color:#d7d9e2;background-color:#1c1d21;border:3u solid;border-color:#373737 #fff #fff #373737}
+#haven-own .foot .says{flex:1 1 0;min-width:0;height:54u;padding:0 14u;display:flex;flex-direction:column;justify-content:center;overflow:hidden;line-height:20u;color:#d7d9e2;background-color:#1c1d21;border:3u solid;border-color:#373737 #fff #fff #373737}
 
 /* the realm's flat buttons */
 #haven-own .btn,#haven-load .btn{height:48u;padding:0 20u;display:flex;flex-direction:row;align-items:center;justify-content:center;white-space:nowrap;background-color:#757575;border:3u solid;border-color:#a8a8a8 #757575 #505050 #a8a8a8;border-bottom-width:6u;box-shadow:0 0 0 3u #2b2b2b;margin:3u}

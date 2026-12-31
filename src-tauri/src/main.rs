@@ -271,6 +271,8 @@ struct Extras {
     cover: Option<String>,
     /// HaveN's own menu over the game, from now until the player picks a world, and again when they leave it
     menu: bool,
+    /// our own pages instead of Minecraft's, whatever this start opens
+    pages: bool,
     /// our own pack for Minecraft's older screens (vanilla.rs): in, or out again
     vanilla: bool,
 }
@@ -284,18 +286,21 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         say(&app, "Looking for your Minecraft...");
         // (our menu comes up before anything is asked: the game it was made for is the one of the last time, nearly always)
         let (page, short) = (menu::home(), extras.cover.is_none());
-        let guess = std::fs::read_to_string(page.with_file_name("menu-game")).map(PathBuf::from).ok().filter(|g| extras.menu && engine.can("menu") && menu::works(g));
+        let guess = std::fs::read_to_string(page.with_file_name("menu-game")).map(PathBuf::from).ok().filter(|g| extras.menu && engine.can("menu") && menu::works(g) && menu::speaks(g));
         let mut over = guess.as_ref().filter(|_| !meter::running()).map(|g| cover::Over::ready(&app, &page, g.clone(), short));
         let now = engine.ask(&["status"])?;
         if now["running"].as_bool().unwrap_or(false) {
             return Err("Minecraft is already open.".into());
         }
         let game = engine::newest(&now["installed"]).and_then(|b| b["path"].as_str()).ok_or("Minecraft is not installed yet.")?.to_string();
-        let laid = extras.menu && engine.can("menu") && menu::works(Path::new(&game)) && menu::ready(Path::new(&game), &page).is_some();
-        if !laid {
+        let laid = (extras.pages || extras.menu) && engine.can("menu") && menu::works(Path::new(&game)) && menu::ready(Path::new(&game), &page).is_some();
+        let stands = laid && extras.menu && menu::speaks(Path::new(&game));
+        if laid {
+            let _ = std::fs::write(page.with_file_name("menu-game"), &game);
+        }
+        if !stands {
             over = None;
         } else {
-            let _ = std::fs::write(page.with_file_name("menu-game"), &game);
             over.get_or_insert_with(|| cover::Over::ready(&app, &page, PathBuf::from(&game), short));
         }
         let backend = now["graphicsBackend"].as_str().ok_or("Blockintosh gave no graphics choice.")?.to_string();
@@ -341,6 +346,8 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         let to = |name: &str| extra.iter().any(|(k, _)| *k == name);
         let to = if to("HAVEN_LOAD") { curtain::To::World } else if to("HAVEN_REALM") || to("HAVEN_JOIN") { curtain::To::Far } else { curtain::To::Menu };
         let cover = extras.cover.filter(|_| over.is_none()).map(|name| cover::Cover::ready(&app, to, name));
+        // (straight into a world: our menu comes when the player leaves it)
+        let over = over.or_else(|| laid.then(|| cover::Over::later(&app, &page, PathBuf::from(&game), short)));
         // (the game always tells its frames, one line a second: so the debug display can come on at any time)
         let more = [(true, "--latency-trace"), (extras.apple, "--metal-hud"), (extras.buffer, "--triple-buffering")];
         let more: Vec<&str> = more.iter().filter(|(on, _)| *on).map(|(_, word)| *word).collect();
@@ -351,8 +358,9 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             }
             if let Some(log) = e["line"].as_str().and_then(|l| l.strip_prefix("Persistent launch log: ")).map(PathBuf::from) {
                 if let Some(over) = &over {
-                    over.follow(log);
-                } else if let Some(cover) = &cover {
+                    over.follow(log.clone());
+                }
+                if let Some(cover) = &cover {
                     cover.follow(log);
                 }
             }
@@ -1085,7 +1093,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![start, my_worlds, cover::cover_now, cover::cover_off, cover::menu_pick, cover::menu_plain, talk::talk_now, talk::talk_say, talk::talk_join, talk::talk_world, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, meter_off, session, friends, sign_in, sign_out, get_game, newer, stop_load, play, stop, save, save_inside, open, meter, meter_look, meter_fits, dev_look, dev_open, dev_export, dev_raise, dev_import, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![start, my_worlds, cover::cover_now, cover::cover_off, cover::menu_pick, talk::talk_now, talk::talk_say, talk::talk_join, talk::talk_world, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, meter_off, session, friends, sign_in, sign_out, get_game, newer, stop_load, play, stop, save, save_inside, open, meter, meter_look, meter_fits, dev_look, dev_open, dev_export, dev_raise, dev_import, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {

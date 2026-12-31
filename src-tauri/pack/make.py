@@ -14,17 +14,18 @@ sys.path.insert(0, str(HERE.parent / "menu"))
 from skin import HUES, GRAY, WHITE, flat, light, rgb, rings  # noqa: E402
 
 ART, UI, OUT = HERE / "art", HERE.parent.parent / "ui" / "art", HERE / "HaveN Vanilla"
-VERSION = [1, 0, 0]
+# (a player gets a changed pack only with a higher number here and in src/vanilla.rs)
+VERSION = [1, 0, 1]
 HEADER, MODULE = "6f0c2f4e-9b3d-4f7e-a1c6-2d58e07b9a14", "c41e7a90-53d2-4b6f-8e0a-97b1f3d6c825"
 HV = "textures/ui/haven_vanilla/"
 VIEWS = ["friends", "island", "market"]
 DARK = 0.5  # as on the first page: menu/haven.css, .dim
 MENU = "13.5%"  # the bars of our menu
 FOOT = 48  # the lower bar of the loading screen is never lower than its words
-WIDE, TALL, GAP = 150, 20, 4  # a button in a column, as on Minecraft's new first page
+WIDE, GAP = 150, 3  # a button for itself; between two buttons
 LONG, LONGER = 90, 170  # letters of a message in full size, and in the smaller one, when the connection was lost
 SHORT, MIDDLE = 44, 110  # letters that fit under the loading bar in full size, and in the smaller one
-WHITE3, DIM = [1.0, 1.0, 1.0], [0.66, 0.675, 0.72]
+WHITE3, DIM, SKY = [1.0, 1.0, 1.0], [0.66, 0.675, 0.72], [0.624, 0.863, 1.0]
 
 
 # ---- pictures
@@ -199,7 +200,30 @@ def pictures():
         panel.putpixel((k, 0), rgb("#373737"))
         panel.putpixel((0, k), rgb("#373737"))
     picture("haven_vanilla/panel", panel, 1)
-    picture("haven_vanilla/edge", rings((5, 5), [WHITE], (0, 0, 0, 0)), 1)
+    picture("haven_vanilla/ring", rings((5, 5), [WHITE], (0, 0, 0, 0)), 1)
+    picture("haven_vanilla/head", Image.new("RGBA", (2, 2), rgb("#24262b")))
+    # the realm's frame, from violet over blue to white (.tile in ../menu/pages.css), and white under the mouse
+    frame, stops = Image.new("RGBA", (256, 1)), [(0, "#b45cff"), (0.3, "#7d8ff2"), (0.65, "#58c8ff"), (1, "#e8f6ff")]
+    for x in range(256):
+        far, (p, a), (q, b) = next((x / 255, one, two) for one, two in zip(stops, stops[1:]) if x / 255 <= two[0])
+        frame.putpixel((x, 0), tuple(round(m + (n - m) * (far - p) / (q - p)) for m, n in zip(rgb(a), rgb(b))))
+    picture("haven_vanilla/edge", frame)
+    picture("haven_vanilla/edge_left", Image.new("RGBA", (2, 2), rgb(stops[0][1])))
+    picture("haven_vanilla/edge_right", Image.new("RGBA", (2, 2), rgb(stops[-1][1])))
+    for k in ("", "_left", "_right"):
+        picture(f"haven_vanilla/edge_over{k}", Image.new("RGBA", (2, 2), rgb(WHITE)))
+    # the black behind a line of the chat: whole at first, gone at its right end (white here, coloured there)
+    shade = Image.new("RGBA", (64, 2))
+    for x in range(64):
+        for y in range(2):
+            shade.putpixel((x, y), (255, 255, 255, round(255 * min(1, (64 - x - .5) / 24))))
+    picture("haven_vanilla/shade", shade)
+    # something is new: a small red square
+    picture("haven_vanilla/dot", rings((6, 6), ["#050508", "#ff8a7a"], "#d8453c"))
+    # the launcher's own little pictures, in their real size
+    for name in ("sparkle", "cog", "castle", "person", "brush", "gem", "page", "cloud", "sun", "bulb", "film", "pencil"):
+        im = Image.open(HERE.parent / "menu" / "icon" / f"{name}.png").convert("RGBA")
+        picture(f"haven_vanilla/icon_{name}", im.resize((im.width // 4, im.height // 4), Image.Resampling.NEAREST))
     # the blue line under and over the picture, dark at both ends
     line, a, b = Image.new("RGBA", (256, 1)), rgb("#1c3a66"), rgb("#9fdcff")
     for x in range(256):
@@ -307,6 +331,8 @@ def screens():
     said = lambda name, scale, when: words(name, "progress_bar_text", {  # noqa: E731
         "localize": False, "size": ["default", "default"], "max_size": ["100%", 24], "color": DIM, "font_scale_factor": scale, "text_alignment": "center", **at("top_middle"),
         "bindings": [{"binding_name": "$progress_text_binding"}, {"binding_type": "view", "source_property_name": when, "target_property_name": "#visible"}]})
+    # (Minecraft puts what is narrower than its column at the left edge, seen in the game: so every row is as wide as the column, and what is in it stands in its middle)
+    middle = lambda wide, high, inside, **more: {"type": "panel", "size": ["100%", high], "controls": [{"inside": {"type": "panel", "size": [wide, high], "controls": inside, **more}}]}  # noqa: E731
     foot = {
         "size": ["100%", "17%"], "min_size": ["100%", FOOT], **at("bottom_middle"), "layer": 6,
         "controls": [
@@ -314,14 +340,14 @@ def screens():
                 {"title": {"type": "panel", "size": ["100%", 10], "controls": [words("progress_title_text", "progress_title_text", {"size": ["default", 10], "max_size": ["100%", 10], "color": WHITE3, "bindings": [
                     {"binding_name": "$title_text_binding"}, {"binding_name": "#server_transfer_title_alpha", "binding_name_override": "#alpha"}]})]}},
                 {"gap_1@haven_vanilla.gap": {}},
-                {"bars": {"type": "panel", "size": ["56%", 6], "controls": [{"bar@haven_vanilla.bar": {}}, {"moving@haven_vanilla.run": {"bindings": [shown("#bar_animation_visible")]}}]}},
+                {"bars": middle("56%", 6, [{"bar@haven_vanilla.bar": {}}, {"moving@haven_vanilla.run": {"bindings": [shown("#bar_animation_visible")]}}])},
                 {"gap_2@haven_vanilla.gap": {}},
                 # (a word or two in full size; Minecraft's tips have up to 143 letters, in other languages more: those smaller, so that nothing is cut off)
-                {"text": {"type": "panel", "size": [f"92.2% - {2 * (66 + 6)}px", 18], "bindings": [shown("#server_transfer_body_visible")], "controls": [
-                    said("progress_bar_text", 1.0, upto(SHORT)), said("long_text", 0.65, f"((not {upto(SHORT)}) and {upto(MIDDLE)})"), said("longest_text", 0.55, f"(not {upto(MIDDLE)})")]}},
+                {"text": middle(f"92.2% - {2 * (66 + 6)}px", 18, bindings=[shown("#server_transfer_body_visible")], inside=[
+                    said("progress_bar_text", 1.0, upto(SHORT)), said("long_text", 0.65, f"((not {upto(SHORT)}) and {upto(MIDDLE)})"), said("longest_text", 0.55, f"(not {upto(MIDDLE)})")])},
             ]}},
             {"cancel": {"type": "panel", "size": [66, 26], "layer": 3, **at("right_middle", offset=["-3.9%", 0]), "controls": [
-                {"edge": image("edge", ["100%", "100%"], layer=9, bindings=[shown("#cancel_visible")])},
+                {"edge": image("ring", ["100%", "100%"], layer=9, bindings=[shown("#cancel_visible")])},
                 {"modal_button_panel@$modal_button_panel_type": {"size": ["100%", "100%"]}}]}},
         ],
     }
@@ -365,12 +391,12 @@ def screens():
                     pick("middle_button", "_with_binding", **bound), {"gap_4": {"type": "panel", "size": [0, 2]}}, pick("bottom_button", "")]}}]}}]}
 
     # ---- the screens that Minecraft made one by one and that only wait as well: their own words and buttons at the foot of the same page
-    beside = lambda high: {"size": ["56%", high], "max_size": [f"100% - {2 * (66 + 16)}px", high]}  # (never as wide that it reaches the button)  # noqa: E731
+    beside = lambda high, inside: middle("56%", high, inside, max_size=[f"100% - {2 * (66 + 16)}px", high])  # (never as wide that it reaches the button)  # noqa: E731
     page = lambda title, bar, text, more=(): {"type": "panel", "size": ["100%", "17%"], "min_size": ["100%", FOOT], **at("bottom_middle"), "layer": 6, "controls": [  # noqa: E731
         {"middle": {"type": "stack_panel", "orientation": "vertical", "size": ["100%", "100%c"], **at("center"), "controls": [
-            {"title": {"type": "panel", **beside(10), "controls": title}}, {"gap_1@haven_vanilla.gap": {}},
-            {"bars": {"type": "panel", **beside(6), "controls": bar}}, {"gap_2@haven_vanilla.gap": {}},
-            {"text": {"type": "panel", **beside(18), "controls": text}}]}}, *more]}
+            {"title": beside(10, title)}, {"gap_1@haven_vanilla.gap": {}},
+            {"bars": beside(6, bar)}, {"gap_2@haven_vanilla.gap": {}},
+            {"text": beside(18, text)}]}}, *more]}
     label = lambda text, colour, bound=(), **more: {"type": "label", "text": text, "color": colour, "shadow": True, "layer": 2, "text_alignment": "center", "size": ["default", "default"], "max_size": ["100%", 18], **at("top_middle"), "bindings": list(bound), **more}  # noqa: E731
     once = lambda name: [{"binding_name": name, "binding_condition": "once"}]  # noqa: E731
     behind = {"$screen_bg_content": "haven_vanilla.loading"}
@@ -416,87 +442,116 @@ def screens():
         "realms_stories_transition_screen.json": {"namespace": "realms_stories_transition", "realms_stories_transition_screen": behind},
     }
 
-    # ---- the older title screen and the pause menu: the buttons in one column, where they are on Minecraft's new first page
+    # ---- the title screen and the pause menu: the layout of the launcher's own first page (ui/style.css, ../menu/pages.css). On the left a big picture, Play and
+    # Settings under it, a row of small ones; on the right the dark panel, with the player's figure; the rest in the foot bar.
+    # Only what a button does is Minecraft's: the names it listens to, and its word on whether something is there
     hue = lambda name: {"$default_button_texture": HV + name, "$hover_button_texture": f"{HV}{name}_over", "$pressed_button_texture": f"{HV}{name}_down"}  # noqa: E731
     green, blue = hue("green"), hue("blue")
-    column = {"type": "panel", "size": [WIDE, "67.5%"], "layer": 1, **at("top_left", offset=[f"27.5% - {WIDE // 2}px", "19%"])}
-    doll = {"type": "panel", "size": ["36%", "73%"], "layer": 1, "anchor_from": "left_middle", "anchor_to": "left_middle", "offset": ["54.5%", 0]}
-    row = lambda name, element, **more: [{f"{name}@{element}": more}, {f"{name}_gap@haven_vanilla.gap": {"size": ["100%", GAP], **{k: v for k, v in more.items() if k == "ignored"}}}]  # noqa: E731
-    seen = lambda name, element, when: [{f"{name}_row": {"type": "panel", "size": ["100%", TALL + GAP], "bindings": [shown(when, binding_type="global")], "controls": [{f"{name}@{element}": {"size": ["100%", TALL], **at("top_middle")}}]}}]  # noqa: E731
-    small = lambda name, element, **more: [{name: {"type": "panel", "size": ["100%c + 4px", 24], **more, "controls": [{f"{name}_btn@{element}": {}}]}}]  # noqa: E731
-    full = {"size": ["100%", TALL]}
-    # (Minecraft has these under the figure; on its new first page, and so here, they stand in the column. With a controller X opens it too)
-    change = lambda name, when, does="button.to_profile_or_skins_screen", says="profileScreen.header": [{f"{name}_row": {  # noqa: E731
-        "type": "input_panel", "size": ["100%", TALL + GAP], "bindings": [shown(when), {"binding_name": "#can_change_skin", "binding_name_override": "#enabled"}],
-        "button_mappings": [{"from_button_id": "button.controller_select", "to_button_id": does, "mapping_type": "global", "scope": "controller"}] if name != "dressing_room" else [],
-        "controls": [{f"{name}_button@pause.pause_button_template": {"$pressed_button_name": does, "$button_text": says, "focus_identifier": "profile_button", **at("top_middle")}}]}}]
+    ours["face_icon"] = {"type": "image", "texture": "$face_icon", "size": "$face_size", "layer": 2, "keep_ratio": True}
+    # the inside of a button: a little picture and a word, in the middle
+    ours["face"] = {"type": "stack_panel", "orientation": "horizontal", "size": ["100%c", "100%"], "layer": 2, "$face_size|default": [9, 9.75], "$face_scale|default": 0.8, "controls": [
+        {"picture": {"type": "panel", "size": ["100%c", "100%"], "controls": [{"icon@haven_vanilla.face_icon": {}}]}},
+        {"space": {"type": "panel", "size": [4, "100%"]}},
+        {"word": {"type": "panel", "size": ["100%c", "100%"], "controls": [{"text": {"type": "label", "text": "$face_text", "color": "$text_color", "shadow": True, "font_scale_factor": "$face_scale", "size": ["default", "default"], "layer": 2}}]}}]}
+    dot = lambda when: {"dot": image("dot", [6, 6], layer=12, **at("top_right", offset=[2, -2]), bindings=[shown(when)])}  # noqa: E731
+    # one button. when: Minecraft's own word on whether it is there
+    push = lambda name, icon, word, does, when=None, colour=None, wide="fill", also=(), **more: {name: {"type": "panel", "size": [wide, "100%"], **({"bindings": [when if isinstance(when, dict) else shown(when)]} if when else {}), "controls": [  # noqa: E731
+        {f"{name}_button@common_buttons.light_content_button": {"size": ["100%", "100%"], "$pressed_button_name": does, "$button_content": "haven_vanilla.face", "$face_icon": HV + "icon_" + icon, "$face_text": word, "$button_tts_header": word, "$focus_id": f"haven_{name}", **(colour or {}), **more}}, *also]}}
+    aside = lambda n: {f"space_{n}": {"type": "panel", "size": [GAP, "100%"]}}  # noqa: E731
+    def row(*all_):  # beside each other. A button that is not there takes its space with it
+        out = []
+        for n, one in enumerate(all_):
+            (name, what), = one.items()
+            gap = {f"{name}_gap": {"type": "panel", "size": [GAP, "100%"], **({"bindings": what["bindings"]} if what.get("bindings") else {})}}
+            out += [gap, one] if n else [one]
+        return {"type": "stack_panel", "orientation": "horizontal", "size": ["100%", "9.7%"], "min_size": [0, 19], "controls": out}
+    BIG = {"$face_scale": 1.25, "$face_size": [13, 14.1], "$button_focus_precedence": 1}
+    MID = {"$face_scale": 1.0, "$face_size": [10, 10.8]}
+    left = {"type": "panel", "size": ["68.3%", "64%"], "layer": 1, **at("top_left", offset=["1.86%", "20.5%"])}
+    right = {"type": "panel", "size": ["27.2%", "64%"], "layer": 1, **at("top_right", offset=["-1.86%", "20.5%"])}
+    # the big picture: the three views of the loading screen, one after the other, in the realm's own frame
+    edges = lambda how: [{"top": image(how, ["100%", 2], layer=6, **at("top_middle"))}, {"low": image(how, ["100%", 2], layer=6, **at("bottom_middle"))},  # noqa: E731
+                         {"left": image(how + "_left", [2, "100%"], layer=6, **at("left_middle"))}, {"right": image(how + "_right", [2, "100%"], layer=6, **at("right_middle"))}]
+    ours["hero_edge"] = {**whole, "controls": edges("edge")}
+    ours["hero_edge_over"] = {**whole, "controls": edges("edge_over")}
+    ours["hero"] = {**whole, "controls": [
+        {"views": {"type": "panel", "size": ["100% - 4px", "100% - 4px"], "clips_children": True, "layer": 1, "controls": [{"scene@haven_vanilla.scene": {}}]}},
+        {"strip": image("dark", ["100% - 4px", 33], alpha=0.85, layer=5, **at("bottom_middle", offset=[0, -2]), controls=[
+            {"name": {"type": "label", "text": "HaveN clash", "color": SKY, "shadow": True, "font_scale_factor": 1.5, "layer": 2, "size": ["default", 15], **at("top_left", offset=[8, 5])}},
+            {"says": {"type": "label", "text": "$hero_says", "color": DIM, "shadow": True, "font_scale_factor": 0.8, "layer": 2, "size": ["default", 8], **at("top_left", offset=[8, 21])}}])}]}
+    ours["hero_button@common.button"] = {"$pressed_button_name|default": "", "$hero_says|default": "", "$button_tts_header": "HaveN clash", "$focus_id": "haven_hero", "controls": [
+        {"default@haven_vanilla.hero_edge": {}}, {"hover@haven_vanilla.hero_edge_over": {}}, {"pressed@haven_vanilla.hero_edge_over": {}}, {"hero@haven_vanilla.hero": {}}]}
+    # the panel with the player: the name, the figure, and the way to its clothes
+    def figure(viewer, name_shown, does, when, *more):
+        under = [push("clothes", "brush", "skins", does, when=when, colour=blue, wide="100%"), *more]; high = 20 * len(under) + GAP * (len(under) - 1)
+        low = [{f"line_{n}": {"type": "panel", "size": ["100%", 20], **at("top_middle", offset=[0, n * (20 + GAP)]), "controls": [one]}} for n, one in enumerate(under)]
+        return {**right, "type": "input_panel", "button_mappings": [{"from_button_id": "button.controller_select", "to_button_id": does, "mapping_type": "global", "scope": "controller"}], "controls": [
+            {"back@haven_vanilla.panel": {"layer": 0}},
+            {"head": image("head", ["100% - 2px", 20], layer=1, **at("top_middle", offset=[0, 1]), controls=[
+                {"name": {"type": "label", "text": "#playername", "color": WHITE3, "shadow": True, "font_scale_factor": 0.8, "layer": 2, "size": ["default", 8], "max_size": ["100% - 8px", 8], **at("left_middle", offset=[5, 0]), "bindings": [{"binding_name": "#playername"}, *name_shown]}}])},
+            {"figure": {"type": "panel", "size": ["100% - 8px", f"100% - {32 + high}px"], "layer": 2, **at("top_middle", offset=[0, 23]), "controls": [{f"viewer_panel@{viewer}": {"size": ["100%", "100%"], **at("bottom_middle"), "offset": [0, 0]}}]}},
+            {"low": {"type": "panel", "size": ["100% - 12px", high], "layer": 3, **at("bottom_middle", offset=[0, -6]), "controls": low}}]}
     pause = {
         "namespace": "pause",
         "pause_screen": {"variables": [
             {"requires": "$ignore_edu_pause", "$screen_content": "pause.pause_screen_content", "$screen_bg_content": "haven_vanilla.paused"},
             {"requires": "(not $ignore_edu_pause)", "$screen_content": "edu_pause.pause_screen_content"}]},
-        "pause_button_template": full, "store_button_panel": full, "realms_stories_button_panel": full, "feedback_button_primary_panel": full,
-        "return_to_game_button": green, "quit_button": {**blue, "size": [126, TALL], "anchor_from": "left_middle", "anchor_to": "left_middle"},
-        "pause_screen_main_panels": {**column, "focus_container": True, "use_last_focus": True, "focus_navigation_mode_left": "contained", "controls": [
-            {"button_panel": {"type": "stack_panel", "orientation": "vertical", "size": ["100%", "100%c"], **at("center"), "controls":
-                row("return_to_game_button", "pause.return_to_game_button")
-                + row("settings_button", "pause.settings_button")
-                + seen("feedback", "pause.feedback_button_primary_panel", "#feedback_button_visible")
-                + seen("realms_stories", "pause.realms_stories_button_panel", "#realms_stories_button_primary_visible")
-                + row("buy_button", "pause.buy_button", ignored="(not $trial or $is_secondary_client)")
-                + [{"store_row": {"type": "panel", "size": ["100%", TALL + GAP], "ignored": "($is_secondary_client or $is_editor_mode_enabled or $is_editor_playtest_roundtrip)", "bindings": [shown("(not #store_button_secondary_visible)", binding_type="global")],
-                                  "controls": [{"store_button_panel@pause.store_button_panel": at("top_middle")}]}}]
-                + change("dressing_room", "#dressing_room_button_visible") + change("dressing_room_pad", "#dressing_room_controller_button_visible") + change("profile", "#profile_button_b_visible", "button.menu_profile", "menu.profile")}}]},
-        # the small buttons: in the lower bar, from the left like ours
-        "smaller_buttons_panel": {"type": "stack_panel", "orientation": "horizontal", "size": ["100%c", 24], **at("left_middle", offset=["1.86%", 0]), "controls":
-            [{"quit_button@pause.quit_button": {}}, {"quit_gap": {"type": "panel", "size": [8, 0]}}]
-            + small("small_achievements_button", "pause.achievements_button_small_with_tooltip", ignored="$achievements_ignored")
-            + small("small_how_to_play_button", "pause.how_to_play_button_small_with_tooltip")
-            + small("small_realms_stories_button", "pause.realms_stories_button_small_with_tooltip", bindings=[shown("#realms_stories_button_secondary_visible", binding_type="global")])
-            + small("small_store_button", "pause.store_button_small_with_tooltip", ignored="($is_secondary_client or $is_editor_mode_enabled or $is_editor_playtest_roundtrip)", bindings=[shown("#store_button_secondary_visible", binding_type="global")])
-            + small("small_screenshot_button", "pause.take_screenshot_button_with_tooltip", bindings=[shown("#screenshot_button_visible", binding_type="global")])
-            + small("small_screenshot_button_gamepad", "pause.take_screenshot_gamepad_button_with_tooltip", bindings=[shown("#screenshot_button_visible", binding_type="global")])},
-        "skin_panel": {**doll, "controls": [
-            {"viewer_panel@pause.skin_viewer_panel": {"size": ["100%", "100% - 10px"], **at("bottom_middle"), "$skin_viewer_panel_offset": [0, 0], "tts_ignore_count": True}}]},
+        "skin_viewer_panel/paper_doll_name_tag": {"ignored": True},
+        "quit_button": {**blue, "size": ["26%", 22], "min_size": [124, 22], "anchor_from": "left_middle", "anchor_to": "left_middle", "offset": ["1.86%", 0]},
         "top_right_panel": {"offset": ["-1.86%", 6]},
         "pause_screen_content": {"controls": [
-            {"pause_screen_main_panels@pause.pause_screen_main_panels": {}},
-            {"skin_panel@pause.skin_panel": {}},
-            {"foot@haven_vanilla.foot": {"controls": [{"smaller_buttons@pause.smaller_buttons_panel": {}}]}},
-            {"top_right_panel@pause.top_right_panel": {}},
+            # (the world is seen above the buttons, as dark as our menu's picture)
+            {"mine": {**left, "controls": [{"rows": {"type": "stack_panel", "orientation": "vertical", "size": ["100%", "100%"], "controls": [
+                {"world": {"type": "panel", "size": ["100%", "fill"]}},
+                {"first": row(push("go_on", "sparkle", "back to the game", "button.menu_continue", colour=green, wide="73.4%", **BIG), push("settings", "cog", "settings", "button.menu_settings", **MID))},
+                {"between": {"type": "panel", "size": ["100%", GAP]}},
+                {"second": row(
+                    push("friends", "person", "friends", "button.friends_drawer", when=shown("#friends_drawer_button_visible", binding_type="global"), also=[dot("#social_notification_icon_visibility")]),
+                    push("hub", "castle", "realm", "button.realms_access", when=shown("(#realms_stories_button_primary_visible or #realms_stories_button_secondary_visible)", binding_type="global")),
+                    push("store", "gem", "store", "button.menu_store", when=shown("(#store_button_visible or #store_button_secondary_visible)", binding_type="global")),
+                    push("awards", "sun", "awards", "button.menu_achievements", when=shown("#achievements_visible", binding_type="global")),
+                    push("help", "bulb", "help", "button.menu_how_to_play"))}]}}]}},
+            {"skin_panel": figure("pause.skin_viewer_panel", [shown("#playername_visible")], "button.to_profile_or_skins_screen", None)},
+            {"foot@haven_vanilla.foot": {"controls": [{"quit_button@pause.quit_button": {}},
+                # (only the preview of a new Minecraft and the trial have these)
+                {"rest": {"type": "stack_panel", "orientation": "horizontal", "size": ["100%c", 22], **at("right_middle", offset=["-1.86%", 0]), "controls": [
+                    push("picture", "film", "picture", "button.screenshot", when=shown("#screenshot_button_visible", binding_type="global"), wide=66),
+                    push("tell", "pencil", "feedback", "button.feedback_button_pressed", when=shown("#feedback_button_visible", binding_type="global"), wide=74),
+                    push("buy", "gem", "buy", "button.menu_buy_game", when=shown("#is_trial_version", binding_type="global"), wide=48, ignored="(not $trial or $is_secondary_client)")]}}]}},
             {"gamepad_helpers@pause.gamepad_helpers": {}}, {"keyboard_helpers@pause.keyboard_helpers": {}},
             {"debug_drawer_button_panel@pause.debug_drawer_button_panel": {"$focus_id": "debug_drawer_button", **at("top_right", offset=[-50, 3])}}]},
     }
-    own = lambda name, when, does, says: [{f"{name}_row@start.stacked_row": {"ignored": "$education_edition", "bindings": [shown(when)], "controls": [{f"{name}_button@start.main_button": {"$pressed_button_name": does, "$button_text": says, "$focus_id": "profile_button"}}]}}]  # noqa: E731
-    move = "@start.anim_main_buttons_panel_alpha"
+    say = lambda text, where, down, bound=(): {"type": "label", "text": text, "color": DIM, "shadow": True, "font_scale_factor": 0.7, "layer": 2, "size": ["default", 7], **at(where, offset=[0, down]), "bindings": list(bound)}  # noqa: E731
     start = {
         "namespace": "start",
         "start_screen": {"$screen_bg_content": "haven_vanilla.menu"},
-        "stacked_row": {"size": ["100%", TALL + GAP]},
-        "main_button": full, "store_button": full, "error_store_button": full,
-        "play_button": green,
-        "main_buttons_panel": {"size": ["100%", "100%c"]}, "main_buttons_panel_new_player_flow": {"size": ["100%", "100%c"]},
-        "main_buttons_stack_panel": {**column, "controls": [
-            {"main_buttons_panel": {"type": "stack_panel", "orientation": "vertical", "size": ["100%", "100%c"], "bindings": [shown("(not #showing_new_player_flow_buttons)")], "alpha": "$anim_type", "propagate_alpha": True,
-                                    "variables": [{"requires": "($showing_new_player_flow_buttons)", "$anim_type": move}, {"requires": "(not $showing_new_player_flow_buttons)", "$anim_type": 1.0}],
-                                    "controls": [{"main_buttons_panel@start.main_buttons_panel": {}}, *own("dressing_room", "#dressing_room_button_visible", "button.to_profile_screen", "profileScreen.header"), *own("profile", "#profile_button_b_visible", "button.menu_profile", "menu.profile")]}},
-            {"main_buttons_panel_new_player_flow": {"type": "panel", "size": ["100%", "100%c"], "bindings": [shown("#showing_new_player_flow_buttons")], "alpha": "@start.anim_new_player_buttons_panel_alpha", "propagate_alpha": True,
-                                                    "controls": [{"main_buttons_panel_new_player_flow@start.main_buttons_panel_new_player_flow": {}}]}},
-            {"gamepad_helpers@start.gamepad_helpers": at("bottom_middle")}]},
-        "skin_panel": {"type": "panel", **{k: v for k, v in doll.items() if k != "layer"}, "controls": [
-            {"viewer_panel@start.skin_viewer_panel": {"size": ["100%", "100% - 10px"], **at("bottom_middle", offset=[0, 0])}}]},
-        # who made the game and which version it is: at the right end of the lower bar
-        "text_panel": {"size": [132, 10], **at("bottom_right", offset=["-1.86%", "-6.75% + 5px"])},
+        "skin_viewer_panel/paper_doll_name_tag": {"ignored": True},
         "start_screen_content": {"controls": [
-            {"main_buttons_and_title_panel@start.main_buttons_stack_panel": {}},
-            # the small buttons and the sign-in: in the lower bar, from the left like ours
-            {"online_button_stack": {"type": "stack_panel", "orientation": "vertical", "size": ["50%", "100%c"], "layer": 8, **at("bottom_left", offset=["1%", "-6.75% + 16px"]), "bindings": [shown("#online_stack_visible")], "controls": [
-                {"gathering_panel@start.gathering_panel": {}}, {"upper_online_buttons_panel@start.upper_online_buttons_panel": {}}, {"lower_online_buttons_panel@start.lower_online_buttons_panel": {}}]}},
-            {"skin_panel@start.skin_panel": {"layer": 1}},
-            {"text_panel@start.text_panel": {"layer": 8}},
-            {"friendsdrawer_button_panel@start.friendsdrawer_button_panel": {"$focus_id": "friendsdrawer_button", "bindings": [shown("#friends_drawer_button_enabled")]}},
+            {"mine": {**left, "bindings": [shown("(not #showing_new_player_flow_buttons)")], "controls": [{"rows": {"type": "stack_panel", "orientation": "vertical", "size": ["100%", "100%"], "controls": [
+                {"hero_button@haven_vanilla.hero_button": {"size": ["100%", "fill"], "$pressed_button_name": "$play_button_target", "$hero_says": "press to see your worlds and realms"}},
+                {"below": {"type": "panel", "size": ["100%", 7]}},
+                {"first": row(push("play", "sparkle", "play", "$play_button_target", colour=green, wide="73.4%", **BIG), push("settings", "cog", "settings", "button.menu_settings", **MID))},
+                {"between": {"type": "panel", "size": ["100%", GAP]}},
+                {"second": row(
+                    push("realms", "castle", "realms", "button.menu_realms"),
+                    push("friends", "person", "friends", "button.friends_drawer", when="#friends_drawer_button_enabled", also=[dot("#social_notification_icon_visibility")]),
+                    push("store", "gem", "store", "button.menu_store", when="(not #marketplace_disabled)", enabled="(not $store_disabled)"),
+                    push("inbox", "cloud", "inbox", "button.menu_inbox", when="#inbox_enabled", also=[dot("#unread_notification_icon_visibility")]),
+                    push("awards", "sun", "awards", "button.menu_achievements", when="#achievements_icon_visible"))}]}}]}},
+            # (someone who opens Minecraft for the first time gets one button: it leads into their first world)
+            {"new_player": {**left, "bindings": [shown("#showing_new_player_flow_buttons")], "controls": [{"flow": {"type": "panel", "size": [WIDE, "100%c"], "controls": [{"main_buttons_panel_new_player_flow@start.main_buttons_panel_new_player_flow": {}}]}}]}},
+            {"skin_panel": figure("start.skin_viewer_panel", [], "button.to_profile_screen", None, push("profile", "page", "profile", "button.menu_profile", wide="100%"))},
+            {"foot@haven_vanilla.foot": {"controls": [
+                {"online": {"type": "stack_panel", "orientation": "horizontal", "size": ["100%c", 22], "layer": 2, **at("left_middle", offset=["1.86%", 0]), "controls": [
+                    push("sign_in", "person", "sign in", "button.signin", when="#sign_in_visible", colour=green, wide=100),
+                    # (what is on in Minecraft itself, when something is: its own name for it, on our button)
+                    {"event": {"type": "panel", "size": [150, "100%"], "bindings": [shown("#gathering_enabled")], "controls": [{"event_button@common_buttons.light_text_button": {
+                        "size": ["100%", "100%"], **blue, "$pressed_button_name": "button.gathering", "$button_text": "#gathering_button_text", "$button_text_binding_type": "global", "$focus_id": "haven_event", "bindings": [{"binding_name": "#gathering_button_enabled", "binding_name_override": "#enabled"}]}}]}}]}},
+                {"signing_in": {"type": "label", "text": "#signingin_text", "color": DIM, "shadow": True, "layer": 2, "size": ["default", 10], **at("left_middle", offset=["1.86%", 0]), "bindings": [{"binding_name": "#signingin_text"}, shown("#signingin_visible")]}},
+                {"made_by": {"type": "panel", "size": [140, 18], "layer": 2, **at("right_middle", offset=["-1.86%", 0]), "controls": [
+                    {"who": say("menu.copyright", "top_right", 0)}, {"version": say("#version", "bottom_right", 0, [{"binding_name": "#version"}])}]}}]}},
+            {"gamepad_helpers@start.gamepad_helpers": {"layer": 9, **at("top_left", offset=["1.86%", 6])}},
             {"edu_external_link_popup_factory@start.edu_external_link_popup_factory": {}}]},
-        "friendsdrawer_button_panel": {"offset": ["-1.86%", 6]},
     }
     # ---- "you were disconnected", from a world, a server or a realm: in the middle of our menu's frame, on its dark panel
     whole_text = lambda n: f"(('%.{n}s' * #disconnect_text) = #disconnect_text)"  # noqa: E731
@@ -513,21 +568,40 @@ def screens():
             "button_panel": foot_of_panel, "realms_disconnect_button_panel": foot_of_panel, "realms_warning_button_panel": foot_of_panel}
     for name in ("disconnect_screen", "realms_disconnect_screen", "realms_warning_screen"):
         lost[name] = {"$screen_bg_content": "haven_vanilla.menu"}
-    # ---- the game's chat: a panel at the right, like the chat in our menu, with the world still to be seen beside it. Everything keeps its own bindings.
+    # ---- all hearts lost: the world behind our menu's frame, and what happened on the dark panel. Minecraft shows the buttons a moment later
+    choice = lambda name, word, does, there, able, **more: {name: {"type": "panel", "size": ["fill", "100%"], "bindings": [shown(there)], "controls": [{f"{name}_button@common_buttons.light_text_button": {  # noqa: E731
+        "size": ["100%", "100%"], "$button_text": word, "$pressed_button_name": does, "bindings": [{"binding_name": able, "binding_name_override": "#enabled"}], **more}}]}}
+    out = {
+        "namespace": "death",
+        "death_screen": {"$screen_bg_content": "haven_vanilla.paused"},
+        "death_screen_content": {"controls": [
+            {"told": {"type": "panel", "size": ["62%", "46%"], "min_size": [270, 96], "max_size": ["100%", 150], **at("center", offset=[0, "2.5%"]), "bindings": [shown("#buttons_and_deathmessage_visible")], "controls": [
+                {"back@haven_vanilla.panel": {"layer": 0}},
+                {"head": image("head", ["100% - 2px", 20], layer=1, **at("top_middle", offset=[0, 1]), controls=[{"name": {"type": "label", "text": "out of hearts", "color": WHITE3, "shadow": True, "layer": 2, "size": ["default", 10]}}])},
+                {"why": {"type": "panel", "size": ["100% - 20px", "100% - 60px"], **at("top_middle", offset=[0, 24]), "layer": 2, "controls": [
+                    {"reason": {"type": "label", "text": "#death_reason_text", "color": DIM, "shadow": True, "enable_profanity_filter": True, "text_alignment": "center", "size": ["default", "default"], "max_size": ["100%", "100%"], "bindings": [{"binding_name": "#death_reason_text"}]}}]}},
+                {"low": {"type": "stack_panel", "orientation": "horizontal", "size": ["100% - 16px", 24], "layer": 2, **at("bottom_middle", offset=[0, -8]), "controls": [
+                    choice("again", "deathScreen.respawn", "button.respawn_button", "#respawn_visible", "#respawn_enabled", **green), aside(1),
+                    choice("menu", "deathScreen.quit", "button.main_menu_button", "#quit_visible", "#quit_enabled", variables=[{"requires": "$is_secondary_client", "$button_text": "deathScreen.quit.secondaryClient"}])]}}]}},
+            {"foot@haven_vanilla.foot": {"controls": [
+                {"loading_label": {"type": "label", "color": DIM, "shadow": True, "text": "progressScreen.generating", "bindings": [shown("#loading_message_visible")]}},
+                {"select_button@death.a_button_panel": {"size": [100, 26], **at("left_middle", offset=["1.86%", 0])}}]}}]},
+    }
+    # ---- the game's chat, opened: one wide panel in the middle of the window. Everything keeps its own bindings.
     # Its size and place are set on "chat_screen_content" itself, so what another pack puts into the chat (HaveN Clash does) is in the panel too.
     # Pop-ups and the list of commands need more room than the panel has: they are taken out of it and lie over the whole window.
     # (its lines are never narrower than those shown while playing, 49 percent and at most 256, for which HaveN Clash's faces, plates and names are made)
-    head = 23
+    head, CHAT = 23, ["76%", "100% - 14px"]
     ours["chat_sides"] = {**whole, "controls": [
         {"chat_screen_content@chat.chat_screen_content": {}},
-        {"autocomplete_commands_panel@chat.commands_panel": {"layer": 20, "size": ["100% - 14px", "100% - 60px"], "offset": [7, -35]}},
+        {"autocomplete_commands_panel@chat.commands_panel": {"layer": 20, "size": [CHAT[0], "100% - 60px"], "min_size": [300, 0], "max_size": ["100% - 14px", "100%"], **at("bottom_middle"), "offset": [0, -35]}},
         {"host_main_panel@host_options.host_panel": {"layer": 25, "offset": [7, -7]}},
         {"popup_factory@chat_settings.popup_factory": {"layer": 30}}]}
     chat = {
         "namespace": "chat",
         "chat_screen": {"$screen_content": "haven_vanilla.chat_sides"},
         "chat_background": {"alpha": 0.3, "keep_ratio": False},
-        "chat_screen_content": {"size": ["52%", "100% - 14px"], "min_size": [240, 0], "max_size": [330, "100%"], "anchor_from": "right_middle", "anchor_to": "right_middle", "offset": [-7, 0], "controls": [
+        "chat_screen_content": {"size": CHAT, "min_size": [300, 0], "max_size": ["100% - 14px", "100%"], **at("center"), "offset": [0, 0], "controls": [
             {"haven_panel@haven_vanilla.panel": {"layer": 0}},
             {"messages_panel@chat.messages_scrolling_panel": {}}, {"chat_bottom_panel@chat.chat_bottom_panel": {"layer": 2}},
             {"chat_top_panel@chat.chat_header": {"layer": 2}}, {"new_messages_button@chat.new_messages_button": {"layer": 3}}]},
@@ -543,7 +617,7 @@ def screens():
         "chat_header": {"texture": HV + "dark", "keep_ratio": False, "size": ["100% - 2px", head], "offset": [1, 1], "controls": [
             {"line": image("line", ["100%", 1], layer=1, **at("bottom_middle"))},
             {"title_panel": {"type": "panel", "size": ["100%", 20], "controls": [
-                {"back_button_content_panel@chat.back_content_panel": {"offset": [4, -3]}},
+                {"back_button_content_panel@chat.back_content_panel": {"offset": [4, 0]}},
                 {"title@chat.title_text": {"bindings": [shown("#chat_title_visible")]}},
                 {"popup_dialog_factory": {"type": "factory", "control_ids": {"toast_message": "@chat.popup_toast"}}}]}},
             {"options_button_panel": {"visible": "$chat_options_enabled", "type": "panel", "size": [head, head - 3], **at("top_right"), "controls": [{"options_button@chat.chat_options_button": at("center")}]}},
@@ -556,22 +630,23 @@ def screens():
                     {"copy_coordinate_button@chat.copy_coordinate_button": {"size": [18, 18], **at("top_left", offset=[0, 1])}},
                     {"icon@common.gamepad_helper_y": {"$gamepad_helper_size": [16, 16], "$gamepad_helper_icon_size": [16, 16], "$gamepad_helper_icon_image_size": [26, 26], "$icon_description_bind_type": "none", "$gamepad_helper_visible_binding_name": "#is_using_gamepad", **at("top_left", offset=[0, 2])}},
                     {"paste_button@chat.paste_button": {"size": [18, 18], **at("top_left", offset=[0, 1])}}]}}]}}]},
-        # the list of commands: every line on its own dark strip, so it can be read over the chat and the world
-        "auto_complete_panel_contents_with_item": {"modifications": [{"array_name": "controls", "operation": "insert_front", "value": [{"strip": image("night", ["100%", "100%"], alpha=0.85, layer=-1)}]}]},
+        # the list of commands: on its own dark strip, so it can be read over the chat. (Only where there is one: the empty lines of the list are there as well)
+        "auto_complete_panel_contents_with_item": {"modifications": [{"array_name": "controls", "operation": "insert_front", "value": [{"strip": image("night", ["100%", "100%"], alpha=0.85, layer=-1, bindings=[{"binding_type": "collection", "binding_name": "#is_autocomplete_suggestion", "binding_name_override": "#visible", "binding_collection_name": "auto_complete"}])}]}]},
     }
-    # ---- the chat while playing: at the right as well. A line slides in and fades, instead of standing there at once
-    come = {"easing": "out_quad", "duration": 0.18}
+    # ---- the chat while playing: in every world where HaveN Clash has it (gen_hud.py, chat_talk.py there). On the left, the newest line a good two thirds down, never on the
+    # crosshair; a line slides in and fades. The black behind it thins out to the right
+    come = {"easing": "out_quad", "duration": 0.2}
     hud = {
         "namespace": "hud",
-        "root_panel/chat_stack": at("top_right"),
-        "player_position": at("top_right"), "number_of_days_played": at("top_right"),
-        "chat_label": {"text_alignment": "left"}, "chat_panel": at("top_left"),
+        "root_panel/chat_stack": {"size": ["49%", "70%"]},
+        "chat_panel": {"size": ["100%", "fill"], "max_size": [256, "100%"], "clips_children": True},
+        "chat_label": {"text_alignment": "left"},
         "haven_text_stays": {"anim_type": "wait", "duration": "$chat_item_lifetime", "next": "@hud.anim_chat_txt_alpha"},
         "anim_chat_txt_wait": {"anim_type": "alpha", **come, "from": 0, "to": 1, "next": "@hud.haven_text_stays"},
         "haven_back_stays": {"anim_type": "wait", "duration": "$chat_item_lifetime", "next": "@hud.anim_chat_bg_alpha"},
         "anim_chat_bg_wait": {"anim_type": "alpha", **come, "from": 0, "to": "$chat_background_opacity", "next": "@hud.haven_back_stays"},
-        "haven_line_comes": {"anim_type": "offset", **come, "from": [14, 0], "to": [0, 0]},
-        "chat_grid_item/chat_background": {"anims": ["@hud.anim_chat_bg_wait", "@hud.haven_line_comes"]},
+        "haven_line_comes": {"anim_type": "offset", **come, "from": [-14, 0], "to": [0, 0]},
+        "chat_grid_item/chat_background": {"texture": HV + "shade", "keep_ratio": False, "color": [0, 0, 0], "anims": ["@hud.anim_chat_bg_wait", "@hud.haven_line_comes"]},
     }
     return {
         "chat_screen.json": chat,
@@ -589,6 +664,7 @@ def screens():
         "pause_screen.json": pause,
         "start_screen.json": start,
         "disconnect_screen.json": lost,
+        "death_screen.json": out,
         **waits,
         "ui_art_assets_common.json": {"namespace": "common_art", **{f"title_panel_{k}": {"size": ["213.9%y", "18%"], "offset": [0, "0.8%"], "controls": [{"title_image@common_art.title_image": {}}]} for k in ("win10", "osx", "pocket")}},
     }

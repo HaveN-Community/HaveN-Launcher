@@ -10,7 +10,7 @@ use std::process::Command;
 static PACK: &[u8] = include_bytes!("../pack/HaveN Vanilla.mcpack");
 /// the same as in pack/make.py (a test looks)
 const ID: &str = "6f0c2f4e-9b3d-4f7e-a1c6-2d58e07b9a14";
-const VERSION: [u64; 3] = [1, 0, 0];
+const VERSION: [u64; 3] = [1, 0, 1];
 const NAME: &str = "HaveN Vanilla";
 
 fn is_ours(folder: &Path) -> Option<Value> {

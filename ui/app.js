@@ -236,10 +236,10 @@ const draw = {
     const open = haven && haven.open && !haven.over, join = code && !haven && !OVER;
     return `<img class="back" src="art/view_evening.jpg" alt=""><div class="bar top" data-tauri-drag-region></div><div class="bar low"></div><img class="title" src="art/title.png" alt="HaveN Clash">
       <section class="menu"><div class="mine fill"><button class="first" ${open ? `data-into="${safe(haven.id)}"` : join ? 'id="join"' : OVER ? "disabled" : 'data-to="realm"'}><img src="art/view_island.jpg" alt=""><span><b>${tinted("HaveN clash", "brand")}</b><span class="soft">${open ? `${haven.count ?? 0} playing now. press to play` : join ? "press to join the realm" : haven ? "the realm is closed right now" : "the realm opens soon"}</span></span></button>
-        <h2>your worlds</h2><div class="shelf">${some === null ? `<p class="soft">looking for your worlds...</p>` : some.length ? some.map(card).join("") : `<p class="soft">no worlds yet. make your first one in Minecraft's menu.</p>`}</div>
+        <h2>your worlds</h2><div class="shelf">${some === null ? `<p class="soft">looking for your worlds...</p>` : some.length ? some.map(card).join("") : `<p class="soft">no worlds yet. press new world to make your first one.</p>`}</div>
         <h2>realms and friends</h2><div class="shelf near">${far.join("") || `<p class="soft">${!state.mine.realms && !list ? "no friend has an open world right now." : "nobody is playing right now."}</p>`}${state.mine.realms || list ? "" : `<button class="row tall" data-realm="connect"><span class="what"><span>show my realms</span><span class="soft">looks them up at microsoft</span></span></button>`}</div></div>
         <div id="talk"></div></section>
-      <div class="menu-foot">${OVER ? btn("", "Close", 'id="stop"') : btn("", "Back", 'data-to="home"')}${btn("blue", "Minecraft's menu", 'data-plain="1"')}<span class="soft">${OVER ? (state.up ? "minecraft is ready" : "minecraft gets ready behind this menu. pick a world whenever you like") : "make a new world there"}</span>${plate()}</div>`;
+      <div class="menu-foot">${OVER ? btn("", "Close", 'id="stop"') : btn("", "Back", 'data-to="home"')}${OVER ? [["green", "new", "New world"], ["", "settings", "Settings"], ["", "skins", "Skins"], ["", "store", "Store"]].map(([hue, id, name]) => btn(hue, name, `data-page="${id}"`)).join("") : btn("green", "New world", 'data-plain="1"')}<span class="soft">${OVER ? (state.up ? "" : "minecraft gets ready...") : "opens minecraft. press play there"}</span>${plate()}</div>`;
   },
   /** until Minecraft's window is there: the same picture as the loading screen over the game (cover.html) */
   going() {
@@ -698,7 +698,7 @@ async function play(to = {}, name = "") {
   state.says = "";
   state.missed = false;
   if (state.mine.cover && !menu) show("going");
-  const went = await long("play", { extras: { cool, room, apple, buffer: buffer || state.me?.vsync === false, quick, realm: into.realm ?? null, world: into.world ?? null, load: into.load ?? null, cover: state.mine.cover ? state.to : null, menu, vanilla: state.mine.vanilla } });
+  const went = await long("play", { extras: { cool, room, apple, buffer: buffer || state.me?.vsync === false, quick, realm: into.realm ?? null, world: into.world ?? null, load: into.load ?? null, cover: state.mine.cover ? state.to : null, menu, pages: state.mine.menu, vanilla: state.mine.vanilla } });
   state.to = null;
   if (!went && !signedIn()) state.wants = true;
   if (state.page === "going") show("home");
@@ -836,7 +836,7 @@ function picked(b) {
   if (join) { const f = state.friends?.friends.find((x) => x.world?.key === join); return f && go("friend", f.name, f.world.name); }
   if (b.dataset.realm === "connect") { state.mine.realms = true; return askRealms(true); }
   if (b.id === "stop") { if (b.dataset.sure) return ask("stop").catch((x) => tell(String(x))); b.dataset.sure = 1; return void (b.textContent = "sure?"); }
-  if (b.dataset.plain) return ask("menu_plain");
+  if (b.dataset.page) return go("page", b.dataset.page, b.textContent);
   if (b.id === "cover-off") return ask("cover_off");
 }
 /** the menu over the game: under it the loading screen waits as a second layer, so that going from one to the other is only a fade */
