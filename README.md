@@ -70,7 +70,7 @@ The launcher now gets Minecraft from the Microsoft Store. It is about 2 GB, so t
 
 ### 7. Press Play and pick a world
 
-Press **Play**. Your worlds, realms and friends show up. Click one and you go in. To make a new world, press **Minecraft's menu**.
+Press **Play**. Your worlds, realms and friends are there right away, and Minecraft gets ready behind them. Click one and you go in. When you leave a world, you are back in this menu. To make a new world, press **Minecraft's menu**.
 
 <img src="docs/pictures/worlds.jpg" width="720" alt="The world menu">
 
@@ -82,6 +82,8 @@ That is it. Have fun!
 |---|---|
 | **Friends**<br>See who is online and who is playing<br><img src="docs/pictures/friends.jpg" alt="Friends"> | **Settings**<br>One click finds the best choice for your Mac<br><img src="docs/pictures/settings.jpg" alt="Settings"> |
 | **The realm**<br>HaveN Clash and your own realms<br><img src="docs/pictures/realm.jpg" alt="The realm"> | **Season 1**<br>The story and the people of the island<br><img src="docs/pictures/story.jpg" alt="Season 1"> |
+
+**The HaveN look in Minecraft:** Minecraft's own menus look like this launcher too: the first page, your worlds, a new world, the settings, every loading page, the pause menu and the chat on the right side. You can turn each part off in Settings, under Start.
 
 The HaveN Clash realm is not open yet. The launcher says so when it is.
 

@@ -7,6 +7,9 @@ How the launcher works inside. Just want to play? Go back to the [front page](..
 - **Play:** starts your own copy of Minecraft for Windows on your Mac
 - **Sign in with Xbox:** on Microsoft's own page. The launcher never sees your password
 - **Friends:** your Xbox friends, and who is playing
+- **HaveN menu:** opens at once when you press Play, while Minecraft starts behind it, and again when you leave a world. A click opens the world in the Minecraft that already runs
+- **Chat:** one channel of the HaveN Discord on the menu's right side, passed on by the HaveN bot. Reading needs nothing. To write, a player types a code from the launcher into Discord once. The launcher then has a random key in `chat.key`; it says nothing about the player or the Mac. What a player writes is shown in Discord under their name there. Nothing is asked while no menu is open. Without an address in `realm.json` (`"chat"`) there is no chat
+- **HaveN Vanilla:** a resource pack with our look for the world loading screen, the pause menu, buttons, fields and letters. It is switched on in Minecraft's list of global packs, below the player's own packs, only while the game is closed, and taken out again when it is switched off. As a file for players without the launcher: `src-tauri/pack/HaveN Vanilla.mcpack`
 - **Season 1, the book, how to play, the realm:** the game's story and guide, in the look of its own menus
 - **Settings:** low, medium or high, the best choice for your Mac, a light setup for vibrant visuals, and each setting by itself, Minecraft's own ones too. Those are changed only while the game is closed; the file from before stays beside it as `options.before-haven-launcher.txt`
 - **The realm:** HaveN Clash first, in a big card; below it the player's other realms, invites and codes, and how to get a realm. An owner gets a dashboard: live player count, who is there, open or closed, what new players may do, an invite link
@@ -52,6 +55,10 @@ python3 -m http.server 8461 --directory ui
 | `src-tauri/src/own.rs` | the launcher's own engine, and every change in it |
 | `src-tauri/src/realms.py` | everything asked of Microsoft's Realms service |
 | `src-tauri/src/worlds.rs` | the player's own worlds, for the world menu |
+| `src-tauri/src/menu.rs`, `src-tauri/menu/` | our look and our menu in Minecraft's newer menus, which take nothing from packs. A copy of those pages with one line more lies in the launcher's own folder; the game's files are not changed |
+| `src-tauri/src/vanilla.rs`, `src-tauri/pack/` | the HaveN Vanilla pack for the older screens: `python3 make.py` draws it, `check.py` looks it over |
+| `src-tauri/menu/pages.js`, `pages.css` | our own first page, play page, new world page, settings and loading page inside Minecraft's menu. They ask and tell Minecraft what its own pages ask and tell; if Minecraft does not answer, its own page shows |
+| `src-tauri/src/talk.rs`, `ui/chat.js` | the chat on the menu's right side, and (off at first) the chat of a player's own world joined with Discord over the line in `link.rs` |
 | `src-tauri/src/cover.rs`, `curtain.rs`, `ui/cover.*` | our loading screen over the game, and when it comes and goes |
 | `src-tauri/src/cinnabar.rs` | Cinnabar, switched off for now (`CINNABAR` in `ui/app.js`) |
 | `src-tauri/src/ready.rs`, `report.rs` | the look before playing, the problem report |
@@ -67,4 +74,5 @@ python3 -m http.server 8461 --directory ui
 To try the debug display and the new pages for a few seconds, with what they show written in the terminal: `cd src-tauri && HAVEN_TRY=1 cargo run`
 
 **When the realm opens:** put its code into `ui/content/realm.json` (`"code"`), and its number (`"id"`), so that the launcher knows which of a player's realms it is.
+**When the chat opens:** put the bot's address into `ui/content/realm.json` (`"chat"`, beginning with https://).
 **When a chapter opens:** put its text into `season.json` and `book.json`.

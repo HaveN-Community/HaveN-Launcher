@@ -235,12 +235,22 @@
   "kind": "slow"
  },
  "menu": {
-  "text": "Play first shows your worlds, realms and friends right here. Click one and you go straight in. Turn it off and Play opens Minecraft's own menu.",
-  "speed": "no change",
+  "text": "Your worlds, realms and friends are there right away, while Minecraft gets ready behind them. Click one and you go straight in. When you leave a world, you are back here. Turn it off and Play opens Minecraft's own menu.",
+  "speed": "minecraft starts at once, so you wait less",
   "kind": "none"
  },
  "cover": {
   "text": "Shows our own loading screen until your world is ready. Minecraft still loads behind it. Turn it off to see Minecraft's own loading screens.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "vanilla": {
+  "text": "A pack with our look for Minecraft's own screens: loading, pause, buttons and letters, in your own worlds. Realms with their own pack do not change. Turn it off and it is taken out again.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "discord": {
+  "text": "What you write in your own world goes to the HaveN Discord too, and you see in the game what is written there. What your friends write stays in your world. Each time you play, type /connect localhost:19135 in the chat of your world. You need cheats on.",
   "speed": "no change",
   "kind": "none"
  }

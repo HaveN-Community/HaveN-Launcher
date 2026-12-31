@@ -40,6 +40,8 @@ pub struct Found {
     pub realm: bool,
     pub join: bool,
     pub load: bool,
+    /// our menu over the running game, and a click that opens a world in it
+    pub menu: bool,
 }
 
 fn number(text: &str) -> (u32, u32) {
@@ -117,8 +119,8 @@ impl Engine {
 
     pub fn told() -> Found {
         match Engine::find() {
-            Some(e) => Found { found: true, supported: e.supported(), cools: e.knows("BOM_METAL_THERMAL_FPS"), own: e.own, other: Engine::installed().is_some(), quick: e.can("quick"), realm: e.can("realm"), join: e.can("join"), load: e.can("load"), version: e.version },
-            None => Found { found: false, supported: false, cools: false, own: false, other: false, quick: false, realm: false, join: false, load: false, version: String::new() },
+            Some(e) => Found { found: true, supported: e.supported(), cools: e.knows("BOM_METAL_THERMAL_FPS"), own: e.own, other: Engine::installed().is_some(), quick: e.can("quick"), realm: e.can("realm"), join: e.can("join"), load: e.can("load"), menu: e.can("menu"), version: e.version },
+            None => Found { found: false, supported: false, cools: false, own: false, other: false, quick: false, realm: false, join: false, load: false, menu: false, version: String::new() },
         }
     }
 

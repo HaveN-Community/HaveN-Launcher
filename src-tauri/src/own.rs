@@ -11,11 +11,11 @@ use std::process::Command;
 use std::time::Duration;
 
 /// goes up when CHANGES changes: then the copy is made anew
-const ROUND: u64 = 3;
+const ROUND: u64 = 4;
 /// a copy without this change is not used
 const NEEDED: &str = "no extra backups";
 /// what it can do then, the file, the words there now, and ours
-const CHANGES: [(&str, &str, &str, &str); 5] = [
+const CHANGES: [(&str, &str, &str, &str); 6] = [
     // it keeps a backup of its settings whenever another version starts, and throws the oldest away. The same version from
     // another folder is no other version: without this the copy and Blockintosh would push the player's real backups out
     (
@@ -51,6 +51,13 @@ const CHANGES: [(&str, &str, &str, &str); 5] = [
         "wine-handoff.py",
         "haven_join):\n    command.append(haven_join)\n",
         "haven_join):\n    command.append(haven_join)\n# added by HaveN Launcher, 2026-12-30: straight into one of the player's own worlds, with the link Microsoft describes for makers\nhaven_load = env.get('HAVEN_LOAD', '')\nif not editor_uri and not haven_realm and not haven_join and haven_re.fullmatch(r'minecraft://\\?load=[A-Za-z0-9=%_-]{1,300}', haven_load):\n    command.append(haven_load)\n",
+    ),
+    // our part of the game's menu page (menu.rs) is laid over the game that is put together in memory; the installed one is not touched
+    (
+        "menu",
+        "wine-handoff.py",
+        "link_assets(game, stage)\nimport launcher_enhancements\n",
+        "link_assets(game, stage)\n# added by HaveN Launcher, 2026-12-31: the realm's look for the menu page. Only here, in this put together copy in memory\ndef haven_lay(ours, there):\n    if there.is_symlink():\n        real = there.resolve()\n        there.unlink()\n        there.mkdir()\n        link_assets(real, there)\n    for one in ours.iterdir():\n        if one.name == 'assets':\n            continue\n        spot = there / one.name\n        if spot.is_symlink():\n            spot.unlink()\n        if not spot.exists():\n            spot.symlink_to(one, target_is_directory=one.is_dir())\nhaven_menu = Path(os.environ.get('HAVEN_MENU') or '/nowhere')\nif (haven_menu / 'index.html').is_file() and (game / 'data/gui/dist/hbui/index.html').is_file():\n    for haven_part in ('data', 'data/gui', 'data/gui/dist'):\n        haven_lay(Path('/var/empty'), stage / haven_part)\n    haven_lay(haven_menu, stage / 'data/gui/dist/hbui')\n    if (haven_menu / 'assets').is_dir():\n        haven_lay(haven_menu / 'assets', stage / 'data/gui/dist/hbui/assets')\n    print('HaveN menu: laid in.', flush=True)\nimport launcher_enhancements\n",
     ),
 ];
 

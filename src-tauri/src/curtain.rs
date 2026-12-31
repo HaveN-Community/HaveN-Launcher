@@ -10,6 +10,8 @@ pub enum To {
     Far,
     /// Minecraft's own menu
     Menu,
+    /// nowhere: only where the game is drawn is of interest, as long as it runs
+    Place,
 }
 #[derive(PartialEq, Debug)]
 pub enum Step {
@@ -72,7 +74,7 @@ impl Curtain {
                 return vec![];
             }
             self.up = Some(now);
-            self.end = Some(now + LONGEST);
+            self.end = (self.to != To::Place).then_some(now + LONGEST);
             return vec![Step::Cover, Step::Far(35, "Opening Minecraft...")];
         }
         if l.contains("BOM_METAL_WINDOW") {
@@ -83,7 +85,7 @@ impl Curtain {
         if l.contains("BOM_XBOX_SIGN_IN_RESULT") {
             return vec![Step::Far(50, "Signing you in...")];
         }
-        if l.contains("Signing into signaling service") && !self.opened {
+        if l.contains("Signing into signaling service") && !self.opened && self.to != To::Place {
             let wait = if self.to == To::Menu { Duration::from_millis(600) } else { PATIENCE };
             self.sooner(now + wait);
             return vec![Step::Far(65, if self.to == To::Menu { "Here we go!" } else { "Looking for your world..." })];
@@ -189,6 +191,14 @@ mod tests {
         let (mut c, t) = started(To::Menu);
         c.line(MENU, t + S(9));
         assert_eq!(c.tick(t + S(10)), Some(Step::Lift));
+    }
+    #[test]
+    fn only_the_place() {
+        let (mut c, t) = started(To::Place);
+        c.line(MENU, t + S(9));
+        c.line("Opening level 'C:/x/minecraftWorlds/a=/db'", t + S(12));
+        assert!(c.tick(t + S(9000)).is_none(), "it never ends by itself");
+        assert_eq!(c.line(FULL, t + S(9001)), [Step::At([0.0, 0.0, 1637.0, 1024.0])]);
     }
     #[test]
     fn it_stands_where_the_game_is() {
