@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="ui/art/title.png" width="420" alt="HaveN Clash">
+<img src="docs/pictures/haven.png" width="420" alt="HaveN">
 
-# HaveN Launcher
+# LAUNCHER
 
 **Play Minecraft Bedrock on your Mac, and get ready for the HaveN Clash realm.**
 
