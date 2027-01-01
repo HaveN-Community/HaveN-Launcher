@@ -14,6 +14,7 @@ mod display;
 mod engine;
 mod fit;
 mod inside;
+mod invites;
 mod link;
 mod mac;
 mod meter;
@@ -359,17 +360,21 @@ struct Extras {
 fn number(id: &str) -> bool {
     !id.is_empty() && id.len() <= 20 && id.bytes().all(|b| b.is_ascii_digit())
 }
-/// A realm nobody plays in is asleep, and the game, started with a link, asks for its door only once. So it is woken first (realms.py,
-/// wake). Something comes back when it is awake, or when there is nothing to wait for. How long it took is kept, without which realm it was
-fn wake_realm(id: String) -> std::sync::mpsc::Receiver<()> {
+/// The way into a realm (realms.py, way_in): its invite, and the realm awake. It answers while the rest is made ready. How long the waking took is kept, without which realm it was
+fn way_in(id: String) -> std::sync::mpsc::Receiver<Value> {
     let (done, door) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        if let Ok(woke) = Engine::or_say().and_then(|e| e.realms("wake", &[id])) {
-            let _ = std::fs::write(home().join("Library/Application Support/HaveN Launcher/realm-woke.json"), woke.to_string());
+        let args = [id.clone(), invites::of(&invites_file(), &id)];
+        let way = Engine::or_say().and_then(|e| e.realms("door", &args)).unwrap_or_default();
+        if way["awake"].is_boolean() {
+            let _ = std::fs::write(home().join("Library/Application Support/HaveN Launcher/realm-woke.json"), json!({ "awake": way["awake"], "seconds": way["seconds"], "tries": way["tries"] }).to_string());
         }
-        let _ = done.send(());
+        let _ = done.send(way);
     });
     door
+}
+fn invites_file() -> PathBuf {
+    home().join("Library/Application Support/HaveN Launcher/realm-invites.json")
 }
 
 #[tauri::command]
@@ -380,7 +385,7 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         let mut start = starts::Start::now();
         let engine = Engine::or_say()?;
         say(&app, "Looking for your Minecraft...");
-        let door = extras.realm.clone().filter(|id| engine.can("realm") && number(id)).map(wake_realm);
+        let door = extras.realm.clone().filter(|id| number(id)).map(way_in);
         let now = engine.ask(&["status"])?;
         if now["running"].as_bool().unwrap_or(false) {
             return Err("Minecraft is already open.".into());
@@ -415,9 +420,6 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         if let Some(link) = extras.load.as_deref().filter(|_| engine.can("load")).and_then(worlds::link) {
             extra.push(("HAVEN_LOAD", link));
         }
-        if let Some(id) = extras.realm.filter(|id| engine.can("realm") && number(id)) {
-            extra.push(("HAVEN_REALM", id));
-        }
         if let Some(link) = extras.world.filter(|_| engine.can("join")).and_then(|key| engine::link_of(&key)) {
             extra.push(("HAVEN_JOIN", link));
         }
@@ -428,12 +430,19 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             }
         }
         // (awake, it answers while the rest is made ready, and nobody waits. Asleep, it needs up to a minute)
+        let mut by_hand = false;
         if let Some(door) = door {
-            if door.recv_timeout(Duration::from_secs(4)) == Err(std::sync::mpsc::RecvTimeoutError::Timeout) {
+            let way = door.recv_timeout(Duration::from_secs(4)).unwrap_or_else(|_| {
                 say(&app, "Waking up the realm...");
-                let _ = door.recv_timeout(Duration::from_secs(70));
+                let way = door.recv_timeout(Duration::from_secs(70)).unwrap_or_default();
                 start = starts::Start::now(); // (how long a start takes is about this Mac, not about the realm)
                 say(&app, "Starting Minecraft...");
+                way
+            });
+            match way["code"].as_str() {
+                Some(code) if engine.own && own::takes_invites(engine.app()) => extra.push(("HAVEN_INVITE", code.into())),
+                None if way["mine"] == true => return Err("Minecraft needs your realm's invite to go right in. Press Make an invite on your realm's page, then press Play again.".into()),
+                _ => by_hand = true, // (Minecraft opens its menu, and the loading screen says where the realm is)
             }
         }
         // (the game counts as open when its own process says so; should those words ever change, after 45 seconds of quiet)
@@ -442,8 +451,8 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             room(true);
         }
         let to = |name: &str| extra.iter().any(|(k, _)| *k == name);
-        let to = if to("HAVEN_LOAD") { curtain::To::World } else if to("HAVEN_REALM") || to("HAVEN_JOIN") { curtain::To::Far } else { curtain::To::Menu };
-        let cover = extras.cover.map(|name| cover::Cover::ready(&app, to, name));
+        let to = if to("HAVEN_LOAD") { curtain::To::World } else if to("HAVEN_INVITE") || to("HAVEN_JOIN") { curtain::To::Far } else { curtain::To::Menu };
+        let cover = extras.cover.map(|name| cover::Cover::ready(&app, to, if by_hand { "now press play, then realms".into() } else { name }));
         // (the game always tells its frames, one line a second: so the debug display can come on at any time)
         let more = [(true, "--latency-trace"), (extras.apple, "--metal-hud"), (extras.buffer, "--triple-buffering")];
         let more: Vec<&str> = more.iter().filter(|(on, _)| *on).map(|(_, word)| *word).collect();
@@ -921,7 +930,15 @@ async fn realm(what: String, args: Vec<String>) -> Answer<Value> {
     if !["list", "one", "packs", "join", "answer", "change"].contains(&what.as_str()) {
         return Err("There is no such choice.".into());
     }
-    off_main(move || Engine::or_say()?.realms(&what, &args)).await
+    off_main(move || {
+        let mut told = Engine::or_say()?.realms(&what, &args)?;
+        // (the invite a player came in with opens the door again next time. The page does not need it)
+        if let (Some(id), Some(code)) = (told["id"].as_str().map(String::from), told.as_object_mut().filter(|_| what == "join").and_then(|t| t.remove("code"))) {
+            invites::keep(&invites_file(), &id, code.as_str().unwrap_or(""));
+        }
+        Ok(told)
+    })
+    .await
 }
 
 /// updates on Discord: whether it is connected, a new link, none any more, and a message

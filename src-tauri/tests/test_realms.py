@@ -45,7 +45,7 @@ class Fake(BaseHTTPRequestHandler):
             ("GET", "/worlds/77/join"): lambda: {"address": "somewhere", "networkProtocol": "NETHERNET_JSONRPC"},
             ("GET", "/world/88/content"): lambda: {"worldId": 88, "behaviorPacks": None},
             ("GET", "/activities/live/players"): lambda: {"servers": s["live"]},
-            ("GET", "/links/v1?worldId=77"): lambda: [{"linkId": "AbC123xyz", "url": "https://realms.gg/AbC123xyz"}],
+            ("GET", "/links/v1?worldId=77"): lambda: s.get("links", [{"linkId": "AbC123xyz", "url": "https://realms.gg/AbC123xyz"}]),
             ("GET", "/worlds/77/backups"): lambda: {"backups": [{"lastModifiedDate": 5}, {"lastModifiedDate": 9}]},
             ("GET", "/invites/pending"): lambda: {"invites": [{"invitationId": "5", "worldName": "Fort", "worldOwnerName": "Sam"}, {"invitationId": "../x"}]},
             ("GET", "/worlds/v1/link/AbC123xyz"): lambda: other,
@@ -105,6 +105,27 @@ class Tests(unittest.TestCase):
         told = wake("77")
         self.assertEqual((told["awake"], told["tries"]), (False, 3))
 
+    def test_the_way_in(self):
+        way = self.r.way_in("77")  # (the owner's own invite)
+        self.assertEqual((way["mine"], way["code"], way["awake"]), (True, "AbC123xyz", True))
+        way = self.r.way_in("88", "AbC123xyz")  # (the one a member came in with)
+        self.assertEqual((way["mine"], way["code"]), (False, "AbC123xyz"))
+        self.s["seen"].clear()
+        self.assertEqual(self.r.way_in("88"), {"mine": False, "code": None})  # (none is known: nothing to wake for)
+        self.assertEqual([p for _, p, *_ in self.s["seen"]], ["/worlds"])
+        self.assertIsNone(self.r.way_in("88", "0ther1234")["code"], "an invite that leads nowhere any more")
+        self.s["links"] = []
+        self.assertEqual(self.r.way_in("77"), {"mine": True, "code": None})
+
+    def test_the_link_for_the_game(self):
+        import re
+        with open(os.path.join(os.path.dirname(__file__), "../src/own.rs")) as f:
+            rust = f.read()
+        rule = re.search(r"fullmatch\(r'([^']+)', haven_invite", rust).group(1)
+        self.assertTrue(re.fullmatch(rule, "AbC123xyz"))
+        for bad in ("", "short", "AbC123xyz --x", "a&b=cdefg", "https://realms.gg/AbC123xyz"):
+            self.assertIsNone(re.fullmatch(rule, bad))
+
     def test_the_list(self):
         mine, theirs = self.r.all()
         self.assertEqual((mine["mine"], mine["open"], mine["days"], mine["most"]), (True, True, 12, 10))
@@ -162,7 +183,7 @@ class Tests(unittest.TestCase):
             self.r.change("77", "open", "no")
 
     def test_codes_and_invites(self):
-        self.assertEqual(self.r.join("https://realms.gg/AbC123xyz"), {"id": "88", "name": "Theirs"})
+        self.assertEqual(self.r.join("https://realms.gg/AbC123xyz"), {"id": "88", "name": "Theirs", "code": "AbC123xyz"})
         self.assertIn("POST", [m for m, *_ in self.s["seen"]])
         self.assertEqual(self.r.invites(), [{"id": "5", "name": "Fort", "from": "Sam"}])
         for bad in ("", "../../worlds", "https://evil.example/AbC123xyz", "abc?x=1"):

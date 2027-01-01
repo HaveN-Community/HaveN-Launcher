@@ -1,4 +1,10 @@
 {
+  "0.9.18": [
+    ["sun", "settings stay saved", "Vibrant visuals and other Minecraft settings could land in the wrong place. Now they always reach your game."],
+    ["chat", "a new chat picture", "The global chat has its own little world now, and players in the realm have a light blue tag."],
+    ["castle", "into the realm again", "Minecraft said Error code 5. Now it goes in with the realm's invite. Your own realm? Make an invite on its page once."],
+    ["chat", "one chat picture", "The empty chat shows the same speech bubble as its button."]
+  ],
   "0.9.14": [
     ["castle", "right into the realm", "A realm nobody plays in is asleep. Now it is woken up first, and then Minecraft starts."],
     ["cube", "moving the window", "Minecraft's window stays under your mouse when you move it."],

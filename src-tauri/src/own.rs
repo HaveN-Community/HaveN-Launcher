@@ -16,7 +16,7 @@ const ROUND: u64 = 5;
 /// a copy without this change is not used
 const NEEDED: &str = "no extra backups";
 /// what it can do then, the file, the words there now, and ours
-const CHANGES: [(&str, &str, &str, &str); 6] = [
+const CHANGES: [(&str, &str, &str, &str); 7] = [
     // it keeps a backup of its settings whenever another version starts, and throws the oldest away. The same version from
     // another folder is no other version: without this the copy and Blockintosh would push the player's real backups out
     (
@@ -60,7 +60,33 @@ const CHANGES: [(&str, &str, &str, &str); 6] = [
         "    wine_env = launcher_video.wine_environment(picker_env)\n",
         "    wine_env = launcher_video.wine_environment(picker_env)\n    # added by HaveN Launcher, 2026-12-31: mends the window's size after full screen\n    haven_window = wine_env.pop('HAVEN_WINDOW', '')\n    if haven_window and ':' not in haven_window and Path(haven_window).is_file():\n        wine_env['DYLD_INSERT_LIBRARIES'] = ':'.join(filter(None, [wine_env.get('DYLD_INSERT_LIBRARIES'), haven_window]))\n",
     ),
+    // a realm's number comes too early for the game (realms.py, way_in); with the realm's invite it asks first and then goes in.
+    // The form is Microsoft's own, from its page for makers. It stands behind the change above, and needs it
+    (
+        INVITE,
+        "wine-handoff.py",
+        "haven_load):\n    command.append(haven_load)\n",
+        "haven_load):\n    command.append(haven_load)\n# added by HaveN Launcher, 2026-12-31: into a realm with its invite, which the game can take at its start\nhaven_invite = env.get('HAVEN_INVITE', '')\nif not editor_uri and not haven_realm and not haven_join and not haven_load and haven_re.fullmatch(r'[A-Za-z0-9_-]{6,32}', haven_invite):\n    command.append('minecraft://acceptRealmInvite?inviteID=' + haven_invite)\n",
+    ),
 ];
+const INVITE: &str = "invite";
+
+/// A copy made by an older launcher gets this one change where it is: a whole new copy would be a download of 900 MB for players without Blockintosh
+pub fn takes_invites(place: &Path) -> bool {
+    if can(place, INVITE) {
+        return true;
+    }
+    let (_, file, now, ours) = CHANGES.into_iter().find(|c| c.0 == INVITE).unwrap();
+    let file = place.join("Contents/Resources/backend/scripts").join(file);
+    let Ok(text) = std::fs::read_to_string(&file) else { return false };
+    if !text.contains(ours) && (text.matches(now).count() != 1 || std::fs::write(&file, text.replace(now, ours)).is_err()) {
+        return false;
+    }
+    let mut all = told(place);
+    let Some(list) = all["can"].as_array_mut() else { return false };
+    list.push(INVITE.into());
+    std::fs::write(place.join("engine.json"), all.to_string()).is_ok()
+}
 
 /// the official release for players without Blockintosh, and the checksum its makers published with it
 pub struct Release {
@@ -366,6 +392,28 @@ mod tests {
         assert!(make(&r.app("New.app", "88", false), &place).is_err() && make(&r.0.join("Nothing.app"), &place).is_err());
         assert_eq!(build(&place), Some(87), "a copy that failed leaves the old one");
         assert!(!place.with_extension("new").exists() && !place.with_extension("old").exists());
+    }
+
+    #[test]
+    fn an_older_copy_learns_to_take_invites() {
+        let r = Room::new("invite");
+        let (app, place) = (r.app("Blockintosh.app", "85", true), r.0.join("engine"));
+        make(&app, &place).unwrap();
+        let script = place.join("Contents/Resources/backend/scripts/wine-handoff.py");
+        let whole = std::fs::read_to_string(&script).unwrap();
+        let change = CHANGES.iter().find(|c| c.0 == INVITE).unwrap();
+        let old = whole.replace(change.3, change.2);
+        assert!(can(&place, INVITE) && whole != old);
+        std::fs::write(&script, &old).unwrap();
+        std::fs::write(place.join("engine.json"), json!({ "round": ROUND, "can": ["realm", "load"] }).to_string()).unwrap();
+        assert!(takes_invites(&place) && takes_invites(&place));
+        assert_eq!(std::fs::read_to_string(&script).unwrap(), whole);
+        assert!(can(&place, INVITE) && can(&place, "realm") && !due(&app, &place));
+        // (an engine with other words in there stays as it is)
+        std::fs::write(&script, "other words\n").unwrap();
+        std::fs::write(place.join("engine.json"), json!({ "round": ROUND, "can": ["realm"] }).to_string()).unwrap();
+        assert!(!takes_invites(&place) && !can(&place, INVITE));
+        assert_eq!(std::fs::read_to_string(&script).unwrap(), "other words\n");
     }
 
     #[test]

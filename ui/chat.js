@@ -1,8 +1,8 @@
 // The chat that comes out at the right side: the realm's own, which the HaveN bot joins with the Discord (src-tauri/src/talk.rs). The box is made once and stands beside
 // the pages, never in them: so what somebody is typing is never lost. Each line says where it was written: in the game, in the Discord or here.
 const chat = (() => {
-  const box = document.getElementById("talk"), FROM = { game: "In game", discord: "Discord", launcher: "Launcher" };
-  box.innerHTML = `<div class="grip" data-tauri-drag-region></div><div class="top"><span class="slot"><img src="art/h.png" alt=""></span><span class="what"><b>${tinted("HaveN clash", "brand")}</b><span class="soft">global chat</span></span></div>
+  const box = document.getElementById("talk"), FROM = { game: "In realm", discord: "Discord", launcher: "Launcher" };
+  box.innerHTML = `<div class="grip" data-tauri-drag-region></div><div class="top"><span class="slot"><img src="art/global.png" alt=""></span><span class="what"><b>${tinted("HaveN clash", "brand")}</b><span class="soft">global chat</span></span></div>
     <div class="said" role="log" aria-live="polite" aria-label="chat"></div><div class="wrong" role="status" hidden></div><form class="say"></form>`;
   const at = (c) => box.querySelector(c), said = at(".said"), form = at(".say"), wrong = at(".wrong");
   let open = false, now = null, foot = "", code = "", drawn_ = "", noted_, asked = null;
@@ -15,7 +15,7 @@ const chat = (() => {
     const was = all[k - 1], late = !was || m.at - was.at > 3600000, more = !late && was.who === m.who && from(was) === from(m) && m.at - was.at < 300000;
     return `${late ? `<div class="when">${safe(small(when(m.at)))}</div>` : ""}<div class="line ${from(m)}${more ? " again" : ""}${mine(m) ? " mine" : ""}" title="${safe(when(m.at))}"><div class="by"><span class="tag ${from(m)}">${words(FROM[from(m)])}</span><b class="${m.by === "staff" ? "staff" : ""}">${safe(m.who)}</b></div><p>${safe(small(m.text))}</p></div>`;
   };
-  const nothing = (art, title, text) => `<div class="none">${icon(art)}<b>${words(title)}</b><p>${words(text)}</p></div>`;
+  const nothing = (art, title, text) => `<div class="none">${art === "chat" ? `<img src="art/chat.png" alt="">` : icon(art)}<b>${words(title)}</b><p>${words(text)}</p></div>`;
   const low_ = () => said.scrollHeight - said.scrollTop - said.clientHeight < 40;
   function draw_() {
     const low = low_();

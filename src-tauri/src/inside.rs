@@ -67,12 +67,13 @@ const TASTE: [(&str, &str, f64, f64, f64); 31] = [
 /// for Developer mode's reload button: Minecraft may talk to a program on this Mac
 const LINK: [(&str, i64); 2] = [("websockets_enabled", 1), ("websocket_encryption", 0)];
 
-/// the options of whoever played last; `place` is Blockintosh's com.mojang folder (…/Users/Shared/games/com.mojang)
+/// the options of whoever played last. "Shared" belongs to nobody: the game uses it only until somebody is signed in, and the engine writes it right after
+/// the player's own, so it is often the newest. It counts only when there is no other; `place` is Blockintosh's com.mojang folder (…/Users/Shared/games/com.mojang)
 pub fn file(place: &Path) -> Option<PathBuf> {
     let users = place.ancestors().nth(3)?;
-    let mut all: Vec<_> = std::fs::read_dir(users).ok()?.flatten().map(|u| u.path().join("games/com.mojang/minecraftpe/options.txt")).filter_map(|f| Some((f.metadata().ok()?.modified().ok()?, f))).collect();
+    let mut all: Vec<_> = std::fs::read_dir(users).ok()?.flatten().map(|u| u.path().join("games/com.mojang/minecraftpe/options.txt")).filter_map(|f| Some((!f.starts_with(users.join("Shared")), f.metadata().ok()?.modified().ok()?, f))).collect();
     all.sort();
-    all.pop().map(|(_, f)| f)
+    all.pop().map(|(.., f)| f)
 }
 
 fn value(text: &str, key: &str) -> Option<i64> {
@@ -211,6 +212,16 @@ mod tests {
         std::fs::create_dir_all(&shared).unwrap();
         assert_eq!(file(&shared).as_deref(), Some(file_.as_path()));
         write(&file_, &wish(json!({ "edges": 1 }))).unwrap();
+        // (the shared one is newer now, as after the engine saved something: the player's own is still the one)
+        let nobodys = shared.join("minecraftpe/options.txt");
+        std::fs::create_dir_all(nobodys.parent().unwrap()).unwrap();
+        std::fs::write(&nobodys, FILE).unwrap();
+        std::fs::File::options().write(true).open(&nobodys).unwrap().set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(60)).unwrap();
+        assert_eq!(file(&shared).as_deref(), Some(file_.as_path()));
+        let away = file_.with_file_name("away.txt");
+        std::fs::rename(&file_, &away).unwrap();
+        assert_eq!(file(&shared).as_deref(), Some(nobodys.as_path()), "before anybody was signed in");
+        std::fs::rename(&away, &file_).unwrap();
         assert_eq!(read(&std::fs::read_to_string(&file_).unwrap())["edges"], 1);
         assert_eq!(std::fs::read_to_string(file_.with_file_name("options.before-haven-launcher.txt")).unwrap(), FILE);
         std::fs::remove_dir_all(place).unwrap();

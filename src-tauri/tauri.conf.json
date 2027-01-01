@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "HaveN Launcher",
-  "version": "0.9.14",
+  "version": "0.9.18",
   "identifier": "gg.havenclash.launcher",
   "build": { "frontendDist": "../ui" },
   "app": {

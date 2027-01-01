@@ -212,6 +212,21 @@ class Realms:
                 return {"awake": False, "tries": tries, "seconds": round(clock() - since, 1), "code": last}
             rest(10 if last == 429 else 3)
 
+    def way_in(self, realm, kept=""):
+        """What the game needs to go right in. Given a realm's number at its start, it gives up at once: its own part for Realms is not awake yet ("Error code: 5",
+        RealmsNotInitialized in its menus). Given an invite, it asks Realms first, sees that the player is a member, and goes in. So the invite is looked for: the
+        owner's own, or the one the player joined with, if it still leads there. Then the realm is woken"""
+        realm, code = number(realm), None
+        mine = any(r["id"] == realm and r["mine"] for r in self.all())
+        if mine:
+            links = self.maybe("GET", "/links/v1?worldId=" + realm)
+            links = [str(l.get("url", "")) for l in (links if isinstance(links, list) else []) if isinstance(l, dict)]
+            code = next((code_of(l) for l in links if re.fullmatch(r"https://realms\.gg/[A-Za-z0-9_-]{6,32}", l)), None)
+        elif kept:
+            found = self.maybe("GET", "/worlds/v1/link/" + code_of(kept))
+            code = code_of(kept) if isinstance(found, dict) and str(found.get("id")) == realm else None
+        return {**(self.wake(realm) if code else {}), "mine": mine, "code": code}
+
     # ---------------------------------------------------------------- changing: only what the page has a button for
     def answer(self, invite, yes):
         self.ask("PUT", "/invites/%s/%s" % ("accept" if yes else "reject", number(invite)))
@@ -221,7 +236,7 @@ class Realms:
         found = self.ask("GET", "/worlds/v1/link/" + code)
         if not (found.get("member") or str(found.get("ownerUUID")) == self.me):
             found = self.ask("POST", "/invites/v1/link/accept/" + code) or found
-        return {"id": str(found.get("id")), "name": found.get("name") or "the realm"}
+        return {"id": str(found.get("id")), "name": found.get("name") or "the realm", "code": code}
 
     def change(self, realm, what, value):
         realm = number(realm)
@@ -292,7 +307,7 @@ def main(words):
     sys.stdout = sys.stderr  # (the engine's own words are not the answer)
     try:
         r = Realms(*passes(profile), version)
-        told = {"list": r.list, "packs": lambda: r.packs(*rest), "one": lambda: r.one(*rest), "join": lambda: r.join(*rest), "wake": lambda: r.wake(*rest),
+        told = {"list": r.list, "packs": lambda: r.packs(*rest), "one": lambda: r.one(*rest), "join": lambda: r.join(*rest), "door": lambda: r.way_in(*rest),
                 "answer": lambda: r.answer(rest[0], rest[1] == "yes"), "change": lambda: r.change(*rest)}[what]()
         out = {"told": told}
     except Wrong as e:
