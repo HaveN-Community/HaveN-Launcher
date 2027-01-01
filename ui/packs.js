@@ -6,13 +6,22 @@ let weighing = null;
 const lookShaders = async () => { state.shaders = await ask("shaders").catch(() => ({ packs: [], holds: null, room: 0 })); if (state.page === "settings" && (state.find || state.part === "vibrant")) show("settings", true); };
 const shaderOf = (folder) => state.shaders?.packs.find((p) => p.folder === folder);
 
+/** the last game with this pack and this version of it (ran.rs). 0 smooth, 1 it stood still often, 2 too few frames */
+const packRan = (p) => state.ran?.packs?.[`${p.id}/${p.sub ?? ""}`];
+const went = (r) => (r.fps < 45 || r.low < 25 ? 2 : r.stops >= 10 || r.freezes >= 4 ? 1 : 0);
+
 /** the rows below those of vibrant visuals. One line for each pack, and one to add another */
 function shaderRows() {
   const s = state.shaders;
   if (!s) { weighing ??= lookShaders().finally(() => (weighing = null)); return ""; }
-  const word = (p) => `<span class="${HEAVY[p.strong][1]}">${HEAVY[p.strong][0]}</span>`;
+  // (a game with the pack counts more than what its files look like)
+  const word = (p) => { if (p.faults) return `<button class="code low" data-shader="mend" title="pictures are missing in this pack">${p.faults} faults: mend</button>`;
+    const r = packRan(p), how = r && went(r); return r ? `<span class="${["high", "medium", "low"][how]}">${["smooth", "stutters", "slow"][how]}, ${r.fps} fps</span>` : `<span class="${HEAVY[p.strong][1]}">${p.strong < 3 ? "looks " : ""}${HEAVY[p.strong][0]}</span>`; };
   const size = (p) => (p.subs.length > 1 ? `<button class="code" data-shader="size" title="how fine its pictures are">${safe(small(p.subs.find((x) => x.id === p.sub)?.name ?? p.sub))}</button>` : "");
-  const one = (p) => { const works = p.kind === "vibrant" && !p.only; return `<div class="row set pack-row" data-folder="${safe(p.folder)}" data-help="shaders" data-name="${safe(p.name.toLowerCase())}">${line_("sparkle", safe(p.name.toLowerCase()), works ? `${p.memory} mb of pictures` : p.only ? "only inside of a world" : p.kind === "old" ? "too old for minecraft now" : "needs a changed minecraft", `${works ? word(p) + size(p) : ""}<button class="code" data-shader="drop">remove</button>${works ? `<button data-shader="on" aria-pressed="${p.on}" aria-label="${safe(p.name.toLowerCase())}">${flip(p.on)}</button>` : ""}`)}</div>`; };
+  const switch_ = (p) => `<button data-shader="on" aria-pressed="${p.on}" aria-label="${safe(p.name.toLowerCase())}">${flip(p.on)}</button>`;
+  const face = (p) => (p.icon ? `<span class="slot pack"><img src="${p.icon}" alt=""></span>` : `<span class="slot pack">${icon("sparkle")}</span>`);
+  // (names of packs and of their versions can be long: each has a line of its own, and gives way before anything is covered)
+  const one = (p) => { const works = p.kind === "vibrant" && !p.only, name = safe(p.name.toLowerCase()); return `<div class="row set pack-row" data-folder="${safe(p.folder)}" data-help="shaders" data-name="${name}">${face(p)}<span class="what"><span class="name" title="${name}">${name}</span><span class="facts">${works ? word(p) + size(p) : `<span class="soft">${p.only ? "only inside of a world" : p.kind === "old" ? "too old for minecraft now" : "needs a changed minecraft"}</span>`}<button class="code" data-shader="drop">remove</button></span></span><span class="end">${works ? switch_(p) : ""}</span></div>`; };
   const holds = s.holds ? `<div class="row set" data-folder="${safe(s.holds.folder)}" data-help="holds" data-name="what keeps them off">${line_("haze", "blocked by", "", `<span class="soft name">${safe(s.holds.name.toLowerCase())}</span> <button class="code" data-shader="free">switch it off</button>`)}</div>` : "";
   return `${holds}${s.packs.map(one).join("")}<button class="row set" data-shader="add" data-help="shaders" data-name="shader packs">${line_("layers", "add a shader", "for vibrant visuals", `<span class="value">pick a file</span>`)}</button>${s.packs.length ? `<p class="row soft note">works in your own worlds. a realm or server with its own packs leaves shaders out.</p>` : ""}`;
 }
@@ -20,6 +29,8 @@ function shaderRows() {
 function shaderWarning() {
   const { folder, sub } = state.warn, p = shaderOf(folder), now = p?.subs.find((x) => x.id === sub) ?? p;
   if (!p) return "";
+  if (state.warn.faults) return empty(":sparkle", "Pictures are missing", `${p.name} does not have ${now.faults} pictures that it needs. Those blocks can look broken in your world. I can mend it: then they look as they do without a shader.`,
+    `<div class="ways">${btn("green", "Mend it", 'data-shader="mend"')}${btn("gold", "Switch it on anyway", 'data-shader="sure"')}${btn("blue", "Leave it off", 'data-shader="no"')}</div>`);
   const lighter = p.subs.filter((x) => x.strong < now.strong).sort((a, b) => b.memory - a.memory)[0], far = now.strong === 3, mac = state.start?.mac.memory;
   const why = now.big ? "the pictures of its blocks are so fine that they hardly fit into minecraft." : `its pictures need ${now.memory} mb. a mac with ${mac} gb does well with up to ${state.shaders.room}.`;
   return empty(":sparkle", far ? "Too strong for your Mac" : "Heavy for your Mac", `${p.name}: ${why} ${far ? "The game can get very slow, or close by itself." : "It can stutter now and then. I would draw the picture smaller, so it runs better."}`,
@@ -36,17 +47,18 @@ function lighten(strong) {
   if (!off) for (const k of ["vsize", ...Object.keys(least)]) if (k in all && value(ROWS[k])) all[k] = Math.min(all[k], value(ROWS[k]));
   return has(all);
 }
-async function turnShader(p, on, sub = p.sub, sure = false) {
+async function turnShader(p, on, sub = p.sub, sure = 0) {
   const now = p.subs.find((x) => x.id === sub) ?? p;
-  if (on && now.strong >= 2 && !sure) { state.warn = { folder: p.folder, sub }; Object.assign(state, { part: "vibrant", find: "" }); show("settings"); return; }
+  const faults = on && now.faults > 0 && sure < 1;
+  if (faults || (on && now.strong >= 2 && sure < 2)) { state.warn = { folder: p.folder, sub, faults }; Object.assign(state, { part: "vibrant", find: "" }); show("settings"); return; }
   state.warn = null;
-  const went = await ask("shader_on", { folder: p.folder, on, sub: on ? sub : null }).then(() => true).catch((e) => void tell(String(e)));
-  if (went && on) {
-    const all = lighten(now.strong);
+  const done = await ask("shader_on", { folder: p.folder, on, sub: on ? sub : null }).then(() => true).catch((e) => void tell(String(e)));
+  if (done && on) {
+    const r = packRan({ ...p, sub }), all = lighten(r && went(r) ? Math.max(2, now.strong) : now.strong);
     Object.keys(all).forEach((id) => delete state.draft[id]);
     put(all, true);
     tell(now.strong >= 2 ? `${p.name} is on. Minecraft draws a smaller picture now, so it runs better.` : `${p.name} is on. You see it in your own worlds.`);
-  } else if (went) tell(`${p.name} is off.`);
+  } else if (done) tell(`${p.name} is off.`);
   await lookShaders();
   show(state.page, true);
 }
@@ -69,12 +81,22 @@ async function onShader(b) {
   if (what === "no") { state.warn = null; return show("settings", true); }
   if (!p) return;
   if (what === "on") return turnShader(p, !p.on);
-  if (what === "sure") return turnShader(p, true, state.warn.sub, true);
-  if (what === "lighter") return turnShader(p, true, b.dataset.sub, true);
+  if (what === "sure") return turnShader(p, true, state.warn.sub, state.warn.faults ? 1 : 2);
+  if (what === "lighter") return turnShader(p, true, b.dataset.sub, 2);
+  if (what === "mend") {
+    const sub = state.warn?.sub ?? p.sub, asked = !!state.warn || p.on;
+    const n = await ask("shader_mend", { folder: p.folder, sub }).catch(oops);
+    if (!n) return;
+    state.warn = null;
+    await lookShaders();
+    tell(`${p.name} is mended. Those ${n} pictures are Minecraft's own again.`);
+    const now = shaderOf(p.folder);
+    return asked && now ? turnShader(now, true, sub) : show("settings", true);
+  }
   if (what === "size") {
     const next = p.subs[(p.subs.findIndex((x) => x.id === p.sub) + 1) % p.subs.length];
     if (p.on) return turnShader(p, true, next.id);
-    Object.assign(p, { sub: next.id, memory: next.memory, strong: next.strong, big: next.big });
+    Object.assign(p, { sub: next.id, memory: next.memory, strong: next.strong, big: next.big, faults: next.faults });
     return show("settings", true);
   }
   if (!b.dataset.sure) { b.dataset.sure = 1; return void (b.textContent = "sure?"); }

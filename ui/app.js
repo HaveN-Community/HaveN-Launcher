@@ -341,11 +341,11 @@ const draw = {
     const news = (groups) => groups.some(([, rows]) => rows.some((r) => r.id in state.draft));
     const one = (name) => { const [id, art, groups] = PARTS.find(([x]) => x === name); return `<button data-part-of="${id}" ${id === part && !find ? 'aria-current="true"' : ""}>${icon(art)}<span>${id}</span>${news(groups) ? `<i class="lamp on" title="not saved yet"></i>` : ""}</button>`; };
     const nav = SHELVES.map((ids) => `<div>${ids.map(one).join("")}</div>`).join("");
-    const save = `${wait ? btn("", "Undo", 'id="undo"') : ""}${btn("green", "Save changes", `id="save" ${wait ? "" : "disabled"}`)}`;
+    const save = `${wait ? btn("", "Undo", `id="undo" ${state.game ? "disabled" : ""}`) : ""}${btn("green", "Save changes", `id="save" ${wait && !state.game ? "" : "disabled"}`)}`;
     const seek = `<label class="find ${find ? "on" : ""}">${icon("lens")}<input id="find" placeholder="search" value="${safe(find)}" aria-label="search the settings" maxlength="40" spellcheck="false" autocomplete="off"><button data-act="nofind" aria-label="empty the search">${sign("no")}</button></label>`;
-    return window_("Settings", `<div class="guide sets"><div class="left">${seek}${panel(nav, "", { tag: "nav", frame: 'aria-label="parts of the settings"' })}</div><div class="side-by">${panel(find ? found(find) : part_(part), "", { attrs: 'id="rows"' })}
-      ${part === "speed" && set && !find ? `<div class="foot">${btn("blue", "Best for my Mac", 'data-set="best" data-name="best for my mac"')}${me.inside?.graphics !== undefined ? btn("gold", "Smooth vibrant", 'data-set="vibrant" data-name="smooth vibrant"') : ""}</div>` : ""}</div></div>
-      <p class="under note">${state.game ? "minecraft is open: changes count from its next start.<br>" : ""}NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>`, save);
+    return window_("Settings", `<div class="guide sets"><div class="left">${seek}${panel(nav, "", { tag: "nav", frame: 'aria-label="parts of the settings"' })}</div><div class="side-by ${state.game ? "locked" : ""}">${state.game ? `<div class="lock">${empty(":lock", "Settings are locked", "Close Minecraft to change them.", btn("red", "Close game", 'id="stop"'))}</div>` : ""}${panel(find ? found(find) : part_(part), "", { attrs: `id="rows" ${state.game ? "inert" : ""}` })}
+      ${part === "speed" && set && !find ? `<div class="foot" ${state.game ? "inert" : ""}>${btn("blue", "Best for my Mac", 'data-set="best" data-name="best for my mac"')}${me.inside?.graphics !== undefined ? btn("gold", "Smooth vibrant", 'data-set="vibrant" data-name="smooth vibrant"') : ""}</div>` : ""}</div></div>
+      <p class="under note">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>`, save);
   },
   dev() {
     const d = state.dev, l = state.line, KIND = { bp: ["behavior", "means.go"], rp: ["resource", "rarity.rare"], skin: ["skins", "rarity.epic"] };
@@ -1131,7 +1131,14 @@ hear("load", (l) => {
   Object.assign(state, { load: Math.min(100, Math.round((100 * l.done) / l.all)), got: `${gb(l.done)} of ${gb(l.all)} GB`, left: left(l.done, l.all) });
   if (state.page === "home") show("home", true); else rail();
 });
-hear("game", (on) => { state.game = on; state.load = null; if (on && state.page === "going") state.page = "home"; show(state.page, true); });
+// (the settings are locked while the game is open. One that Blockintosh's own window started tells nothing here: so it is looked for)
+let ours = false;
+setInterval(async () => {
+  if (ours || state.busy || state.page !== "settings") return;
+  const on = await ask("game_open").catch(() => state.game);
+  if (!ours && !state.busy && on !== state.game) { state.game = on; show(state.page, true); }
+}, 3000);
+hear("game", (on) => { ours = on; state.game = on; state.load = null; if (on && state.page === "going") state.page = "home"; show(state.page, true); });
 hear("arrived", (yes) => { if (yes || !state.to) return; state.missed = true; if (state.page === "home") show("home", true); });
 hear("display", ({ on, wrong }) => { if (wrong) tell(wrong); state.mine.meter = on; watched = on && state.mine.corner; keep(); show(state.page, true); });
 hear("activity", noted);

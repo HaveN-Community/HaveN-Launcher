@@ -1,4 +1,10 @@
 {
+  "0.9.2": [
+    ["sparkle", "shader packs, checked before you play", "Missing pictures are found and mended with one click."],
+    ["glass", "how a shader really ran", "After a game you see its frames, and if it was smooth or stuttered."],
+    ["lock", "settings wait", "While Minecraft is open they are locked. Close it, and they open again."],
+    ["layers", "its own picture", "Each shader pack shows its icon, and long names have room."]
+  ],
   "0.9.1": [
     ["sparkle", "packs open better", "More kinds of pack files work. If one does not, I say what is wrong with it."]
   ],

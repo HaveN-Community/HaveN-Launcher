@@ -400,7 +400,7 @@ main:has(.box)~.toast{top:200px;translate:-50% -16px}main:has(.box)~.toast.on{tr
 /* the two halves of the friends' page, the shader packs in the settings, and the dressing room */
 .places.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .empty.half{height:auto;min-height:58%}.ways{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}.ways .btn{margin:0}
-.pack-row .end{display:flex;align-items:center;gap:16px}.row.note{min-height:0;margin:0;padding:9px 14px;justify-content:center}
+.row.note{min-height:0;margin:0;padding:9px 14px;justify-content:center}
 .dress{flex:1;min-height:0;display:grid;grid-template-columns:clamp(220px,31%,330px) minmax(0,1fr);gap:9px}
 .stand{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;overflow:hidden;background:radial-gradient(ellipse 70% 12% at 50% calc(100% - 118px),#0007,#0000) no-repeat,linear-gradient(#24262d,#17181c)}
 .stand canvas,.stand .flat{flex:1;width:100%;min-height:0;cursor:grab;touch-action:none}.stand canvas:active{cursor:grabbing}.stand .flat{object-fit:contain;image-rendering:pixelated}
@@ -410,5 +410,10 @@ main:has(.box)~.toast{top:200px;translate:-50% -16px}main:has(.box)~.toast.on{tr
 @media (max-width:980px){.slots .slot{width:56px;height:56px}.slots .tall{height:78px}.mb{display:none}}
 @media (max-height:600px){.stand .field{min-height:34px}.called{line-height:30px}}
 /* a slider and a pack need the room of their few words, unless the window is a wide one */
-@media (max-width:1500px){.set.slide>.soft,.pack-row>.soft{display:none}.set.slide,.set.pack-row{grid-template-columns:24px minmax(0,1fr) auto}}
+@media (max-width:1500px){.set.slide>.soft{display:none}.set.slide{grid-template-columns:24px minmax(0,1fr) auto}}
 .set[data-run]>.soft{white-space:normal;line-height:20px;padding:3px 0}
+/* a shader pack: its own picture, its name, and below it how heavy it is, its version and the way out */
+.set.pack-row{grid-template-columns:44px minmax(0,1fr) auto;padding:8px 16px}.slot.pack{width:44px;height:44px;padding:var(--p);overflow:hidden}.slot.pack img{width:100%;height:100%;object-fit:cover;min-width:0;min-height:0}
+.pack-row .what{gap:3px}.pack-row .facts{display:flex;gap:16px;min-width:0;white-space:nowrap}.pack-row .facts>*{flex:none}.pack-row .facts>[data-shader=size],.pack-row .facts>.soft{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-bottom:2px}
+/* the settings while the game is open: still to be seen, and not to be touched */
+.side-by{position:relative}.lock{position:absolute;z-index:4;inset:0;display:grid;place-items:center;background:#000000a8}.lock .empty{height:auto}

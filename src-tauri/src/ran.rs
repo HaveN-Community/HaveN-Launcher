@@ -160,11 +160,16 @@ pub fn with(before: &Map<String, Value>, after: &Map<String, Value>, set: &Value
     same.then_some(With { graphics: of("graphics")?, vsize: of("vsize").unwrap_or(0), vsync: set["vsync"].as_bool()?, most: set["fps"].as_u64()? as u32, hz })
 }
 /// remembers the last game, and the last one with vibrant visuals
-pub fn keep(file: &Path, seen: &Seen, with: With) {
+pub fn keep(file: &Path, seen: &Seen, with: With, pack: Option<String>) {
     let Some(ran) = seen.sum(with) else { return };
     let mut all = std::fs::read_to_string(file).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).filter(Value::is_object).unwrap_or_else(|| json!({}));
     if ran.with.graphics == 2 {
         all["vibrant"] = json!(ran);
+        // (and for each shader pack, so that the player sees how it really ran and not only what its files look like)
+        if let Some(pack) = pack {
+            if !all["packs"].is_object() { all["packs"] = json!({}); }
+            all["packs"][pack] = json!(ran);
+        }
     }
     all["last"] = json!(ran);
     let _ = std::fs::write(file, all.to_string());
@@ -205,7 +210,7 @@ pub fn next(last: Option<&Ran>) -> Next {
 pub fn told(file: &Path) -> Value {
     let all = std::fs::read_to_string(file).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or_default();
     let of = |k: &str| serde_json::from_value::<Ran>(all[k].clone()).ok();
-    json!({ "last": of("last"), "vibrant": of("vibrant"), "next": next(of("vibrant").as_ref()) })
+    json!({ "last": of("last"), "vibrant": of("vibrant"), "next": next(of("vibrant").as_ref()), "packs": all["packs"] })
 }
 
 #[cfg(test)]
@@ -275,8 +280,10 @@ mod tests {
         let file = std::env::temp_dir().join(format!("haven-ran-{}.json", std::process::id()));
         assert_eq!(told(&file)["next"]["vsize"], 66, "no file yet");
         let seen = |fps| Seen { seconds: vec![(fps, 20.0); 90], chip: vec![95.0], ..Default::default() };
-        keep(&file, &seen(40.0), With { graphics: 2, vsize: 66, vsync: true, most: 60, hz: 60 });
-        keep(&file, &seen(60.0), With { graphics: 1, vsize: 66, vsync: true, most: 60, hz: 60 });
+        keep(&file, &seen(40.0), With { graphics: 2, vsize: 66, vsync: true, most: 60, hz: 60 }, Some("a/low".into()));
+        assert_eq!(told(&file)["packs"]["a/low"]["fps"], 40);
+        keep(&file, &seen(60.0), With { graphics: 1, vsize: 66, vsync: true, most: 60, hz: 60 }, Some("b/".into()));
+        assert!(told(&file)["packs"]["b/"].is_null(), "no vibrant visuals, no shader");
         let all = told(&file);
         assert_eq!((all["last"]["fps"].as_u64(), all["vibrant"]["fps"].as_u64(), all["next"]["vsize"].as_i64(), all["next"]["slow"].as_bool()), (Some(60), Some(40), Some(50), Some(true)));
         std::fs::write(&file, "broken").unwrap();

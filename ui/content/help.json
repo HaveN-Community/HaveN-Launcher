@@ -545,7 +545,7 @@
   "kind": "none"
  },
  "shaders": {
-  "text": "A shader pack gives vibrant visuals another light, sky and water. The launcher sees how heavy it is, and tells you before it is too much for your Mac. Get packs that say vibrant visuals.",
+  "text": "A shader pack gives vibrant visuals another light, sky and water. The launcher looks for faults and guesses how heavy it is. After a game it shows how it really ran. Get packs that say vibrant visuals.",
   "speed": "light ones cost little, strong ones a lot",
   "kind": "slow"
  },

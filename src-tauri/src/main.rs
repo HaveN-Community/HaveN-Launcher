@@ -410,7 +410,8 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         let more: Vec<&str> = more.iter().filter(|(on, _)| *on).map(|(_, word)| *word).collect();
         // (and how it runs is remembered, so vibrant visuals can be made to fit this Mac: ran.rs)
         let inside = || Engine::place().ok().and_then(|p| inside::file(&p)).and_then(|f| std::fs::read_to_string(f).ok()).map(|t| inside::read(&t)).unwrap_or_default();
-        let (before, mut watch) = (inside(), None);
+        let shader = || shader_place().ok().and_then(|(place, list)| shaders::key(&place, &list));
+        let (before, pack, mut watch) = (inside(), shader(), None);
         let ended = engine.follow(&[&["play"], &with[..], &more].concat(), &extra, |e| {
             if !open && (e["line"].as_str().is_some_and(|l| l.contains("BOM_GAME_HOST_STARTED")) || e.is_null() && since.elapsed().as_secs() > 45) {
                 open = true;
@@ -439,7 +440,7 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         let tight = seen.as_ref().is_some_and(|s| s.tight);
         if let Some(seen) = seen {
             if let Some(with) = ran::with(&before, &inside(), &now["graphics"], mac::hz()) {
-                ran::keep(&ran_file(), &seen, with);
+                ran::keep(&ran_file(), &seen, with, pack.filter(|p| shader().as_ref() == Some(p)));
             }
         }
         let _ = app.emit("game", false);
@@ -771,6 +772,10 @@ fn only_closed() -> Answer<()> {
     if meter::running() { Err("Close Minecraft first.".into()) } else { Ok(()) }
 }
 #[tauri::command]
+async fn game_open() -> Answer<bool> {
+    off_main(|| Ok(meter::running())).await
+}
+#[tauri::command]
 async fn shaders() -> Answer<Value> {
     off_main(|| shader_place().map(|(place, list)| shaders::look(&place, &list, memory()))).await
 }
@@ -790,6 +795,10 @@ async fn shader_add(file: Option<PathBuf>) -> Answer<Option<Vec<String>>> {
 #[tauri::command]
 async fn shader_on(folder: String, on: bool, sub: Option<String>) -> Answer<()> {
     off_main(move || only_closed().and_then(|_| shader_place()).and_then(|(place, list)| shaders::turn(&place, &list, &folder, on, sub.as_deref()))).await
+}
+#[tauri::command]
+async fn shader_mend(folder: String, sub: Option<String>) -> Answer<usize> {
+    off_main(move || only_closed().and_then(|_| shader_place()).and_then(|(place, _)| shaders::mend(&place, &folder, sub.as_deref()))).await
 }
 #[tauri::command]
 async fn shader_drop(folder: String) -> Answer<()> {
@@ -1008,7 +1017,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, shader_add, shader_on, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![game_open, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {

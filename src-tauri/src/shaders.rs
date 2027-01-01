@@ -60,6 +60,35 @@ pub struct Weight {
     /// waves, soft shadows, its own sky pictures: how many of them
     #[serde(skip)]
     pub more: u8,
+    /// the files that name a picture which is not in the pack: those blocks look broken in the game
+    #[serde(skip)]
+    pub faults: Vec<PathBuf>,
+}
+/// every *.texture_set.json, a subpack's in place of the pack's own
+fn sets(at: &Path, base: &Path, all: &mut HashMap<String, PathBuf>, deep: u8) {
+    for e in std::fs::read_dir(at).into_iter().flatten().flatten() {
+        let (p, Ok(t)) = (e.path(), e.file_type()) else { continue };
+        if t.is_dir() && deep < 16 {
+            sets(&p, base, all, deep + 1);
+        } else if t.is_file() && e.file_name().to_string_lossy().to_lowercase().ends_with(".texture_set.json") {
+            all.insert(p.strip_prefix(base).unwrap_or(&p).to_string_lossy().to_lowercase(), p);
+        }
+    }
+}
+/// a set may only name pictures of its own pack (Microsoft, "Texture Sets"): Minecraft does not take its own ones instead
+fn faults(places: &[PathBuf], there: &HashMap<String, (u8, PathBuf)>) -> Vec<PathBuf> {
+    let mut all = HashMap::new();
+    for p in places {
+        sets(&p.join("textures"), p, &mut all, 0);
+    }
+    let gone = |folder: &str, set: &Value| ["color", "metalness_emissive_roughness", "metalness_emissive_roughness_subsurface", "normal", "heightmap"].iter().filter_map(|k| set[*k].as_str()).any(|name| {
+        let name = name.to_lowercase();
+        let plain = ["png", "tga", "jpg", "jpeg"].iter().find_map(|x| name.strip_suffix(&format!(".{x}"))).unwrap_or(&name);
+        !name.starts_with('#') && !name.contains('/') && !there.contains_key(&format!("{folder}/{plain}"))
+    });
+    let mut bad: Vec<_> = all.into_iter().filter(|(at, file)| dev::json_of(file).is_some_and(|v| gone(at.rsplit_once('/').map_or("", |x| x.0), &v["minecraft:texture_set"]))).map(|x| x.1).collect();
+    bad.sort();
+    bad
 }
 /// every picture once, as the game takes it: a .tga goes before a .png of the same name, and a subpack's before the pack's own
 fn pictures(at: &Path, base: &Path, all: &mut HashMap<String, (u8, PathBuf)>, turn: u8, deep: u8) {
@@ -105,6 +134,7 @@ fn weigh(pack: &Path, sub: Option<&str>) -> Weight {
         }
     }
     w.memory = bytes.div_ceil(1 << 20);
+    w.faults = faults(&places, &all);
     let of = |v: &Value, group: &str, what: &str| v[format!("minecraft:{group}")][what].clone();
     w.more = [
         places.iter().any(|p| says(&p.join("water"), &|v| of(v, "water_settings", "waves")["enabled"] == true)),
@@ -151,8 +181,8 @@ fn subpacks(m: &Value) -> Vec<(String, String)> {
 }
 
 /// a pack is weighed once, and again when its folder changed: a big one has thousands of pictures
+static KNOWN: Mutex<Vec<(PathBuf, Option<String>, SystemTime, Weight)>> = Mutex::new(Vec::new());
 fn weighed(pack: &Path, sub: Option<&str>) -> Weight {
-    static KNOWN: Mutex<Vec<(PathBuf, Option<String>, SystemTime, Weight)>> = Mutex::new(Vec::new());
     let when = pack.join("manifest.json").metadata().and_then(|m| m.modified()).unwrap_or(SystemTime::UNIX_EPOCH);
     if let Some(k) = KNOWN.lock().unwrap().iter().find(|k| k.0 == pack && k.1.as_deref() == sub && k.2 == when) {
         return k.3.clone();
@@ -204,16 +234,21 @@ pub fn look(place: &Path, list: &Path, memory: u64) -> Value {
         if entry.is_none() && half(&m, &minds) {
             continue;
         }
-        let subs: Vec<Value> = subpacks(&m).into_iter().map(|(id, name)| { let w = weighed(&p, Some(&id)); json!({ "id": id, "name": name, "memory": w.memory, "strong": strength(&w, memory), "big": w.sheet > SHEET / 4 }) }).collect();
+        let subs: Vec<Value> = subpacks(&m).into_iter().map(|(id, name)| { let w = weighed(&p, Some(&id)); json!({ "id": id, "name": name, "memory": w.memory, "strong": strength(&w, memory), "big": w.sheet > SHEET / 4, "faults": w.faults.len() }) }).collect();
         // (the prettiest one this Mac can take, or else its lightest)
         let best = subs.iter().rev().filter(|s| s["strong"].as_u64() < Some(2)).max_by_key(|s| s["memory"].as_u64()).or(subs.iter().min_by_key(|s| s["memory"].as_u64()));
         let sub = entry.and_then(|e| subs.iter().find(|s| s["id"] == e["subpack"])).or(best).cloned();
         let whole = weighed(&p, None);
-        let now = sub.clone().unwrap_or_else(|| json!({ "memory": whole.memory, "strong": strength(&whole, memory), "big": whole.sheet > SHEET / 4 }));
+        let now = sub.clone().unwrap_or_else(|| json!({ "memory": whole.memory, "strong": strength(&whole, memory), "big": whole.sheet > SHEET / 4, "faults": whole.faults.len() }));
         packs.push(json!({ "folder": p.file_name().unwrap_or_default().to_string_lossy(), "name": name, "version": dev::version(&m["header"]["version"]), "kind": is, "only": m["header"]["pack_scope"] == "world",
-            "on": entry.is_some(), "subs": subs, "sub": sub.map(|s| s["id"].clone()), "memory": now["memory"], "strong": now["strong"], "big": now["big"] }));
+            "on": entry.is_some(), "icon": face(&p), "subs": subs, "sub": sub.map(|s| s["id"].clone()), "memory": now["memory"], "strong": now["strong"], "big": now["big"], "faults": now["faults"], "id": m["header"]["uuid"].as_str().unwrap_or("").to_lowercase() }));
     }
     json!({ "packs": packs, "holds": holds, "room": steps(memory)[1] })
+}
+/// the pack's own picture, as its maker drew it
+fn face(pack: &Path) -> Option<String> {
+    let b = std::fs::read(pack.join("pack_icon.png")).ok().filter(|b| b.starts_with(b"\x89PNG") && b.len() < 2_000_000)?;
+    Some(format!("data:image/png;base64,{}", base64::Engine::encode(&base64::engine::general_purpose::STANDARD, b)))
 }
 /// the names of the shader packs that are on, for the benchmark. (quick: nothing is weighed)
 pub fn on(place: &Path, list: &Path) -> Vec<String> {
@@ -296,6 +331,25 @@ pub fn turn(place: &Path, list: &Path, name: &str, on: bool, sub: Option<&str>) 
     let fresh = list.with_file_name(".global-packs-haven-launcher.tmp");
     std::fs::write(&fresh, serde_json::to_string(&all).unwrap_or_default()).and_then(|_| std::fs::rename(&fresh, list)).map_err(wrong)
 }
+/// the one shader pack that is on, and which of its versions: a game is remembered under this name (ran.rs). None: there is none, or more than one
+pub fn key(place: &Path, list: &Path) -> Option<String> {
+    let all: Vec<_> = dirs(place).iter().filter_map(|p| dev::manifest(p).filter(|m| what(p, m) == "vibrant")).collect();
+    let on: Vec<_> = told(list).into_iter().filter(|e| all.iter().any(|m| same(e, m))).collect();
+    let [one] = on.as_slice() else { return None };
+    Some(format!("{}/{}", one["pack_id"].as_str()?.to_lowercase(), one["subpack"].as_str().unwrap_or("")))
+}
+/// the files with a fault are put out of use, so that Minecraft shows its own pictures there. They only get another name, and nothing is lost
+pub fn mend(place: &Path, name: &str, sub: Option<&str>) -> Answer<usize> {
+    let p = pack(place, name)?;
+    let bad = weigh(&p, sub).faults;
+    for f in &bad {
+        let mut off = f.clone().into_os_string();
+        off.push(".off");
+        std::fs::rename(f, off).map_err(|_| "I couldn't mend this pack.".to_string())?;
+    }
+    KNOWN.lock().unwrap().retain(|k| k.0 != p);
+    Ok(bad.len())
+}
 /// takes one out of the game's folder; it is kept with the replaced packs
 pub fn drop_it(place: &Path, list: &Path, name: &str, kept: &Path) -> Answer<()> {
     let p = pack(place, name)?;
@@ -365,7 +419,7 @@ mod tests {
 
     #[test]
     fn knows_what_is_too_strong() {
-        let w = |memory, sheet, block, more| Weight { memory, sheet, block, more };
+        let w = |memory, sheet, block, more| Weight { memory, sheet, block, more, faults: vec![] };
         // (a whole set of blocks at 32, 64, 128 and 256 dots, as counted from the game: three pictures each)
         let sets = [w(46, 4 << 20, 32, 0), w(185, 16 << 20, 64, 0), w(740, 65 << 20, 128, 0), w(2959, 262 << 20, 256, 0)];
         assert_eq!(sets.each_ref().map(|s| strength(s, 8)), [0, 1, 3, 3]);
@@ -400,6 +454,27 @@ mod tests {
     }
 
     #[test]
+    fn finds_pictures_that_are_missing_and_mends_it() {
+        let p = new("faults");
+        let pack = p.join("resource_packs/one");
+        shader(&pack, "one");
+        let before = weigh(&pack, Some("low")).faults.len();
+        let set = |name: &str, layers: &str| write(pack.join(format!("textures/blocks/{name}.texture_set.json")), &format!(r#"{{ "minecraft:texture_set": {{ {layers} }} }}"#));
+        set("gold", r#""color": "gold", "metalness_emissive_roughness": [255, 0, 30]"#);
+        set("dirt", r#""color": "Dirt", "normal": "dirt_n.png""#);
+        set("plain", r##""color": "#ffffff", "heightmap": "dirt_n""##);
+        write(pack.join("textures/blocks/dirt.tga"), "x");
+        write(pack.join("subpacks/low/textures/blocks/dirt_n.png"), "x");
+        let bad = weigh(&pack, Some("low")).faults;
+        assert_eq!(bad.len(), before + 1);
+        assert!(bad.iter().any(|f| f.ends_with("gold.texture_set.json")));
+        assert_eq!(weigh(&pack, None).faults.len(), 3, "without its subpack two more miss a picture");
+        assert_eq!(mend(&p, "one", Some("low")).unwrap(), before + 1);
+        assert!(weigh(&pack, Some("low")).faults.is_empty() && pack.join("textures/blocks/gold.texture_set.json.off").is_file());
+        std::fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
     fn switches_one_on_and_leaves_the_rest() {
         let p = new("on");
         let (place, list) = (p.join("mojang"), p.join("global_resource_packs.json"));
@@ -419,9 +494,15 @@ mod tests {
         let seen = look(&place, &list, 8);
         assert_eq!((&seen["holds"]["name"], seen["packs"].as_array().unwrap().len()), (&json!("New stones"), 2));
         assert_eq!(on(&place, &list), ["Sunny Light"]);
+        assert_eq!(key(&place, &list).as_deref(), Some("two/"));
         let two = &seen["packs"][1];
         assert_eq!((&two["name"], &two["on"], &two["sub"], &two["subs"].as_array().unwrap().len()), (&json!("Sunny Light"), &json!(true), &json!("high"), &2));
         assert_eq!(two["subs"][0]["name"], "Low");
+        assert!(two["icon"].is_null());
+        write(place.join("resource_packs/two/pack_icon.png"), "\u{89}no picture");
+        assert!(face(&place.join("resource_packs/two")).is_none());
+        std::fs::write(place.join("resource_packs/two/pack_icon.png"), b"\x89PNG").unwrap();
+        assert_eq!(face(&place.join("resource_packs/two")).unwrap(), "data:image/png;base64,iVBORw==");
         turn(&place, &list, "two", false, None).unwrap();
         assert_eq!(told(&list), [other.clone()]);
         turn(&place, &list, "one", true, None).unwrap();
@@ -438,6 +519,9 @@ mod tests {
         let list = crate::inside::file(&place).unwrap().with_file_name("global_resource_packs.json");
         let (began, seen) = (std::time::Instant::now(), look(&place, &list, 8));
         println!("shader packs {} | holds {} | the list is there: {} | {} ms", seen["packs"].as_array().unwrap().len(), !seen["holds"].is_null(), list.is_file(), began.elapsed().as_millis());
+        for p in seen["packs"].as_array().unwrap() {
+            println!("{} | {} mb, strong {}, faults {}, icon {}, subs {:?}", p["name"], p["memory"], p["strong"], p["faults"], !p["icon"].is_null(), p["subs"].as_array().unwrap().iter().map(|s| (s["strong"].as_u64(), s["faults"].as_u64())).collect::<Vec<_>>());
+        }
         // (a big pack of pictures, to see how long weighing takes)
         if let Some(d) = std::env::var_os("PACK") {
             let began = std::time::Instant::now();
