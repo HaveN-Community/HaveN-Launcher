@@ -74,6 +74,7 @@ async function one(size, state, told, extra = {}) {
   for (const tab of run("Object.keys(realms)")) { await there(`state.tab=${JSON.stringify(tab)};show("realm")`, `realm ${tab}`); await nap(430); look(w, `${at} realm ${tab}`, told); count += 1; }
   for (const id of run("PARTS.map((p)=>p[0])")) { await there(`state.find="";state.part=${JSON.stringify(id)};show("settings")`, `settings ${id}`); count += 1; }
   await there(`state.find="";state.part="check-up";show("settings");checkAll()`, "check-up looking"); await nap(1900); look(w, `${at} check-up`, told); count += 1;
+  await there(`show("versions")`, "versions looking"); await nap(700); look(w, `${at} versions`, told); count += 1;
   await there(`show("settings");sift("vibrant")`, "search"); await there(`sift("xyzxyz")`, "search for nothing"); await there(`state.find=""`, "search away");
   for (const id of run("state.text.guide.topics.map((t)=>t.id)")) { await there(`state.topic=${JSON.stringify(id)};state.leaf=0;show("learn")`, `learn ${id}`); count += 1; }
   await there(`show("home");state.note="Minecraft closed by itself. That happens now and then: just start it again.";show("home",true)`, "home with a note");

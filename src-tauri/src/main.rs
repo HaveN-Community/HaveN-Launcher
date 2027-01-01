@@ -36,6 +36,7 @@ mod shaders;
 mod starts;
 mod talk;
 mod update;
+mod versions;
 mod wardrobe;
 mod window;
 mod worlds;
@@ -1154,7 +1155,7 @@ fn main() {
             READY.store(true, Ordering::SeqCst);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![safe::oops, safe::mine_look, safe::mine_keep, checkup::check, checkup::check_fix, handed, servers::servers, servers::server_look, servers::server_add, servers::server_drop, talk::talk_now, talk::talk_say, talk::talk_join, game_open, whole, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![safe::oops, safe::mine_look, safe::mine_keep, checkup::check, checkup::check_fix, handed, versions::versions, servers::servers, servers::server_look, servers::server_add, servers::server_drop, talk::talk_now, talk::talk_say, talk::talk_join, talk::crowd, game_open, whole, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {

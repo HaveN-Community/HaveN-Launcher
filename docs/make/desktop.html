@@ -59,8 +59,8 @@ const point = (r) => { ring(r); mouse(r.left + r.width * 0.72, r.top + r.height 
 
 (async () => {
 if (what === "1-download") {
-  add(`<div class="w mac web">${lights}<div class="bar"><span>github.com/HaveN-Community/HaveN-Launcher/releases</span></div><div class="page"><h1>HaveN Launcher 0.10.0 <em>Latest</em></h1><p>The newest version is always at the top. Look for Assets and press the zip file.</p>
-  <h2>Assets</h2><div class="files"><div id="zip"><b>HaveN-Launcher-0.10.0.zip</b><span>16 MB</span></div><div>Source code (zip)<span>for developers</span></div><div>Source code (tar.gz)<span>for developers</span></div></div></div></div>`);
+  add(`<div class="w mac web">${lights}<div class="bar"><span>github.com/HaveN-Community/HaveN-Launcher/releases</span></div><div class="page"><h1>HaveN Launcher 0.10.1 <em>Latest</em></h1><p>The newest version is always at the top. Look for Assets and press the zip file.</p>
+  <h2>Assets</h2><div class="files"><div id="zip"><b>HaveN-Launcher-0.10.1.zip</b><span>16 MB</span></div><div>Source code (zip)<span>for developers</span></div><div>Source code (tar.gz)<span>for developers</span></div></div></div></div>`);
   await pictures(document); point(document.getElementById("zip").getBoundingClientRect());
 } else if (what === "3-warning") {
   add(`<div class="w mac ask"><img src="../../src-tauri/icons/icon.png" width="84"><h1>"HaveN Launcher" Not Opened</h1><p>Apple could not verify "HaveN Launcher" is free of malware that may harm your Mac or compromise your privacy.</p><div class="open blue" id="done">Done</div><div class="open">Move to Trash</div></div>`);

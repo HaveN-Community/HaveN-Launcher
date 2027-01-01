@@ -94,6 +94,16 @@ pub fn start(app: AppHandle) {
     });
 }
 
+/// how many play on HaveN Clash right now, of how many that fit: two numbers, as the bot sees them. None: nobody knows
+#[tauri::command(async)]
+pub fn crowd() -> Option<Value> {
+    counted(&call("/realm", None, 10)?)
+}
+fn counted(v: &Value) -> Option<Value> {
+    let (here, most) = (v["here"].as_u64()?, v["most"].as_u64()?);
+    (most > 0 && most < 1000 && here < 1000).then(|| json!({ "here": here, "most": most }))
+}
+
 #[tauri::command]
 pub fn talk_now(on: Option<bool>) -> Value {
     if let Some(on) = on {
@@ -127,6 +137,13 @@ mod tests {
         std::fs::write(&file, "broken\"\nurl = \"x").unwrap();
         assert!(fine(&key_in(file.clone()).unwrap()), "a broken one is made anew");
         std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn two_numbers_or_nothing() {
+        assert_eq!(counted(&json!({ "here": 3, "most": 10, "names": ["x"] })), Some(json!({ "here": 3, "most": 10 })));
+        for bad in [json!({ "here": null, "most": null }), json!({ "wrong": "x" }), json!({ "here": "3", "most": 10 }), json!({ "here": 0, "most": 0 }), json!({ "here": -1, "most": 10 }), json!({ "here": 5, "most": 1e9 })] {
+            assert_eq!(counted(&bad), None, "{bad}");
+        }
     }
     #[test]
     fn words_stay_words() {

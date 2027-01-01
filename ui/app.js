@@ -8,11 +8,11 @@ const SIDE = () => [["launcher", "HaveN Launcher", ["home", "realm", "friends", 
 const ROOMS = { wardrobe: ["wardrobe", "Dressing room", "chat"] };
 const pageOf = (id) => ROOMS[id] ?? (id === "dev" ? DEV : PAGES.find((p) => p[0] === id));
 /** the tab a page belongs to: the dressing room is the other half of the friends' one */
-const tabOf = (page) => ({ wardrobe: "friends", worlds: "settings" })[page] ?? page;
+const tabOf = (page) => ({ wardrobe: "friends", worlds: "settings", versions: "home" })[page] ?? page;
 /** these fill the whole window, as a menu of the game does: no bar at the side */
 const WHOLE = ["going"];
-const BEHIND = { friends: "friends", story: "dock", book: "evening", learn: "farm", realm: "island", settings: "auction", wardrobe: "chests", dev: "market", photos: "chests", fresh: "island", worlds: "chests" };
-const state = { page: "home", health: null, servers: null, ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, part: "speed", mine: { cool: true, room: true, hush: true, rest: true, discord: true, say: "", saygame: "", pic: "logo", meter: false, corner: "top right", apple: false, sync: "balanced", dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
+const BEHIND = { friends: "friends", story: "dock", book: "evening", learn: "farm", realm: "island", settings: "auction", wardrobe: "chests", dev: "market", photos: "chests", fresh: "island", worlds: "chests", versions: "dock" };
+const state = { page: "home", health: null, servers: null, versions: null, crowd: null, ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, part: "speed", mine: { cool: true, room: true, hush: true, rest: true, discord: true, say: "", saygame: "", pic: "logo", meter: false, corner: "top right", apple: false, sync: "balanced", dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
 /** the launcher's own switches are remembered here; what the player wished for inside Minecraft waits until the game is closed.
  *  draft: what was changed in the settings and is not saved yet. It is still there after the launcher was closed */
 let second;
@@ -58,15 +58,24 @@ function step() {
 }
 /** the way to somebody's first game, so that they know how far it is */
 const steps = (now) => `<ol class="steps">${["engine", "sign in", "minecraft"].map((name, k) => `<li class="${k + 1 < now ? "done" : k + 1 === now ? "now" : ""}"><i>${k + 1 < now ? sign("yes", "#86d858") : k + 1}</i>${name}</li>`).join("")}</ol>`;
+/** how many play on the realm, of how many that fit: the bot knows it (talk.rs crowd); without it, what Microsoft tells the realm's owner. Nobody knows: nothing */
+const ourRealm = () => { const one = state.realms.one; return (state.realms.list?.realms ?? []).find(isHaven) ?? (one && isHaven(one) ? one : null); };
+const crowded = () => { const known = ourRealm(), one = state.realms.one?.id === known?.id ? state.realms.one : null; if (known ? !known.open || known.over : !state.text.realm.code) return ""; const c = state.crowd ?? (Number.isFinite(one?.count) && one.most ? { here: one.count, most: one.most } : null); return c ? `<span title="players online"><span class="here">${c.here}</span>/${c.most}</span>` : ""; };
+async function lookCrowd() {
+  if (state.page !== "home" || document.hidden) return;
+  state.crowd = await ask("crowd").catch(() => null);
+  const at = document.getElementById("crowd");
+  if (at) at.innerHTML = crowded();
+}
 /** the realm's own little panel above the big one: a click starts Minecraft and goes right in */
 function realmPanel() {
-  const haven = (state.realms.list?.realms ?? []).find(isHaven), one = state.realms.one, known = haven ?? (one && isHaven(one) ? one : null), code = state.text.realm.code;
+  const one = state.realms.one, known = ourRealm(), code = state.text.realm.code;
   const wait = state.busy || state.game, ready = signedIn() && state.me.game && !wait;
   const [attrs, hue, word] = state.game ? ["disabled", "means.stop", "minecraft is open"] : state.busy ? ["disabled", "", "one moment"]
     : known?.open && !known.over ? (ready ? [`data-into="${safe(known.id)}"`, "means.go", "play now"] : ["disabled", "", "sign in first"])
     : known ? ['data-to="realm" data-tab="all"', "means.stop", "closed right now"] : code ? (ready ? ['id="join"', "means.go", "play now"] : ["disabled", "", "sign in first"])
     : ['data-to="realm" data-tab="haven"', "", state.mine.realm && !one ? "looking..." : "opens soon"];
-  return `<button class="now" ${attrs}><span class="slot"><img src="art/h.png" alt=""></span><span class="what"><b>${tinted("HaveN clash", "brand")}</b><span class="soft">season 1</span></span><span class="go-in ${hue === "means.go" ? "yes" : ""}">${word}</span></button>`;
+  return `<button class="now" ${attrs}><span class="slot"><img src="art/h.png" alt=""></span><span class="what"><b>${tinted("HaveN clash", "brand")}</b><span class="soft season"><span>season 1</span><span id="crowd">${crowded()}</span></span></span><span class="go-in ${hue === "means.go" ? "yes" : ""}">${word}</span></button>`;
 }
 /** right on in: the world played last, a friend's open world. Two of them, one click each */
 function into() {
@@ -292,7 +301,7 @@ const draw = {
         ${s.line ? `<p>${words(s.line)}</p>` : ""}
         ${state.load === null || !state.busy ? "" : `<span class="xp" role="progressbar" aria-valuenow="${state.load}" aria-valuemin="0" aria-valuemax="100"><i style="transform:scaleX(${state.load / 100})"></i></span>`}
         ${s.step ? steps(s.step) : ""}${places}${s.ready && state.mine.dev ? choices() : ""}${tip ? `<p>${words(tip)}</p>` : ""}</div>
-        <div class="with">${state.game ? btn("red play long", "Close game", 'id="stop"') : btn(`${s.hue ?? ""} play ${s.word.length > 7 ? "long" : ""}`, s.word, `id="play" ${s.off ? "disabled" : ""}`)}${s.ready ? `<span class="soft">minecraft ${safe(state.me.game)}</span>${way() === "minecraft" ? shape_() : ""}` : s.lost ? `${state.me.game ? `<span class="soft">minecraft ${safe(state.me.game)}</span>` : ""}<span class="state bad">not connected</span>` : ""}</div>${heed_}</div></div></div>`;
+        <div class="with">${state.game ? btn("red play long", "Close game", 'id="stop"') : btn(`${s.hue ?? ""} play ${s.word.length > 7 ? "long" : ""}`, s.word, `id="play" ${s.off ? "disabled" : ""}`)}${s.ready ? `${number_()}${way() === "minecraft" ? shape_() : ""}` : s.lost ? `${state.me.game ? number_() : ""}<span class="state bad">not connected</span>` : ""}</div>${heed_}</div></div></div>`;
   },
   friends() {
     const f = state.friends, list = f?.friends ?? [];
@@ -690,6 +699,7 @@ function paint(page, quiet) {
   if (moved && page !== "settings") state.warn = null;
   if (moved && page === "photos") { state.photo = null; lookPhotos(); }
   if (moved && page === "fresh") state.fresh = false;
+  if (moved && page === "versions") lookVersions();
   if (page === "settings" && state.part === "my mac" && !state.disk && state.start?.engine.found) lookDisk();
   if (moved && page === "dev") look();
   if (moved && page === "realm") enter(state.tab);
@@ -867,6 +877,8 @@ async function askWhole() {
   if (way() === "minecraft" && state.me?.game && !state.game && !state.busy) state.whole = await ask("whole").catch(() => null);
   if (state.page === "home") show("home", true);
 }
+/** the number of their Minecraft: a click shows all versions (versions.js) */
+const number_ = () => `<button class="number" data-to="versions" title="see all versions">minecraft ${safe(state.me.game)}</button>`;
 /** under the version: latest only if both questions were really answered */
 function shape_() {
   const [hue, word] = state.whole === false ? ["bad", "corrupted"] : state.newer ? ["new", "needs update"] : state.asked === undefined || state.whole === undefined ? ["", "checking..."] : state.asked && state.whole ? ["ok", "latest"] : ["", "could not check"];
@@ -1077,6 +1089,8 @@ const ACTS = {
   checkall: () => checkAll(),
   mend,
   fresh: () => show("fresh"),
+  versions: () => { state.versions = null; redrawVersions(); return lookVersions(); },
+  oldone: () => tell("Old versions are locked. Realms only work with the newest Minecraft."),
   whatnew: () => show("fresh"),
   update: () => { const u = state.update; return u.stuck ? ask("open", { what: "newest" }) : u.ready ? useUpdate() : ((u.asked = true), getUpdate()); },
   before: () => useUpdate(true),
@@ -1271,6 +1285,8 @@ hear("tauri://drag-drop", ({ paths }) => { if (paths?.length) { if (state.mine.d
   await refresh().catch((e) => tell(String(e)));
   hear("handed", takeHanded);
   setInterval(() => state.me?.signedIn && !document.hidden && !state.busy && meet(), 60000);
+  lookCrowd();
+  setInterval(lookCrowd, 60000);
   // (the connected realm: twice a minute while its page is open, else every two minutes, and never behind other windows)
   let round = 0;
   setInterval(() => { round += 1; if (state.page === "realm" && state.tab === "packs" && !document.hidden) askPacks(); if ((state.mine.realm || (state.mine.realms && state.page === "realm")) && signedIn() && !document.hidden && !state.busy && (state.page === "realm" ? ["mine", "all"].includes(state.tab) : state.page === "home" && round % 4 === 0)) askRealms(true); }, 30000);

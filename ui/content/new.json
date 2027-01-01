@@ -1,4 +1,8 @@
 {
+  "0.10.1": [
+    ["cube", "all versions", "Click the number under Play. You see the previews that come next, live, and every version there was. Old ones are locked: realms only work with the newest one."],
+    ["person", "who is online", "The HaveN Clash panel on the Play page shows how many play right now, and how many fit in."]
+  ],
   "0.10.0": [
     ["heart", "check-up", "One button looks at your Mac, Minecraft, your sign-in and your worlds. What is broken gets a button that repairs it. Settings, Check-up."],
     ["castle", "your servers", "Write down the servers you like. See how many play there, and go right in. Realms, Servers."],

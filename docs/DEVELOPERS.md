@@ -23,6 +23,7 @@ How the launcher works inside. Just want to play? Go back to the [front page](..
 - **Repair, safe settings, room on the disk:** looks at every file of Minecraft and gets the same version again if some are broken; settings that run anywhere, for a game that closes by itself; old versions and left-over files, with their size
 - **Check-up:** looks at nine things one after the other (the Mac, the engine, Minecraft's files, the sign-in, the internet, Minecraft's settings, the worlds, the shader pack, the last games) and offers one button for what it can repair. It changes nothing by itself
 - **Your own servers:** a list the player writes. Each is asked how many play there, in the old way (UDP) and the new one (`/v1/join`) at once. Play goes in with Minecraft's own connect link, and the server is written into the game's own list too, should the link lead nowhere
+- **All versions of Minecraft,** behind the number under Play: the previews that come next and every version there was, asked anew every two minutes while the page is open. Only to look at: the page never gets an address of a package, and old ones are locked, since realms need the newest. Numbers come from [GdkLinks](https://github.com/MinecraftBedrockArchiver/GdkLinks), names and days from the notes Mojang writes for its own launcher
 - **Worlds of another account** on the same Mac are shown with the copies of worlds, and a copy of one can be brought over. Worlds and packs that are double-clicked in Finder go into Minecraft; while it runs, they wait
 - **It keeps itself whole:** its small files are written whole or not at all, each with the one from before beside it; programs that are asked something have a deadline; a page that breaks says so and the others go on; after two openings that ended too soon the third one is quiet, without the chat
 - **It fits the window:** everything is drawn bigger or smaller with the window, and by hand under settings, launcher
@@ -75,6 +76,7 @@ python3 -m http.server 8461 --directory ui
 | `src-tauri/src/safe.rs`, `ui/safe.js` | what keeps the launcher whole: files, locks, deadlines, the quiet opening, pages that break |
 | `src-tauri/src/checkup.rs`, `ui/check.js` | the check-up, files opened from Finder, and how long one played (`games.rs`) |
 | `src-tauri/src/servers.rs`, `ui/servers.js` | the player's own servers |
+| `src-tauri/src/versions.rs`, `ui/versions.js` | all versions of Minecraft and the coming previews |
 | `src-tauri/src/cover.rs`, `curtain.rs`, `ui/cover.*` | our loading screen over the game, and when it comes and goes |
 | `src-tauri/src/cinnabar.rs` | Cinnabar, switched off for now (`CINNABAR` in `ui/app.js`) |
 | `src-tauri/src/ready.rs`, `report.rs` | the look before playing, the problem report |
