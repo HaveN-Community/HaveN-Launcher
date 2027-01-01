@@ -112,6 +112,14 @@ pub fn talk_now(on: Option<bool>) -> Value {
     let now = NOW.held().clone();
     if place().is_none() { json!({ "on": false }) } else { now }
 }
+/// a message is reported to the staff; staff can take it away ("gone") or give who wrote it a break ("break"). The bot knows who is who
+#[tauri::command(async)]
+pub fn talk_touch(what: &str, n: f64) -> Value {
+    if !["report", "gone", "break"].contains(&what) || !n.is_finite() {
+        return json!({ "wrong": "That did not work." });
+    }
+    call("/chat/touch", Some(&json!({ "what": what, "n": n })), 20).unwrap_or(json!({ "wrong": "I couldn't reach the chat. Check your internet." }))
+}
 #[tauri::command(async)]
 pub fn talk_say(text: &str) -> Value {
     let text: String = text.chars().take(200).collect();

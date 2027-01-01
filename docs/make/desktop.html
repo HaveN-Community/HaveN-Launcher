@@ -38,7 +38,7 @@ const add = (html) => document.body.insertAdjacentHTML("beforeend", html);
 const lights = `<div class="lights"><i></i><i></i><i></i></div>`;
 const SHOTS = { // the page, the wallpaper, and the view behind the big button
   home: { wall: "island", view: "friends" }, "5-signin": { wall: "farm", view: "dock", hash: "new" }, "6-loading": { wall: "farm", view: "market", hash: "new" },
-  friends: { wall: "market", page: "friends" }, realm: { wall: "dock", page: "realm" }, settings: { wall: "island", page: "settings" }, story: { wall: "evening", page: "story" }, learn: { wall: "auction", page: "learn" }, worlds: { wall: "chests", page: "worlds" },
+  friends: { wall: "market", page: "friends" }, packs: { wall: "farm", page: "packs" }, realm: { wall: "dock", page: "realm" }, settings: { wall: "island", page: "settings" }, story: { wall: "evening", page: "story" }, learn: { wall: "auction", page: "learn" }, worlds: { wall: "chests", page: "worlds" },
   "1-download": { wall: "farm" }, "2-install": { wall: "farm" }, "3-warning": { wall: "farm" }, "4-allow": { wall: "farm" },
 };
 const shot = SHOTS[what];
@@ -59,8 +59,8 @@ const point = (r) => { ring(r); mouse(r.left + r.width * 0.72, r.top + r.height 
 
 (async () => {
 if (what === "1-download") {
-  add(`<div class="w mac web">${lights}<div class="bar"><span>github.com/HaveN-Community/HaveN-Launcher/releases</span></div><div class="page"><h1>HaveN Launcher 0.10.2 <em>Latest</em></h1><p>The newest version is always at the top. Look for Assets and press the zip file.</p>
-  <h2>Assets</h2><div class="files"><div id="zip"><b>HaveN-Launcher-0.10.2.zip</b><span>16 MB</span></div><div>Source code (zip)<span>for developers</span></div><div>Source code (tar.gz)<span>for developers</span></div></div></div></div>`);
+  add(`<div class="w mac web">${lights}<div class="bar"><span>github.com/HaveN-Community/HaveN-Launcher/releases</span></div><div class="page"><h1>HaveN Launcher 0.11.0 <em>Latest</em></h1><p>The newest version is always at the top. Look for Assets and press the zip file.</p>
+  <h2>Assets</h2><div class="files"><div id="zip"><b>HaveN-Launcher-0.11.0.zip</b><span>17 MB</span></div><div>Source code (zip)<span>for developers</span></div><div>Source code (tar.gz)<span>for developers</span></div></div></div></div>`);
   await pictures(document); point(document.getElementById("zip").getBoundingClientRect());
 } else if (what === "3-warning") {
   add(`<div class="w mac ask"><img src="../../src-tauri/icons/icon.png" width="84"><h1>"HaveN Launcher" Not Opened</h1><p>Apple could not verify "HaveN Launcher" is free of malware that may harm your Mac or compromise your privacy.</p><div class="open blue" id="done">Done</div><div class="open">Move to Trash</div></div>`);
@@ -82,6 +82,8 @@ if (what === "1-download") {
     const w = frame.contentWindow, d = frame.contentDocument, at = (el) => { const a = el.getBoundingClientRect(), f = frame.getBoundingClientRect(); return { left: a.left + f.left, top: a.top + f.top, width: a.width, height: a.height }; };
     // a made-up player among HaveN's own people
     w.eval(`sample.game = ${shot.hash ? null : '"1.26.71.1"'}; sample.answers.session = ((was) => () => ({ ...was(), name: sample.signedIn ? "Player" : null }))(sample.answers.session);
+      const pack = (name, kind, art, more) => ({ folder: name, where: "rp", name, version: "1.0.0", icon: "art/" + art, on: true, kind, light: true, fitted: false, java: null, memory: 40, strong: 0, ...more });
+      sample.packs = [pack("Sunny Stones 32x", "textures", "core.png", { java: [2341, 2518] }), pack("Evening Light", "shader", "view_evening.jpg", {}), pack("More Animals", "addon", "friends.png", { on: false, where: "bp" }), pack("Quiet Ores 16x", "textures", "generator.png", { on: false, java: [512, 540] })];
       const mine = sample.answers.my_worlds;
       sample.answers.my_worlds = () => mine().map((w) => ({ ...w, name: w.name.split(" with ")[0] }));
       sample.answers.friends = () => ({ state: "ready", friends: [["Skerry", 1, 0, 1, "Playing Minecraft"], ["Dot", 1, 0, 1, "Playing Minecraft"], ["Bramble", 1, 0, 0, "Online"], ["Twill", 1, 1, 0, "Away"], ["Cobb", 0, 0, 0, "Offline"]].map(([name, online, away, minecraft, doing]) => ({ name, online: !!online, away: !!away, minecraft: !!minecraft, doing, world: name === "Skerry" ? { key: "a", name: "The Frying Pan", players: 2, most: 8, full: false, closed: false, version: "1.26.71" } : null })) });
@@ -92,8 +94,8 @@ if (what === "1-download") {
     if (shot.page) w.eval(`show("${shot.page}")`);
     const css = d.createElement("style"); css.textContent = `*{animation:none!important;transition:none!important}`; d.head.append(css);
     await nap(500);
-    if (what === "5-signin") point(at(d.querySelector(".box .btn")));
-    if (what === "6-loading") { d.querySelector(".box .btn").click(); await nap(3000); d.getElementById("toast").style.display = "none"; }
+    if (what === "5-signin") point(at(d.getElementById("signin")));
+    if (what === "6-loading") { d.getElementById("signin").click(); await nap(3200); d.getElementById("toast").style.display = "none"; }
     if (what === "home") { const r = at(d.querySelector(".box .btn")); mouse(r.left + r.width * 0.7, r.top + r.height * 0.6); }
     await pictures(d); await pictures(document); await nap(900); document.title = "ready";
   };

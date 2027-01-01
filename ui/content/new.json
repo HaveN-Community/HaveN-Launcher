@@ -1,4 +1,15 @@
 {
+  "0.11.0": [
+    ["layers", "your packs", "A new page below Play. Switch HaveN Vanilla on, drop texture packs and add-ons on it, and see what is on."],
+    ["sparkle", "texture packs from java", "Drop the .zip of a Java texture pack on that page. The launcher gives every picture its Bedrock name and makes a new pack of it."],
+    ["sun", "light with our menus", "HaveN Vanilla, Vibrant Visuals and shader packs work together now. A texture pack that gets in the way can be mended with one click."],
+    ["windows", "always a window", "Minecraft does not start in full screen any more."],
+    ["pencil", "save or not?", "You leave the settings and something is not saved yet? The launcher asks you."],
+    ["note", "a sound for the chat", "Hear it when somebody writes. Pick your sound, or none. Settings, Launcher."],
+    ["heart", "a kinder chat", "Spam and words that hurt are held back. You can report a message with one click."],
+    ["castle", "it stays on", "Minecraft switches packs off when it is closed while it still loads. The launcher switches HaveN Vanilla back on."],
+    ["gem", "a new picture in the dock", "The old one stays. If you like, pick another one. Settings, Launcher."]
+  ],
   "0.10.2": [
     ["cube", "jump back in", "Your own worlds open right away again. Minecraft had stopped listening to the old way."],
     ["castle", "a new title", "The launcher has a new HaveN title, and a small name plate beside your name."],

@@ -79,7 +79,10 @@ That is it. Have fun!
 | | |
 |---|---|
 | **Friends**<br>See who is online and who is playing<br><img src="docs/pictures/friends.jpg" alt="Friends"> | **Settings**<br>One click finds the best choice for your Mac<br><img src="docs/pictures/settings.jpg" alt="Settings"> |
+| **Packs**<br>Our menus, texture packs, shaders and add-ons<br><img src="docs/pictures/packs.jpg" alt="Packs"> | **How to play**<br>What to do in HaveN Clash<br><img src="docs/pictures/learn.jpg" alt="How to play"> |
 | **Realms**<br>HaveN Clash and your own realms<br><img src="docs/pictures/realm.jpg" alt="Realms"> | **Season 1**<br>The story and the people of the island<br><img src="docs/pictures/story.jpg" alt="Season 1"> |
+
+**Packs:** drop a texture pack, a shader pack or an add-on on the launcher, and it goes into Minecraft. Texture packs of Minecraft Java work too: the launcher gives every picture its Bedrock name and makes a new pack of it. Our own pack, [HaveN Vanilla](https://github.com/HaveN-Community/HaveN-Vanilla), gives Minecraft's menus the look of HaveN.
 
 Also in there: a dressing room for your skins and capes, shader packs with a warning when one is too strong for your Mac, a benchmark, a search in the settings, copies of your worlds that you can bring back, your pictures from the game, a list of your own servers with how many play there, a live list of all Minecraft versions and the coming previews, a check-up that looks at everything and repairs it, and a debug display for the game. Double-click a world or a pack, and it goes into Minecraft.
 
@@ -94,6 +97,7 @@ The HaveN Clash realm is not open yet. The launcher says so when it is.
 | Minecraft does not start | In the launcher's settings, open **check-up** and press **Check everything**. What is broken gets a button that repairs it |
 | Minecraft is slow | In the launcher's settings, press **Best for my Mac** |
 | Minecraft closes by itself | In the launcher's settings, open **more** and press **safe settings**. If that does not help, press **repair Minecraft** |
+| Vibrant Visuals is gray | In the launcher, open **Packs**. The pack that keeps it off says so, and one click mends it |
 | A world is broken or gone | In the launcher's settings, under **start**, open **bring a world back** and click the world. **Bring back** makes a new world out of a copy. Worlds of another account on your Mac are there too |
 | Something else | [Tell us here](https://github.com/HaveN-Community/HaveN-Launcher/issues). Everybody can read it, so leave out passwords and codes |
 

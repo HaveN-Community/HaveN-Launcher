@@ -545,12 +545,17 @@
   "kind": "slow"
  },
  "holds": {
-  "text": "This pack has new pictures, but no light of its own. While it is on for all worlds, Minecraft does not offer vibrant visuals.",
+  "text": "Minecraft switches vibrant visuals off when one pack in the list does not know them. This one doesn't. Your shader pack is not seen then either.",
   "speed": "no change",
   "kind": "none"
  },
- "menus": {
-  "text": "Minecraft's newest pages, like Play, Friends and Inbox, look like HaveN too. It needs the HaveN Vanilla pack.",
+ "ding": {
+  "text": "You hear this when somebody writes in the chat while it is closed. Click one to hear it. While Minecraft runs, the launcher stays quiet.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "dingloud": {
+  "text": "How loud the sound of a new message is. Let it go to hear it.",
   "speed": "no change",
   "kind": "none"
  },
@@ -571,6 +576,11 @@
  },
  "chatnew": {
   "text": "A small number on the chat button shows how many messages you have not read.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "dock": {
+  "text": "The picture of the launcher in the Dock of your Mac. It changes while the launcher is open. Closed, the Dock shows its own one again.",
   "speed": "no change",
   "kind": "none"
  }

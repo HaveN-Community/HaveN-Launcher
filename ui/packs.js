@@ -22,7 +22,8 @@ function shaderRows() {
   const face = (p) => (p.icon ? `<span class="slot pack"><img src="${p.icon}" alt=""></span>` : `<span class="slot pack">${icon("sparkle")}</span>`);
   // (names of packs and of their versions can be long: each has a line of its own, and gives way before anything is covered)
   const one = (p) => { const works = p.kind === "vibrant" && !p.only, name = safe(p.name.toLowerCase()); return `<div class="row set pack-row" data-folder="${safe(p.folder)}" data-help="shaders" data-name="${name}">${face(p)}<span class="what"><span class="name" title="${name}">${name}</span><span class="facts">${works ? word(p) + size(p) : `<span class="soft">${p.only ? "only inside of a world" : p.kind === "old" ? "too old for minecraft now" : "needs a changed minecraft"}</span>`}<button class="code" data-shader="drop">remove</button></span></span><span class="end">${works ? switch_(p) : ""}</span></div>`; };
-  const holds = s.holds ? `<div class="row set" data-folder="${safe(s.holds.folder)}" data-help="holds" data-name="what keeps them off">${line_("haze", "blocked by", "", `<span class="soft name">${safe(s.holds.name.toLowerCase())}</span> <button class="code" data-shader="free">switch it off</button>`)}</div>` : "";
+  // (what keeps vibrant visuals off stands first, like a pack, with the ways out of it)
+  const holds = s.holds ? `<div class="row set pack-row" data-folder="${safe(s.holds.folder)}" data-help="holds" data-name="what keeps them off"><span class="slot pack">${icon("haze")}</span><span class="what"><span class="name">${safe(s.holds.name.toLowerCase())}</span><span class="facts"><span class="medium">keeps vibrant visuals off</span>${s.holds.ours ? `<button class="code" data-shader="newone">get the new one</button>` : ""}<button class="code" data-shader="free">switch it off</button></span></span><span class="end"></span></div>` : "";
   return `${holds}${s.packs.map(one).join("")}<button class="row set" data-shader="add" data-help="shaders" data-name="shader packs">${line_("layers", "add a shader", "for vibrant visuals", `<span class="value">pick a file</span>`)}</button>${s.packs.some((p) => p.on) && value(ROWS.graphics) !== 2 ? `<p class="row soft note">you see your shader when vibrant visuals are on.</p>` : ""}${s.packs.length ? `<p class="row soft note">works in your own worlds. a realm or server with its own packs leaves shaders out.</p>` : ""}`;
 }
 /** a pack this Mac has trouble with: what may happen, and the ways out of it */
@@ -85,7 +86,8 @@ async function bringShader(file) {
 async function onShader(b) {
   const what = b.dataset.shader, p = shaderOf(b.closest("[data-folder]")?.dataset.folder ?? state.warn?.folder), oops = (e) => void tell(String(e));
   if (what === "add") return bringShader(null).then((ours) => ours || tell("There is no shader pack in this file. Drop other packs on this window.")).catch(oops);
-  if (what === "free") return ask("shader_on", { folder: state.shaders.holds.folder, on: false, sub: null }).then(lookShaders).catch(oops);
+  if (what === "free") return ask("pack_off", { id: state.shaders.holds.id }).then(() => lookVanilla()).then(lookShaders).catch(oops);
+  if (what === "newone") return getVanilla().then(lookShaders);
   if (what === "no") { state.warn = null; return show("settings", true); }
   if (!p) return;
   if (what === "on") return turnShader(p, !p.on);

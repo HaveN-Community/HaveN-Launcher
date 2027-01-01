@@ -16,6 +16,7 @@ mod engine;
 mod fit;
 mod games;
 mod inside;
+mod java;
 mod invites;
 mod link;
 mod mac;
@@ -24,6 +25,7 @@ mod meter;
 mod net;
 mod news;
 mod own;
+mod packs;
 mod photos;
 mod points;
 mod raise;
@@ -35,8 +37,10 @@ mod servers;
 mod sensors;
 mod shaders;
 mod starts;
+mod stays;
 mod talk;
 mod update;
+mod vanilla;
 mod versions;
 mod wardrobe;
 mod window;
@@ -369,8 +373,6 @@ struct Extras {
     hush: bool,
     /// how HaveN's realm is right now, as the page shows it. Nothing: not known
     ours: Option<String>,
-    /// Minecraft's newer menus in HaveN's look, if the pack HaveN Vanilla is on (only the own engine)
-    menus: bool,
     /// for a benchmark: the settings as the page names them, and how long one takes (seconds)
     with: Option<Map<String, Value>>,
     bench: Option<u64>,
@@ -463,10 +465,22 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
                 extra.push(("HAVEN_HUSH", "1".into()));
             }
         }
+        // (Minecraft switches the packs off when it was closed while it loaded them: ours goes back on)
+        let mut stays = shader_place().ok().map(|(place, list)| stays::Stays::begin(safe::folder().join("stays.json"), &place, list)).map(|(stays, back)| {
+            if back { say(&app, "Switching HaveN Vanilla back on..."); }
+            stays
+        });
+        // (never in full screen: neither the engine's own, nor the one the game remembers from F11. The player asked for a window, always)
+        if engine.own {
+            own::starts_in_a_window(engine.app());
+        }
+        if let Some(file) = Engine::place().ok().and_then(|p| inside::file(&p)) {
+            let _ = inside::in_a_window(&file);
+        }
         // (the newer menus, and the way into the player's own world: Minecraft opens at its Play page, and a script of ours presses the world there)
         let mine = engine::users().map(|users| worlds::all(&users, &worlds::known())).unwrap_or_default();
         let realm = extras.ours.as_deref().filter(|s| ["open now", "closed right now"].contains(s)).unwrap_or_default();
-        let pages = menus::With { again: mine.first().map(|w| (w.id.as_str(), w.name.as_str())), worlds: mine.len(), realm, pack: has_menus(&engine), menus: extras.menus, world: extras.load.as_deref().filter(|_| engine.own && own::takes_play(engine.app())) };
+        let pages = menus::With { again: mine.first().map(|w| (w.id.as_str(), w.name.as_str())), worlds: mine.len(), realm, pack: has_menus(&engine), menus: true, world: extras.load.as_deref().filter(|_| engine.own && own::takes_play(engine.app())) };
         let laid = (engine.own && own::takes_menus(engine.app()) && (pages.pack || pages.world.is_some())).then(|| menus::start(&menus_folder(), Path::new(&game), pages)).flatten();
         let (menus, all) = (laid.as_ref().map(|(place, _)| place), pages.pack && pages.menus);
         if let Some(menus) = menus {
@@ -521,7 +535,11 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
                 }
                 let _ = app.emit("game", true);
             }
-            if e["line"].as_str().is_some_and(|l| start.line(l)) {
+            let told = e["line"].as_str().is_some_and(|l| start.line(l));
+            if let Some(s) = stays.as_mut() {
+                s.line(start.reached("menu"));
+            }
+            if told {
                 start.keep(&starts_file());
                 if let Some(menus) = menus.filter(|_| start.reached("world")) {
                     menus::went(menus);
@@ -536,6 +554,9 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             pass_on(&app, &e);
         });
         OPEN.store(false, Ordering::SeqCst);
+        if let Some(s) = stays.filter(|_| open) {
+            s.end();
+        }
         menus.into_iter().for_each(|m| menus::went(m));
         let _ = app.global_shortcut().unregister(bench::KEY);
         drop(cover);
@@ -969,6 +990,120 @@ async fn shader_mend(folder: String, sub: Option<String>) -> Answer<usize> {
 async fn shader_drop(folder: String) -> Answer<()> {
     off_main(move || only_closed().and_then(|_| shader_place()).and_then(|(place, list)| shaders::drop_it(&place, &list, &folder, &kept()?))).await
 }
+/// a pack leaves the list of those that count everywhere, by its number: one that keeps vibrant visuals off
+#[tauri::command]
+async fn pack_off(id: String) -> Answer<()> {
+    off_main(move || only_closed().and_then(|_| shader_place()).and_then(|(_, list)| shaders::take_out(&list, &id))).await
+}
+/// the launcher's picture in the Dock, as long as it is open. (The app's own file stays as it is: a changed one would no longer fit its signature.) Anything else: its own one again
+#[tauri::command]
+fn dock_face(app: AppHandle, icon: String) {
+    let png: Option<&'static [u8]> = match icon.as_str() {
+        "bedrock" => Some(include_bytes!("../icons/dock/bedrock.png")),
+        "realms" => Some(include_bytes!("../icons/dock/realms.png")),
+        _ => None,
+    };
+    let _ = app.run_on_main_thread(move || {
+        use objc2::{class, msg_send, runtime::AnyObject};
+        objc2::rc::autoreleasepool(|_| unsafe {
+            let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+            let mut image: *mut AnyObject = std::ptr::null_mut();
+            if let Some(b) = png {
+                let data: *mut AnyObject = msg_send![class!(NSData), dataWithBytes: b.as_ptr().cast::<std::ffi::c_void>(), length: b.len()];
+                let new: *mut AnyObject = msg_send![class!(NSImage), alloc];
+                image = msg_send![new, initWithData: data];
+                image = msg_send![image, autorelease];
+            }
+            let _: () = msg_send![app, setApplicationIconImage: image];
+        });
+    });
+}
+// ------------------------------------------------------------------ the page of the packs (packs.rs, java.rs)
+#[tauri::command]
+async fn packs_look() -> Answer<Value> {
+    off_main(|| shader_place().map(|(place, list)| packs::look(&place, &list, memory()))).await
+}
+#[tauri::command]
+async fn pack_turn(folder: String, on: bool) -> Answer<()> {
+    off_main(move || only_closed().and_then(|_| shader_place()).and_then(|(place, list)| packs::turn(&place, &list, &folder, on))).await
+}
+#[tauri::command]
+async fn pack_fit(folder: String) -> Answer<()> {
+    off_main(move || only_closed().and_then(|_| shader_place()).and_then(|(place, _)| packs::fit(&place, &folder))).await
+}
+#[tauri::command]
+async fn pack_throw(kind: String, folder: String) -> Answer<()> {
+    off_main(move || only_closed().and_then(|_| shader_place()).and_then(|(place, list)| packs::throw(&place, &list, &kind, &folder, &kept()?))).await
+}
+/// into Downloads, shown in Finder. Gives back the file's name
+#[tauri::command]
+async fn pack_save(kind: String, folder: String) -> Answer<String> {
+    off_main(move || {
+        let file = packs::file(&Engine::place()?, &kind, &folder, &home().join("Downloads"))?;
+        show(&["-R".as_ref(), file.as_os_str()])?;
+        Ok(file.file_name().unwrap_or_default().to_string_lossy().into_owned())
+    })
+    .await
+}
+/// the player picks a file. None: they picked nothing
+#[tauri::command]
+async fn pack_pick() -> Answer<Option<PathBuf>> {
+    off_main(|| Ok(pick("Pick a pack or a world: .mcpack, .mcaddon, .mcworld, or the .zip of a Java texture pack"))).await
+}
+/// a texture pack of Minecraft Java. None: the file is something else. The page hears "java" with the percent
+#[tauri::command]
+async fn java_bring(app: AppHandle, file: PathBuf) -> Answer<Option<Value>> {
+    off_main(move || {
+        if !file.extension().is_some_and(|x| ["zip", "jar", "mcpack", "rar", "7z"].iter().any(|e| x.eq_ignore_ascii_case(e))) || !java::is_it(&file) {
+            return Ok(None);
+        }
+        only_closed()?;
+        let _ = app.emit("java", 0);
+        let told = std::sync::atomic::AtomicUsize::new(0);
+        let (folder, done) = java::bring(&shader_place()?.0, &file, &kept()?, &|n| { if told.fetch_max(n, Ordering::Relaxed) < n { let _ = app.emit("java", n); } })?;
+        Ok(Some(json!({ "folder": folder, "name": done.name, "taken": done.taken, "all": done.all })))
+    })
+    .await
+}
+/// the pack HaveN Vanilla (vanilla.rs). `ask`: our page may be asked whether there is a newer one
+#[tauri::command]
+async fn vanilla_look(ask: bool) -> Answer<Value> {
+    off_main(move || shader_place().map(|(place, list)| vanilla::look(&place, &list, ask))).await
+}
+#[tauri::command]
+async fn vanilla_on(on: bool) -> Answer<()> {
+    off_main(move || only_closed().and_then(|_| shader_place()).and_then(|(place, list)| vanilla::turn(&place, &list, on, &menus_folder()))).await
+}
+/// the player brought a file. True: it was HaveN Vanilla, and it is in and on now
+#[tauri::command]
+async fn vanilla_file(file: PathBuf) -> Answer<bool> {
+    off_main(move || {
+        if !vanilla::is_it(&file) {
+            return Ok(false);
+        }
+        only_closed()?;
+        let (place, list) = shader_place()?;
+        // (in the makers' folder lies somebody's own work: the usual way goes over it there)
+        if shaders::lies(&place, menus::PACK).is_some_and(|(p, _)| p.parent().is_some_and(|f| f.ends_with("development_resource_packs"))) {
+            return Ok(false);
+        }
+        vanilla::put_in(&place, &file, &kept()?)?;
+        vanilla::turn(&place, &list, true, &menus_folder()).map(|_| true)
+    })
+    .await
+}
+/// the page hears "vanilla" with the percent
+#[tauri::command]
+async fn vanilla_get(app: AppHandle) -> Answer<String> {
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    off_main(move || {
+        let Ok(_one) = ONE.try_lock() else { return Err("One moment, I'm getting it already.".into()) };
+        only_closed()?;
+        let (place, list) = shader_place()?;
+        vanilla::get(&place, &list, &kept()?, |done| { let _ = app.emit("vanilla", done); })
+    })
+    .await
+}
 // ------------------------------------------------------------------ the dressing room
 fn room_() -> Answer<wardrobe::Room> {
     let (place, home) = (Engine::place()?, home().join("Library/Application Support/HaveN Launcher/wardrobe"));
@@ -1111,6 +1246,25 @@ fn open(what: String) -> Answer<()> {
     Command::new("/usr/bin/open").arg(link).status().map(|_| ()).map_err(|_| "I couldn't open that.".into())
 }
 
+/// for developers of the launcher, in test builds only: HAVEN_HAND=<file>. What is written into that file, the page does, and its answer lies beside it in <file>.said
+#[cfg(debug_assertions)]
+fn by_hand(app: AppHandle) {
+    let Ok(file) = std::env::var("HAVEN_HAND") else { return };
+    std::thread::spawn(move || {
+        let mut had = None;
+        loop {
+            std::thread::sleep(Duration::from_millis(300));
+            let at = std::fs::metadata(&file).and_then(|m| m.modified()).ok();
+            if at.is_none() || at == had {
+                continue;
+            }
+            had = at;
+            let (Ok(words), Some(w)) = (std::fs::read_to_string(&file), app.get_webview_window("main")) else { continue };
+            let said = format!("{file}.said");
+            let _ = w.eval_with_callback(words, move |r| drop(std::fs::write(&said, r)));
+        }
+    });
+}
 /// for developers of the launcher: HAVEN_TRY=rest cargo run. Its window goes and comes back, as it does around a game, without being seen
 #[cfg(debug_assertions)]
 fn try_rest(app: AppHandle) {
@@ -1188,6 +1342,8 @@ fn main() {
                 }
             }
             #[cfg(debug_assertions)]
+            by_hand(app.handle().clone());
+            #[cfg(debug_assertions)]
             match std::env::var("HAVEN_TRY").as_deref() {
                 Ok("display") => display::try_it(app.handle().clone()),
                 Ok("cover") => cover::try_it(app.handle().clone()),
@@ -1198,7 +1354,7 @@ fn main() {
             READY.store(true, Ordering::SeqCst);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![safe::oops, safe::mine_look, safe::mine_keep, checkup::check, checkup::check_fix, handed, versions::versions, servers::servers, servers::server_look, servers::server_add, servers::server_drop, talk::talk_now, talk::talk_say, talk::talk_join, talk::crowd, game_open, whole, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![safe::oops, safe::mine_look, safe::mine_keep, checkup::check, checkup::check_fix, handed, versions::versions, servers::servers, servers::server_look, servers::server_add, servers::server_drop, talk::talk_now, talk::talk_say, talk::talk_touch, dock_face, talk::talk_join, talk::crowd, game_open, whole, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, packs_look, pack_turn, pack_fit, pack_throw, pack_save, pack_pick, java_bring, pack_off, vanilla_look, vanilla_on, vanilla_get, vanilla_file, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {

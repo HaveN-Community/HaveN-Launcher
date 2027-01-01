@@ -124,6 +124,10 @@ pub fn change(text: &str, wish: &Map<String, Value>) -> Result<String, String> {
 pub fn write(file: &Path, wish: &Map<String, Value>) -> Result<(), String> {
     over(file, |before| change(before, wish))
 }
+/// the game's own full screen (F11) is not remembered: it starts in a window
+pub fn in_a_window(file: &Path) -> Result<(), String> {
+    over(file, |before| Ok(before.split_inclusive('\n').map(|l| if l.trim_end() == "gfx_fullscreen:1" { l.replacen(":1", ":0", 1) } else { l.to_string() }).collect()))
+}
 /// one line of words, as the skin's name (wardrobe.rs)
 pub fn word(file: &Path, key: &str, v: &str) -> Result<(), String> {
     over(file, |before| {

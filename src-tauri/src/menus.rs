@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// the pack HaveN Vanilla: the menus go with it
-const PACK: &str = "b7a2c5d0-3e1f-4c68-9a54-0d6e8f21c7b3";
+pub const PACK: &str = "b7a2c5d0-3e1f-4c68-9a54-0d6e8f21c7b3";
 /// goes up when what is made here changes
 const ROUND: u64 = 7;
 const PAGES: &str = "data/gui/dist/hbui";
@@ -345,7 +345,7 @@ pub fn well(folder: &Path) {
 pub struct With<'a> {
     /// the pack HaveN Vanilla is on: its title is told that this is a Mac, and that the launcher is there
     pub pack: bool,
-    /// and the player wants the menus. Without them (or in a Minecraft whose pages we don't know) a Mac is still a Mac
+    /// and this game gets its newer pages in our look too. They go with the pack: there is no switch of their own since 0.11. (In a Minecraft whose pages we don't know a Mac is still a Mac)
     pub menus: bool,
     /// the folder of the player's own world to go to. With or without the pack
     pub world: Option<&'a str>,
@@ -403,11 +403,15 @@ pub fn start(folder: &Path, game: &Path, with: With) -> Option<(PathBuf, bool)> 
     let leads = script(false).is_some_and(|s| page(&game.join(PAGES), &place.join(PAGES), FIRST, OPENS).and_then(|()| put(&place.join(PAGES).join(WORLD), s.as_bytes())).is_some());
     (knows || leads).then_some((place, leads))
 }
+/// our own pages as one number: another one as soon as anything in them changes, also without a new version
+fn own_pages() -> u64 {
+    OURS.iter().map(|o| o.1).chain([FRAME.as_bytes(), include_str!("../menus/world.js").as_bytes()]).flatten().fold(0xcbf29ce484222325, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100000001b3))
+}
 /// what the files looked like that the copies were made from
 fn mark(game: &Path) -> Value {
     let from = game.join(PAGES);
     let all: Vec<Value> = names(&from).iter().filter_map(|n| { let m = from.join(n).metadata().ok().filter(|m| m.is_file())?; Some(json!([n, m.len()])) }).collect();
-    json!({ "round": ROUND, "launcher": env!("CARGO_PKG_VERSION"), "game": game.file_name().map(|n| n.to_string_lossy()), "files": all })
+    json!({ "round": ROUND, "launcher": env!("CARGO_PKG_VERSION"), "pages": own_pages(), "game": game.file_name().map(|n| n.to_string_lossy()), "files": all })
 }
 /// the folder for this start, made anew only when the game or this launcher changed
 fn ready(folder: &Path, game: &Path) -> Option<PathBuf> {

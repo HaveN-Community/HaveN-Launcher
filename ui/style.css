@@ -421,8 +421,18 @@ main:has(.box)~.toast{top:238px;translate:-50% -16px}main:has(.box)~.toast.on{tr
 /* a shader pack: its own picture, its name, and below it how heavy it is, its version and the way out */
 .set.pack-row{grid-template-columns:44px minmax(0,1fr) auto;padding:8px 16px}.slot.pack{width:44px;height:44px;padding:var(--p);overflow:hidden}.slot.pack img{width:100%;height:100%;object-fit:cover;min-width:0;min-height:0}
 .pack-row .what{gap:3px}.pack-row .facts{display:flex;flex-wrap:wrap;gap:4px 16px;min-width:0;white-space:nowrap}.pack-row .facts>*{flex:none}.pack-row .facts>[data-shader=size],.pack-row .facts>.soft{flex:0 1 auto;min-width:0;max-width:min(100%,230px);overflow:hidden;text-overflow:ellipsis;padding-bottom:2px}.pack-row .facts>.soft{max-width:100%}
+.value.dock{display:inline-flex;align-items:center;gap:9px}.value.dock img{width:34px;height:34px}
+/* the page of the packs: our own on top, the way in below it, and then all that are there */
+.crate{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px}
+.ours,.drops{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:12px 16px}
+.ours .slot.pack{width:64px;height:64px}.ours .what,.drops .what{gap:2px;min-width:0}.ours .what>b{font-size:20px;line-height:26px}.ours .facts{display:flex;flex-wrap:wrap;gap:2px 16px}
+.ours .xp,.drops .xp{margin-top:7px}
+.drops{background:#23262e;border-style:dashed;border-color:#6b7180}.drops .sign-in .icon{width:36px;height:39px}.drops .soft{text-wrap:pretty}.drops.busy{background:var(--dark)}.drops .squares{margin:0 4px}
+.dropping .drops{background:#2c3a52;border-color:#9fdcff}.dropping .drops .sign-in{animation:bob .5s steps(4) infinite alternate}@keyframes bob{to{translate:0 6px}}
+.crate>:is(.ours,.drops){flex:none}.crate .pack-row .end{padding-left:10px}.crate .empty.half{min-height:100%}.crate .empty img{height:min(18vh,130px)}
+:where(.to980){.ours,.drops{gap:12px;padding:9px 12px}.ours .slot.pack{width:52px;height:52px}}
 /* the settings while the game is open: still to be seen, and not to be touched */
-.side-by{position:relative}.side-by>.lock{position:absolute;z-index:4;inset:0;display:grid;place-items:center;background:#000000a8}.side-by>.lock .empty{height:auto}
+.side-by{position:relative}.side-by>.lock{position:absolute;z-index:4;inset:0;display:grid;place-items:center;background:#000000a8}.side-by>.lock .empty{height:auto;max-width:calc(100% - 24px);padding:22px 24px;background:#0b0c12;border:var(--p) solid #3a3d47}.side-by>.lock.ask{background:#000000b0}.side-by>.lock.ask .empty p{max-width:420px}.side-by>.lock.ask .ways{margin-top:12px}
 /* ---------------------------------------------------------------- the chat at the right. It looks as the side at the left does, and the small tab at the edge of the window pulls it out */
 .talk{display:none;position:relative;z-index:5;flex-direction:column;min-width:0;height:100vh;padding:14px 12px 12px calc(12px + var(--p));background:linear-gradient(var(--top),var(--low));text-shadow:2px 2px 0 var(--deep)}
 .talk::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:linear-gradient(var(--brand))}
@@ -452,6 +462,8 @@ main:has(.win)~.pull{width:auto;min-width:20px;padding:10px 3px 10px calc(3px + 
 /* as in the game: one line, the name before the words, and the bar of where it was written in front */
 [data-chat=game] .line,[data-chat=game] .line.again{margin-left:10px;padding:5px 10px 5px 9px;border-left:4px solid #4656d8}[data-chat=game] .line.launcher{border-color:#8a3fe0}[data-chat=game] .line.game{border-color:#2f7d3f}[data-chat=game] .when{padding-bottom:10px}
 [data-chat=game] .line .by,[data-chat=game] .line.again .by{display:inline}[data-chat=game] .tag{display:inline-block;margin-right:8px}[data-chat=game] .by b{white-space:normal;overflow-wrap:anywhere;font-size:var(--t);line-height:var(--h)}[data-chat=game] .by b::after{content:" > ";color:#8a8e9a}[data-chat=game] .line p{display:inline}
+.line{position:relative}.dots{position:absolute;top:0;right:4px;width:30px;height:24px;text-align:center;line-height:14px;color:#a8acb8;background:#2b2d34;opacity:0}.line:hover .dots,.dots:focus-visible,.dots[aria-expanded=true]{opacity:1}.dots:hover{color:#fff;background:#454954}
+.do{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.do .btn{min-height:32px;padding:0 10px var(--p)}
 .talk .none{display:grid;justify-items:center;gap:8px;margin:auto;padding:16px;text-align:center}.talk .none .icon{width:36px;height:36px}.talk .none img{width:64px;height:64px;object-fit:contain}.talk .none p{color:#a8acb8}
 .wrong{flex:none;margin-top:8px;padding:8px 12px;background:#33200f;color:#ffe2a8;text-shadow:none}
 .say{flex:none;display:flex;flex-wrap:wrap;gap:8px 0;margin-top:9px}.say:empty{display:none}.say .field{flex:1;width:0;padding:0 12px}.say>.btn{padding-left:12px;padding-right:12px}.say .field~.btn{display:grid;place-items:center;width:54px;padding:0}.say .field~.btn .sign{width:20px;height:22px}.say p{flex:1 1 100%;color:var(--words)}.say p~.btn,.say>.btn:only-child{flex:1 1 100%}

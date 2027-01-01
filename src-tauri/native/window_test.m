@@ -8,10 +8,12 @@
     NSRect nonFullscreenFrame;
     BOOL native, obeys; /* obeys: the game leaves its own full screen when F11 comes */
     int told, pressed, moves, answers;
+    BOOL covered;
 }
 @end
 @implementation WineWindow
 - (BOOL)isVisible { return YES; }
+- (NSWindowOcclusionState)occlusionState { return covered ? 0 : NSWindowOcclusionStateVisible; }
 - (NSScreen *)screen { return NSScreen.mainScreen; }
 - (BOOL)isInNativeFullScreen { return native; }
 - (NSRect)constrainFrameRect:(NSRect)f toScreen:(NSScreen *)s { return f; } /* (Wine: as big as the screen is as the game wants it) */
@@ -187,6 +189,12 @@ int main(void)
         ((Pretend *)NSApp)->front = NO; hush();
         CHECK("also when macOS did not tell", heard_now() == 0);
         front(YES);
+        fresh();
+        CHECK("as long as it can be seen, its clocks ring on time", on_time);
+        w->covered = YES; ticks(1);
+        CHECK("covered by another window macOS may save power again", !on_time);
+        w->covered = NO; ticks(3);
+        CHECK("and on time again at the next look", on_time);
         printf("%d wrong\n", wrong);
     }
     return wrong != 0;

@@ -159,7 +159,7 @@
     if (says) box.insertBefore(shelf, box.getElementsByClassName('haven-pane')[0] || null);
   }
   function card(w) {
-    var n = inside(w), e = make('div', 'haven-realm', [make('div', 'haven-slot', [picture('clash')]), make('div', 'haven-words', [
+    var n = inside(w), e = make('div', 'haven-realm', [make('div', 'haven-slot', [picture('h')]), make('div', 'haven-words', [
       make('div', 'haven-what', [String(w.realmName)]), make('div', 'haven-soft', [w.full ? 'full right now' : n ? n + ' of ' + w.maxPlayers + ' playing' : 'open now'])]),
       make('div', 'haven-play', ['Play'])]);
     e.addEventListener('click', function () { enter(w.id); });

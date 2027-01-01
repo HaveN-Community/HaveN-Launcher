@@ -42,8 +42,29 @@ async function worldDo(b) {
 /** a world or a pack from a file: dropped on the window, or picked. Makers get packs into the folder they work in */
 const isPicture = (file) => /\.(png|jpe?g)$/i.test(file);
 async function bring(file) {
+  // (Minecraft writes its list of packs when it closes: what came in meanwhile would be lost)
+  if (state.game && !(state.mine.dev && file)) return void tell("Close Minecraft first. Then I take your pack.");
+  if (state.brings) return void tell("One moment, I am still busy with the other one.");
+  file ??= await ask("pack_pick").catch((e) => void tell(String(e)));
+  if (!file) return;
+  if (isPicture(file)) return bringPicture(file, null).catch((e) => void tell(String(e)));
+  const makers = state.mine.dev && state.page === "dev";
+  state.brings = { name: fileName(file), percent: null };
+  if (!makers) show("packs", state.page === "packs");
+  try { await bringOne(file); } finally {
+    state.brings = null;
+    if (!makers) { state.shaders = null; await lookPacks(); if (state.page === "packs") show("packs", true); }
+  }
+}
+async function bringOne(file) {
+  // (our own pack for Minecraft's menus goes straight in, and is on)
+  if (file && /\.(mcpack|mcaddon|zip)$/i.test(file) && (await ask("vanilla_file", { file }).catch((e) => void tell(String(e))))) {
+    tell("HaveN Vanilla is in and on. You see it from your next start.");
+    return lookVanilla();
+  }
   const oops = (e) => void tell(String(e));
-  if (file && isPicture(file)) return bringPicture(file, null).catch(oops);
+  // (a texture pack of Minecraft Java is made over, whoever brings it)
+  if (/\.(zip|jar|mcpack|rar|7z)$/i.test(file)) { const java = await bringJava(file).catch((e) => { oops(e); return true; }); if (java) return; }
   // (a shader pack is told apart, weighed, and switched on. Makers get every pack into the folder they work in)
   if (file && !state.mine.dev && /\.(mcpack|mcaddon|zip)$/i.test(file)) { const ours = await bringShader(file).catch((e) => { oops(e); return true; }); if (ours) return; }
   const names = await ask("bring_in", { file, dev: state.mine.dev }).catch((e) => void tell(String(e)));

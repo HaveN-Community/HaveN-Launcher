@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/../.." || exit 1
 python3 -m http.server 8473 >/dev/null 2>&1 & W=$!; sleep 1
 T=$(mktemp -d)
-swift docs/make/shoot.swift "$T" ${@:-home friends realm settings story learn 1-download 2-install 3-warning 4-allow 5-signin 6-loading}
+swift docs/make/shoot.swift "$T" ${@:-home friends packs realm settings story learn 1-download 2-install 3-warning 4-allow 5-signin 6-loading}
 python3 - "$T" <<'P'
 import glob, os, sys
 from PIL import Image

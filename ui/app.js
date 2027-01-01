@@ -1,18 +1,18 @@
 // The pages. What they say is in content/*.json, so new chapters, features or the realm's code need no change here. How they look: the realm's windows (style.css).
 const $ = (id) => document.getElementById(id);
 const content = (name) => fetch(`content/${name}.json`).then((r) => r.json()).catch((e) => { oops(`content ${name}: ${e}`); return {}; });
-const PAGES = [["home", "Play", "sky_ship"], ["realm", "Realms", "portal"], ["friends", "Friends", "friends"], ["photos", "Pictures", "pictures"], ["story", "Season 1", "skerry"], ["book", "The book", "book"], ["learn", "How to play", "generator"], ["settings", "Settings", "gear"]];
+const PAGES = [["home", "Play", "sky_ship"], ["packs", "Packs", "packs"], ["realm", "Realms", "portal"], ["friends", "Friends", "friends"], ["photos", "Pictures", "pictures"], ["story", "Season 1", "skerry"], ["book", "The book", "book"], ["learn", "How to play", "generator"], ["settings", "Settings", "gear"]];
 const DEV = ["dev", "Developer", "hal"]; // (only with Developer mode switched on)
 /** the bar at the side: two shelves with a name that can be folded, as the categories of Discord. The settings stand at its foot, without one */
-const SIDE = () => [["launcher", "HaveN Launcher", ["home", "realm", "friends", "photos", ...(state.mine.dev ? ["dev"] : [])]], ["clash", "HaveN Clash", ["story", "book", "learn"]]];
+const SIDE = () => [["launcher", "HaveN Launcher", ["home", "packs", "realm", "friends", "photos", ...(state.mine.dev ? ["dev"] : [])]], ["clash", "HaveN Clash", ["story", "book", "learn"]]];
 const ROOMS = { wardrobe: ["wardrobe", "Dressing room", "chat"] };
 const pageOf = (id) => ROOMS[id] ?? (id === "dev" ? DEV : PAGES.find((p) => p[0] === id));
 /** the tab a page belongs to: the dressing room is the other half of the friends' one */
 const tabOf = (page) => ({ wardrobe: "friends", worlds: "settings", versions: "home" })[page] ?? page;
 /** these fill the whole window, as a menu of the game does: no bar at the side */
 const WHOLE = ["going"];
-const BEHIND = { friends: "friends", story: "dock", book: "evening", learn: "farm", realm: "island", settings: "auction", wardrobe: "chests", dev: "market", photos: "chests", fresh: "island", worlds: "chests", versions: "dock" };
-const state = { page: "home", health: null, servers: null, versions: null, crowd: null, ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, part: "speed", mine: { cool: true, room: true, hush: true, menus: true, rest: true, discord: true, say: "", saygame: "", pic: "logo", meter: false, corner: "top right", apple: false, sync: "balanced", dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
+const BEHIND = { packs: "market", friends: "friends", story: "dock", book: "evening", learn: "farm", realm: "island", settings: "auction", wardrobe: "chests", dev: "market", photos: "chests", fresh: "island", worlds: "chests", versions: "dock" };
+const state = { page: "home", packs: null, brings: null, health: null, servers: null, versions: null, crowd: null, ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, leave: null, vanilla: null, gets: null, part: "speed", mine: { cool: true, room: true, hush: true, ding: "pop", dingloud: 0.6, rest: true, discord: true, say: "", saygame: "", pic: "logo", meter: false, corner: "top right", apple: false, sync: "balanced", dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", dock: "classic", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
 /** the launcher's own switches are remembered here; what the player wished for inside Minecraft waits until the game is closed.
  *  draft: what was changed in the settings and is not saved yet. It is still there after the launcher was closed */
 let second;
@@ -89,6 +89,34 @@ function into() {
   const all = [at(0), friend ? line(`data-join="${safe(friend.world.key)}"`, "", safe(friend.world.name.toLowerCase()), `${safe(friend.name.toLowerCase())}'s world`) : "", at(1)].filter(Boolean).slice(0, 2);
   return all.length ? `<div class="into">${all.join("")}</div>` : "";
 }
+/** the sound of a new message (ui/sounds). One player for all of them: two messages at once are one sound */
+let bell_ = null, rang = 0;
+function ring() {
+  const { ding, dingloud } = state.mine;
+  if (!DINGS[ding] || ding === "none" || Date.now() - rang < 250) return;
+  rang = Date.now();
+  bell_ ??= new Audio();
+  Object.assign(bell_, { src: `sounds/${ding}.wav`, volume: Math.min(1, Math.max(0, dingloud)) });
+  bell_.play().catch(() => {});
+}
+/** the pack HaveN Vanilla (vanilla.rs): is it there, is it on */
+async function lookVanilla(page = false) {
+  state.vanilla = await ask("vanilla_look", { ask: page }).catch(() => false);
+  state.shaders = null;
+  if (["settings", "packs"].includes(state.page)) show(state.page, true);
+}
+async function getVanilla() {
+  if (state.gets !== null) return;
+  state.gets = 0;
+  show(state.page, true);
+  const got = await ask("vanilla_get").catch((e) => void tell(String(e)));
+  state.gets = null;
+  if (got) tell(`HaveN Vanilla ${got} is in and on. You see it from your next start.`);
+  await lookVanilla();
+}
+/** the last game stood still again and again, and nothing held its frames back: then the Mac works as hard as it can for pictures nobody sees, gets hot, and stutters (measured 1 January 2027:
+ *  without a limit 43 of 100 seconds had a stand in one's own world, with the screen's own number 1) */
+const wild = () => state.ran?.last?.stops >= 10 && !state.ran.last.vsync && !state.ran.last.most && state.me?.vsync === false && !state.me.fps;
 /** one line under it all: what would make the game slow, or a newer one. It stands there only when there is something to do */
 function heed() {
   const { ready, newer, ran } = state;
@@ -98,6 +126,7 @@ function heed() {
   // (whoever signed in with another account thinks their worlds are lost)
   const there = (state.worlds ?? []).filter((w) => !w.gone);
   if (there.length && there.every((w) => w.other)) return `<p class="heed">Your worlds belong to another account on this Mac. <button data-to="worlds">show them</button></p>`;
+  if (wild()) return `<p class="heed">Your last game stuttered, because nothing limits its frames. <button data-act="even">make it smooth</button></p>`;
   return slowly() ? `<p class="heed">Vibrant visuals ran at ${ran.vibrant.fps} fps last time. <button data-set="vibrant">make them faster</button></p>` : freshLine();
 }
 
@@ -213,7 +242,7 @@ const called = (r) => (typeof r.name === "function" ? r.name() : r.name);
 const line_ = (art, name, note, end) => `${icon(art)}<span>${name}</span><span class="soft">${note}</span><span class="end">${end}</span>`;
 /** a slider says its value while it is moved; it counts once it is let go (the listeners at the end) */
 const slide_ = (r, name) => { const v = value(r); return `<label class="row set slide ${r.id in state.draft ? "fresh" : ""}" data-help="${r.id}">${line_(r.art, name, r.note, `<input type="range" data-slide="${r.id}" min="${r.list[0]}" max="${r.list.at(-1)}" step="${r.list[1] - r.list[0]}" value="${v}" style="--at:${(100 * (v - r.list[0])) / (r.list.at(-1) - r.list[0])}%" aria-label="${name}">${r.show(v)}`)}</label>`; };
-const row_ = (r, name = safe(called(r))) => (r.id === "out" ? picks() : r.slide ? slide_(r, name) : r.id === "pic" ? faces() + shownThere() : r.write ? `<label class="row set own" data-help="${r.id}">${icon(r.art)}<span>${name}</span><input class="field" id="own-${r.id}" data-own="${r.id}" maxlength="60" placeholder="${r.write}" value="${safe(state.mine[r.id])}" spellcheck="false" autocomplete="off"></label>`
+const row_ = (r, name = safe(called(r))) => (r.id === "out" ? picks() : r.id === "ding" ? `<div class="row set" data-help="ding" data-name="${name}">${line_(r.art, name, r.note, r.show(value(r)))}</div>${dings()}` : r.slide ? slide_(r, name) : r.id === "pic" ? faces() + shownThere() : r.write ? `<label class="row set own" data-help="${r.id}">${icon(r.art)}<span>${name}</span><input class="field" id="own-${r.id}" data-own="${r.id}" maxlength="60" placeholder="${r.write}" value="${safe(state.mine[r.id])}" spellcheck="false" autocomplete="off"></label>`
   : `<button class="row set ${r.id in state.draft ? "fresh" : ""}" data-set="${r.id}" ${r.off ? "disabled" : ""}>${line_(r.art, name, r.note, r.show(value(r)))}</button>`);
 const everything = (name = "everything") => `<button class="row set" data-set="all" data-name="everything">${line_("speed", name, "all in one click", level(planned()))}</button>`;
 const account = (name) => { const { me } = state, on = me?.signedIn; return `<div class="row set">${on ? me_() : icon("person")}<span>${name ?? (on ? safe(String(me.name ?? "signed in").toLowerCase()) : "not signed in")}</span><span class="soft">${on ? `<span class="marks">${mark(on, "xbox")}${mark(me.store, "store")}</span>` : "on microsoft's page"}</span><span class="end">${on ? btn("red", "Sign out", 'id="signout"') : btn("blue", "Sign in", 'id="signin"')}</span></div>`; };
@@ -243,7 +272,7 @@ function part_(part) {
   return before + groups + after + (part in USUAL && Object.keys(unusual(part)).length ? group("back to normal", `<button class="row set" data-usual="${part}">${line_("back", USUAL[part], "as minecraft has them", `<span class="value">put back</span>`)}</button>`) : "");
 }
 /** these stand in the parts, but are no rows of PARTS */
-const EXTRA = [["check-up", "checkup", "check everything", (name = "check everything") => `<button class="row set" data-act="checkup">${line_("heart", name, "and repair it", `<span class="value">open</span>`)}</button>`, () => true], ["speed", "all", "everything", everything, isSet], ["more", "account", "account", account, () => true], ["vibrant", "shaders", "shader packs", () => shaderRows(), () => !!state.start?.engine.found], ["my mac", "disk", "room on your disk", () => { if (!state.disk) lookDisk(); return diskRows(); }, () => !!state.start?.engine.found]];
+const EXTRA = [["check-up", "checkup", "check everything", (name = "check everything") => `<button class="row set" data-act="checkup">${line_("heart", name, "and repair it", `<span class="value">open</span>`)}</button>`, () => true], ["speed", "all", "everything", everything, isSet], ["more", "account", "account", account, () => true], ["vibrant", "shaders", "shader packs", () => shaderRows(), () => !!state.start?.engine.found], ["picture", "packs", "HaveN vanilla and other packs", (name = "HaveN vanilla and other packs") => `<button class="row set" data-to="packs">${line_("castle", name, "texture packs, add-ons", `<span class="value">open</span>`)}</button>`, () => !!state.start?.engine.found], ["my mac", "disk", "room on your disk", () => { if (!state.disk) lookDisk(); return diskRows(); }, () => !!state.start?.engine.found]];
 /** how well a setting answers what was typed: every word has to be somewhere. 0: not at all */
 function suits(typed, name, note, id) {
   const help = (state.text.help[id]?.text ?? "").toLowerCase(), has = (list, w) => list.split(/[^a-z0-9-]+/).some((x) => x.startsWith(w)), also = ALSO[id] ?? "";
@@ -323,6 +352,7 @@ const draw = {
       : part("open worlds", open, row) + part("online", rest.filter((x) => x.online).sort((a, b) => b.minecraft - a.minecraft), row) + part("offline", rest.filter((x) => !x.online), row);
     return window_("Friends", `${both("friends")}${panel(inner, "list")}<p class="under">inviting friends, and saying yes to an invite, works inside minecraft.</p>`);
   },
+  packs: () => packsPage(),
   wardrobe: () => window_("Dressing room", both("wardrobe") + wardrobe_()),
   story() {
     const { chapters } = state.text.season, c = chapters[state.chapter], k = state.chapter;
@@ -387,7 +417,7 @@ const draw = {
     }).join("");
     const save = `${wait ? btn("", "Undo", `id="undo" ${state.game ? "disabled" : ""}`) : ""}${btn("green", "Save changes", `id="save" ${wait && !state.game ? "" : "disabled"}`)}`;
     const seek = `<label class="find ${find ? "on" : ""}">${icon("lens")}<input id="find" placeholder="search" value="${safe(find)}" aria-label="search the settings" maxlength="40" spellcheck="false" autocomplete="off"><button data-act="nofind" aria-label="empty the search">${sign("no")}</button></label>`;
-    return window_("Settings", `<div class="guide sets"><div class="left">${seek}${panel(nav, "", { tag: "nav", frame: 'aria-label="parts of the settings"' })}</div><div class="side-by ${shut_ ? "locked" : ""}">${shut_ ? `<div class="lock">${empty(":lock", "Settings are locked", "Close Minecraft to change them.", btn("red", "Close game", 'id="stop"'))}</div>` : ""}${panel(find ? found(find) : part_(part), "", { attrs: `id="rows" ${shut_ ? "inert" : ""}` })}
+    return window_("Settings", `<div class="guide sets"><div class="left">${seek}${panel(nav, "", { tag: "nav", frame: 'aria-label="parts of the settings"' })}</div><div class="side-by ${shut_ ? "locked" : ""}">${shut_ ? `<div class="lock">${empty(":lock", "Settings are locked", "Close Minecraft to change them.", btn("red", "Close game", 'id="stop"'))}</div>` : state.leave ? leaving() : ""}${panel(find ? found(find) : part_(part), "", { attrs: `id="rows" ${shut_ || state.leave ? "inert" : ""}` })}
       ${part === "speed" && set && !find ? `<div class="foot" ${state.game ? "inert" : ""}>${btn("blue", "Best for my Mac", 'data-set="best" data-name="best for my mac"')}${me.inside?.graphics !== undefined ? btn("gold", "Smooth vibrant", 'data-set="vibrant" data-name="smooth vibrant"') : ""}</div>` : ""}</div></div>
       <p class="under note">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>`, save);
   },
@@ -627,7 +657,9 @@ function roomy() {
   document.body.classList.toggle("over", over);
   for (const n of [1500, 1240, 1110, 1090, 980]) root.classList.toggle(`to${n}`, wide <= n);
   if (!$("pull").innerHTML) $("pull").innerHTML = `<span class="go"><span class="slot"><img src="art/chat.png" alt=""></span><span class="end" hidden></span></span>${sign("left")}`;
-  chat.look(!document.hidden && (on || (state.mine.chatnew && !WHOLE.includes(state.page))), on && !document.hidden);
+  // (for its sound the chat is heard behind other windows too, but never while Minecraft runs: the game gets all there is)
+  const rings = state.mine.ding !== "none" && !state.game;
+  chat.look((!document.hidden || rings) && (on || ((state.mine.chatnew || rings) && !WHOLE.includes(state.page))), on && !document.hidden);
   if (!state.mine.chatnew) $("pull").querySelector(".end").hidden = true;
 }
 /** one of the realm's pixels is a whole number of the screen's own dots, however big the launcher is drawn (src/fit.rs): so every edge stays sharp */
@@ -647,9 +679,27 @@ function turned() {
 const scrolls = () => $("rows") ?? $("leaf") ?? document.querySelector("main .fill");
 /** what goes on below what one sees melts away at its foot, so that nobody takes the cut for the end */
 const more = () => document.querySelectorAll(".fill,.toc").forEach((box) => box.classList.toggle("more", box.scrollHeight - box.clientHeight - box.scrollTop > 12));
+/** leaving the settings with something that is not saved yet: the page asks first, over itself (the user, 1 January 2027: what was changed was lost again and again without a word) */
+const leaving = () => {
+  const all = Object.keys(state.draft).map((id) => (ROWS[id] ? called(ROWS[id]) : "")).filter(Boolean), rest = all.length - 3;
+  return `<div class="lock ask" role="alertdialog" aria-label="save your changes?">${empty(":pencil", "Save your changes?", `${all.slice(0, 3).join(", ")}${rest > 0 ? ` and ${rest} more` : ""}`, `<div class="ways">${btn("green", "Save changes", 'data-leave="save"')}${btn("red", "Don't save", 'data-leave="drop"')}${btn("blue", "Keep editing", 'data-leave="stay"')}</div>`)}</div>`;
+};
+async function leaves(how) {
+  const to = state.leave;
+  state.leave = null;
+  if (how === "stay" || !to) return show("settings", true);
+  if (how === "save") { await save(); if (unsaved()) return show("settings", true); }
+  else { state.draft = {}; keep(); }
+  show(to);
+}
 /** draws a page. One that breaks is noted down and says so, with a way on: all the others still work */
 function show(page = state.page, quiet = false) {
   if (!draw[page]) page = "home";
+  if (state.page === "settings" && page !== "settings" && page !== "going" && unsaved() && !state.game && !state.busy) {
+    const asked = state.leave;
+    state.leave = page;
+    if (!asked) { page = "settings"; quiet = true; setTimeout(() => document.querySelector('[data-leave="save"]')?.focus({ focusVisible: false }), 0); } else return;
+  } else if (page !== "settings") state.leave = null;
   try {
     paint(page, quiet);
   } catch (e) {
@@ -664,7 +714,6 @@ let deck = "", deckSoon = 0;
 const spotOf = (el) => (!el?.closest?.("main") ? "" : el.id ? `#${CSS.escape(el.id)}` : [...el.attributes].filter((a) => a.name.startsWith("data-") && a.name !== "data-sure").map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join(""));
 function paint(page, quiet) {
   const moved = page !== state.page || !quiet;
-  if (state.page === "settings" && page !== "settings" && page !== "home" && unsaved()) tell("Your new settings are not saved yet. Go back and press save changes.");
   state.page = page;
   document.body.classList.toggle("whole", WHOLE.includes(page));
   watch();
@@ -722,6 +771,8 @@ function paint(page, quiet) {
   if (moved && page === "fresh") state.fresh = false;
   if (moved && page === "versions") lookVersions();
   if (page === "settings" && state.part === "my mac" && !state.disk && state.start?.engine.found) lookDisk();
+  if (page === "packs" && state.vanilla === null && state.start?.engine.found) { state.vanilla = undefined; lookVanilla(); }
+  if (moved && page === "packs" && state.start?.engine.found) lookPacks();
   if (moved && page === "dev") look();
   if (moved && page === "realm") enter(state.tab);
   if (moved && page === "worlds") { state.open = null; look_up(); }
@@ -929,7 +980,7 @@ async function play(to = {}, name = "") {
   // (the Mac may stand at another screen than when this was saved, and older versions told the engine another number)
   if (state.me?.vsync && !saved(ROWS.rate) && state.me.fps !== ENGINE(0, true, state.mine.sync)) put({ rate: 0 }, true);
   await (unsaved() ? save() : flush());
-  const { cool, room, rest, apple, quick, hush, menus, direct, realm } = state.mine;
+  const { cool, room, rest, apple, quick, hush, direct, realm } = state.mine;
   // (without vsync only two frames in line would still hold Minecraft at the screen's own number: measured, 60 instead of 118)
   const buffer = value(ROWS.sync) !== "quick" || state.me?.vsync === false;
   if (state.busy) return tell("One moment, I'm still busy with the last thing.");
@@ -939,7 +990,7 @@ async function play(to = {}, name = "") {
   state.says = "";
   state.missed = false;
   if (state.mine.cover) show("going");
-  const went = await long("play", { extras: { with: noteDown(), bench: state.mine.bench, cool, room, rest, apple, buffer, quick, hush, menus, copies: state.mine.copies, realm: into.realm ?? null, ours: realmSays(), world: into.world ?? null, server: into.server ?? null, load: into.load ?? null, cover: state.mine.cover ? state.to : null } });
+  const went = await long("play", { extras: { with: noteDown(), bench: state.mine.bench, cool, room, rest, apple, buffer, quick, hush, copies: state.mine.copies, realm: into.realm ?? null, ours: realmSays(), world: into.world ?? null, server: into.server ?? null, load: into.load ?? null, cover: state.mine.cover ? state.to : null } });
   state.to = null;
   if (!went && !signedIn()) state.wants = true;
   if (state.page === "going") show("home");
@@ -1050,6 +1101,7 @@ function change(id, b) {
   put({ [id]: r.vibrant && id === "vsize" && v === 0 ? 50 : v, ...mine });
   if (id === "dev" && state.mine.dev) listen();
   if (id === "discord") activity();
+  if (id === "dock") ask("dock_face", { icon: state.mine.dock }).catch(() => {});
   if (["style", "ink", "letters", "chatlook", "chatsize"].includes(id)) { dress(); chat.low(); }
   if (id === "view" && v !== "all") state.view = VIEWS.indexOf(v);
   if (id === "size") ask("fit", { wish: v }).then(sharpen).catch(() => {});
@@ -1126,6 +1178,18 @@ const ACTS = {
     show(state.page, true);
     if (!state.update?.version) tell(navigator.onLine ? "You have the newest launcher." : "There is no internet right now.");
   },
+  async vanilla() {
+    const v = state.vanilla;
+    if (state.gets !== null) return;
+    if (!v.there) return getVanilla();
+    const went = await ask("vanilla_on", { on: !v.on }).then(() => true).catch((e) => void tell(String(e)));
+    if (went) tell(v.on ? "HaveN Vanilla is off. From your next start Minecraft has its own menus." : "HaveN Vanilla is on. You see it from your next start.");
+    await lookVanilla();
+  },
+  vanillanew: () => getVanilla(),
+  bringin: () => bring(null),
+  lookpacks: () => lookPacks(),
+  even() { put({ vsync: true, rate: 0, sync: "balanced" }, true); tell(`Done. Minecraft shows ${hz()} pictures a second now, as many as your screen.`); },
   good() { put(changedSince()); state.note = ""; done("These settings ran well before."); show(state.page, true); },
   safe() {
     // (also what came in from outside: a shader pack that is on, and a skin of one's own)
@@ -1154,6 +1218,8 @@ document.addEventListener("click", async (e) => {
   if (!b || b.disabled) return;
   if (b.dataset.to === "learn") state.topic = "";
   if (b.dataset.act) return ACTS[b.dataset.act]?.(b);
+  if (b.dataset.leave) return leaves(b.dataset.leave);
+  if (b.dataset.ding) { state.mine.ding = b.dataset.ding; keep(); ring(); return show("settings", true); }
   if (b.dataset.to) { if (b.dataset.to === "realm") state.tab = b.dataset.tab ?? "all"; return show(b.dataset.to); }
   if (b.dataset.open) return ask("open", { what: b.dataset.open }).catch((x) => tell(String(x)));
   if (b.dataset.chapter) { state.chapter = +b.dataset.chapter; return show("story", true); }
@@ -1168,6 +1234,7 @@ document.addEventListener("click", async (e) => {
   if (b.id === "join") return joinRealm(state.text.realm.code);
   if (b.dataset.set) return change(b.dataset.set, b);
   if (b.dataset.shader) return onShader(b);
+  if (b.dataset.mine) return onMine(b);
   if (b.dataset.wear) return onWear(b);
   if (b.dataset.skin) { tryOn(state.wear.skins.find((s) => s.key === b.dataset.skin)); return turnTo(0.5); }
   if (b.dataset.cape !== undefined) { state.trying.cape = b.dataset.cape || null; show("wardrobe", true); return turnTo(b.dataset.cape ? Math.PI + 0.5 : 0.5); }
@@ -1218,7 +1285,7 @@ function slid(at) {
   at.nextElementSibling.outerHTML = r.show(v);
   return v;
 }
-document.addEventListener("change", (e) => { if (e.target.dataset?.slide) put({ [e.target.dataset.slide]: slid(e.target) }); });
+document.addEventListener("change", (e) => { if (e.target.dataset?.slide) { put({ [e.target.dataset.slide]: slid(e.target) }); if (e.target.dataset.slide === "dingloud") ring(); } });
 let typing;
 document.addEventListener("input", (e) => {
   if (e.target.dataset?.slide) return slid(e.target);
@@ -1227,6 +1294,7 @@ document.addEventListener("input", (e) => {
   if (own) { state.mine[own] = e.target.value; keep(); clearTimeout(typing); typing = setTimeout(activity, 900); return; } const id = { "news-title": "title", "news-text": "text" }[e.target.id]; if (id) { state.news[id] = e.target.value; preview(); } });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Tab") mouse = null;
+  if (e.key === "Escape" && state.page === "settings" && state.leave) { e.preventDefault(); return leaves("stay"); }
   if (e.key === "Escape" && state.page === "worlds") return state.open ? openWorld(state.open) : show("settings");
   if (e.key === "Escape" && state.page === "photos" && state.photo) return openPhoto(null);
   if (state.page === "settings") {
@@ -1256,6 +1324,12 @@ document.addEventListener("visibilitychange", () => rail());
 for (const what of ["online", "offline"]) addEventListener(what, rail);
 hear("say", (t) => { state.says = t; if (state.load === 100) Object.assign(state, { load: null, got: "", left: "" }); if (state.page === "home") show("home", true); else rail(); if ($("on-way")) $("on-way").innerHTML = words(t); });
 const gb = (n) => (n / 1e9).toFixed(1);
+hear("vanilla", (n) => { state.gets = n; if (state.page === "packs") show("packs", true); });
+hear("java", (n) => { if (state.brings) { state.brings.percent = n; if (state.page === "packs") show("packs", true); } });
+// (the place to drop a file on lights up while one is over the window)
+const dropping = (on) => document.documentElement.classList.toggle("dropping", on);
+hear("tauri://drag-enter", () => dropping(true));
+hear("tauri://drag-leave", () => dropping(false));
 hear("load", (l) => {
   Object.assign(state, { load: Math.min(100, Math.round((100 * l.done) / l.all)), got: `${gb(l.done)} of ${gb(l.all)} GB`, left: left(l.done, l.all) });
   if (state.page === "home") show("home", true); else rail();
@@ -1282,7 +1356,7 @@ hear("changed", (c) => {
   if (state.mine.dev && c.rest) tell("Your packs changed. Press reload all to see it.");
   if (state.page === "dev") look();
 });
-hear("tauri://drag-drop", ({ paths }) => { if (paths?.length) { if (state.mine.dev && !paths.every(isPicture)) show("dev"); paths.reduce((before, p) => before.then(() => bring(p)), Promise.resolve()); } });
+hear("tauri://drag-drop", ({ paths }) => { dropping(false); if (paths?.length) { if (state.mine.dev && !paths.every(isPicture)) show("dev"); paths.reduce((before, p) => before.then(() => bring(p)), Promise.resolve()); } });
 
 (async () => {
   const names = ["season", "book", "guide", "realm", "tips", "colours", "help", "new"];
@@ -1302,6 +1376,7 @@ hear("tauri://drag-drop", ({ paths }) => { if (paths?.length) { if (state.mine.d
   if (!VIEWS.includes(state.mine.view)) state.mine.view = "all"; else state.view = VIEWS.indexOf(state.mine.view);
   dress();
   sharpen();
+  if (state.mine.dock !== "classic") ask("dock_face", { icon: state.mine.dock }).catch(() => {});
   show("home");
   if (state.mine.dev) listen();
   activity();
@@ -1318,7 +1393,7 @@ hear("tauri://drag-drop", ({ paths }) => { if (paths?.length) { if (state.mine.d
   // (a world that was double-clicked goes in before a download begins: the engine does one at a time)
   takeHanded().then(fill).then(askNewer);
   // (all that can wait does: first the page is there and calm)
-  setTimeout(() => { if (state.mine.copies && !state.game && !state.busy) ask("keep_worlds").then((n) => n && look_up()).catch(() => {}); askUpdate(); }, 9000);
+  setTimeout(() => { if (state.mine.copies && !state.game && !state.busy) ask("keep_worlds").then((n) => n && look_up()).catch(() => {}); askUpdate(); lookVanilla(true); }, 9000);
   setInterval(() => !state.game && askUpdate(), 6 * 3600 * 1000);
   setInterval(askNewer, 3 * 3600 * 1000);
   setInterval(nextView, 14000);

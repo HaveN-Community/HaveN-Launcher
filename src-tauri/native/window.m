@@ -16,7 +16,12 @@
  * And while another program is in front, the game makes no sound (HAVEN_HUSH=1): in the background it gets less time, and its sound
  * would stutter. macOS has a switch for it that counts for this one program only. Nothing of the game's own settings is changed.
  *
- * It looks at the window, changes its size and turns that one switch. It needs nothing but what every program has: AppKit is used only where it is there. */
+ * And on time: macOS lets the clocks of a program that is not in front ring late, to save power. The frame limit waits on such a clock for
+ * every picture (metal_frame_pacing.m, sleepForTimeInterval). So a game beside another app stood still for 100 to 180 ms in two of three
+ * seconds, and ran at 28 pictures instead of 60 (measured in the logs of real games, 1 January 2027; without a limit it did not). macOS
+ * has a word for programs like a game: as long as the window can be seen, its clocks ring on time. Hidden, macOS may save again.
+ *
+ * It looks at the window, changes its size and turns those two switches. It needs nothing but what every program has: AppKit is used only where it is there. */
 #import <AppKit/AppKit.h>
 #import <dlfcn.h>
 #import <objc/message.h>
@@ -280,10 +285,30 @@ static void on_change(void)
         [[[posts defaultCenter] addObserverForName:[text stringWithUTF8String:names[i]] object:nil queue:nil usingBlock:^(NSNotification *n) { (void)n; hush(); }] retain];
 }
 
+/* ---- its clocks ring on time while it can be seen */
+static BOOL on_time;
+static void keep_time(BOOL seen)
+{
+    static id activity;
+    Class info = on_time == seen ? Nil : objc_getClass("NSProcessInfo"), text = objc_getClass("NSString");
+    if (!info || !text) return;
+    on_time = seen;
+    /* (the screen may still go dark, and the Mac may sleep, as with any other program) */
+    if (seen) activity = [[(NSProcessInfo *)[info processInfo] beginActivityWithOptions:NSActivityUserInitiatedAllowingIdleSystemSleep | NSActivityLatencyCritical
+                            reason:[text stringWithUTF8String:"Minecraft can be seen"]] retain];
+    else {
+        [(NSProcessInfo *)[info processInfo] endActivity:activity];
+        [activity release];
+        activity = nil;
+    }
+    fprintf(stderr, "HAVEN_WINDOW clocks %s\n", seen ? "on time" : "as macOS likes");
+}
+
 static void tick(void)
 {
     hold_steps();
     NSWindow *window = game_window();
+    keep_time(window && (window.occlusionState & NSWindowOcclusionStateVisible));
     if (!window) return;
     Look l = look(window);
     static int seen = -1;

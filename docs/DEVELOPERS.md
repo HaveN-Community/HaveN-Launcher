@@ -90,14 +90,21 @@ python3 -m http.server 8461 --directory ui
 | `src-tauri/src/activity.rs` | what Discord shows (`discord-application.txt`: the public number of the application there) |
 | `src-tauri/src/ran.rs` | how each game ran, and the next try for vibrant visuals |
 | `src-tauri/src/starts.rs` | how long the last ten starts took, step by step (`starts.json`) |
+| `src-tauri/src/stays.rs` | the pack HaveN Vanilla goes back on when Minecraft switched it off because it was closed while loading (`stays.json`) |
+| `src-tauri/src/packs.rs`, `ui/mypacks.js` | the page of the packs: what there is, on and off, in and out |
+| `src-tauri/src/vanilla.rs` | our own pack HaveN Vanilla on it: got from its page on GitHub by its checksum, switched, renewed |
+| `src-tauri/src/java.rs`, `java_names.txt`, `docs/make/java_names.py` | a texture pack of Minecraft Java becomes one of Bedrock: a table of names, and what Bedrock builds another way |
 | `src-tauri/src/net.rs` | the internet check: 50 pings to the player's router and 50 to 1.1.1.1, only when it is pressed |
 | `src-tauri/src/dev.rs`, `link.rs` | Developer mode: packs, and the line to the game |
 | `src-tauri/src/raise.rs` | a new version of the packs, everywhere the old number stands |
 | `src-tauri/src/news.rs` | messages to the players on Discord |
 | `docs/make/button.py`, `.github/workflows/downloads.yml` | the download button of the front page. GitHub counts anew every hour and keeps the picture in the branch `downloads` |
+| `docs/make/sounds.py`, `ui/sounds/` | the sounds of a new chat message, made by this program |
 | `docs/pictures/`, `docs/make/` | the pictures of the front page, and how to take them again: `bash docs/make/make.sh` |
 
 To try a part for a few seconds without anything on your screen, with what it does written in the terminal: `cd src-tauri && HAVEN_TRY=display cargo run` (or `cover`, or `rest` for the pages and the window that rests while the game runs). To look at the debug display's drawings: `HAVEN_FACES=/some/folder cargo test pictures -- --ignored`. Its letters come from `docs/make/letters.py`
+
+To steer a test build without clicking: `open -n --env HAVEN_HAND=/tmp/hand.js "HaveN Launcher.app"`. What is written into that file, the page does, and its answer lies beside it in `/tmp/hand.js.said`. Only builds with `--debug` listen.
 
 To look at every page in every state at five sizes: `python3 -m http.server 8475` in the folder of the launcher, open `http://localhost:8475/docs/make/sweep.html`, and in its console `await sweep()`. It tells script errors, cut words, buttons on top of each other, missing pictures and more, in about four minutes. Change no files while it runs. `await press()` presses every button of every page once; `await press(undefined, "fail")` and `await press(undefined, "null")` do it while every question goes wrong or gets no answer.
 

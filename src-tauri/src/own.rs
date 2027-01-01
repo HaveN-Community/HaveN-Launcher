@@ -16,7 +16,7 @@ const ROUND: u64 = 5;
 /// a copy without this change is not used
 const NEEDED: &str = "no extra backups";
 /// what it can do then, the file, the words there now, and ours
-const CHANGES: [(&str, &str, &str, &str); 10] = [
+const CHANGES: [(&str, &str, &str, &str); 11] = [
     // it keeps a backup of its settings whenever another version starts, and throws the oldest away. The same version from
     // another folder is no other version: without this the copy and Blockintosh would push the player's real backups out
     (
@@ -90,7 +90,16 @@ const CHANGES: [(&str, &str, &str, &str); 10] = [
         "link_assets(game, stage)\n",
         "# added by HaveN Launcher, 2027-01-01: the newer menus in HaveN's look. They lie beside the game's own files for this one start; the game's folder stays as it is\nhaven_menus = Path(os.environ.get('HAVEN_MENUS') or '/var/empty')\nif haven_menus.is_dir() and haven_menus.name == game.name:\n    for haven_file in sorted(haven_menus.rglob('*')):\n        haven_place = stage / haven_file.relative_to(haven_menus)\n        if haven_file.is_file() and not haven_place.exists():\n            haven_place.parent.mkdir(parents=True, exist_ok=True)\n            haven_place.symlink_to(haven_file)\nlink_assets(game, stage)\n",
     ),
+    // it put every game into macOS's full screen when its window first showed. The player asked for a window, always: the green button still leads there
+    (
+        WINDOW_FIRST,
+        "launcher_video.py",
+        "            env['BOM_METAL_FULLSCREEN'] = '1'\n",
+        "            # changed by HaveN Launcher, 2027-01-01: the game starts in a window, never in full screen\n            env.pop('BOM_METAL_FULLSCREEN', None)\n",
+    ),
 ];
+const WINDOW_FIRST: &str = "window first";
+
 const INVITE: &str = "invite";
 
 const SERVER: &str = "server";
@@ -126,6 +135,9 @@ pub fn takes_play(place: &Path) -> bool {
 }
 pub fn takes_menus(place: &Path) -> bool {
     takes(place, MENUS)
+}
+pub fn starts_in_a_window(place: &Path) -> bool {
+    takes(place, WINDOW_FIRST)
 }
 
 /// the official release for players without Blockintosh, and the checksum its makers published with it
@@ -283,7 +295,7 @@ fn make(app: &Path, place: &Path) -> Result<(), String> {
         }
         // (Wine of another version, or a Mac that does not let it be signed: then the copy is without this one)
         can.extend(crate::cures::CURES.iter().filter(|c| crate::cures::apply(&new.join("Contents/Resources/backend"), c)).map(|c| c.what));
-        std::fs::write(new.join("CHANGED.txt"), "This is a changed copy of a part of Blockintosh (https://github.com/multision/BedrockOnMacOS, AGPL-3.0), made by HaveN Launcher.\nChanged: scripts/launch-experiment.py, scripts/wine-handoff.py and scripts/launcher_transition.py. The changes are marked there. All of them, and their source: src/own.rs of HaveN Launcher.\nChanged in Wine 12.0-rc1 (LGPL-2.1 or later): wineserver (timers that never end) and x86_64-windows/ntdll.dll (small pieces of memory are kept). Both changes and their source code: src/cures.rs and docs/wine/ of HaveN Launcher, https://github.com/HaveN-Community/HaveN-Launcher\nIt is not Blockintosh, and its makers have nothing to do with it.\n").map_err(wrong)?;
+        std::fs::write(new.join("CHANGED.txt"), "This is a changed copy of a part of Blockintosh (https://github.com/multision/BedrockOnMacOS, AGPL-3.0), made by HaveN Launcher.\nChanged: scripts/launch-experiment.py, scripts/wine-handoff.py, scripts/launcher_transition.py and scripts/launcher_video.py. The changes are marked there. All of them, and their source: src/own.rs of HaveN Launcher.\nChanged in Wine 12.0-rc1 (LGPL-2.1 or later): wineserver (timers that never end) and x86_64-windows/ntdll.dll (small pieces of memory are kept). Both changes and their source code: src/cures.rs and docs/wine/ of HaveN Launcher, https://github.com/HaveN-Community/HaveN-Launcher\nIt is not Blockintosh, and its makers have nothing to do with it.\n").map_err(wrong)?;
         std::fs::write(new.join("engine.json"), json!({ "round": ROUND, "can": can }).to_string()).map_err(wrong)?;
         no_backup(&new);
         let old = place.with_extension("old");

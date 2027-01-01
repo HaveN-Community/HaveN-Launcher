@@ -149,28 +149,43 @@ fn steps(memory: u64) -> [u64; 3] {
     if memory < 12 { [150, 450, 600] } else if memory < 20 { [300, 600, 1200] } else { [450, 1200, 1600] }
 }
 /// 0 light, 1 medium, 2 heavy, 3 too much for a Mac with so much memory (GB)
-fn strength(w: &Weight, memory: u64) -> u8 {
+pub(crate) fn strength(w: &Weight, memory: u64) -> u8 {
     let (small, steps) = (memory < 12, steps(memory));
     let by_memory = steps.iter().filter(|s| w.memory > **s).count() as u8;
     let by_sheet = if w.sheet > SHEET { 3 } else if w.sheet > SHEET / 4 { if small { 2 } else { 1 } } else if w.sheet > SHEET / 16 && small { 1 } else { 0 };
     by_memory.max(by_sheet).max(u8::from(w.block > 256)).max(u8::from(w.more >= 2))
 }
 
+/// Minecraft takes its vibrant visuals away as soon as ONE pack in the list does not say that it gets along with them. (Whatever else its manifest says: "addon"
+/// as its kind does not help, seen with HaveN Vanilla on 1 January 2027)
+pub fn lets_light(m: &Value) -> bool {
+    m["capabilities"].as_array().is_some_and(|c| c.iter().any(|x| x == "pbr" || x == "raytraced"))
+}
+/// our own pack for the game's menus is no shader: no switch of a shader may touch it (vanilla.rs)
+fn ours(m: &Value) -> bool {
+    m["header"]["uuid"].as_str().is_some_and(|u| u.eq_ignore_ascii_case(crate::menus::PACK))
+}
 /// what a resource pack is. vibrant: made for vibrant visuals (also the ones for ray tracing: they work there too). changed: only for a
-/// changed Minecraft. old: from before 2022, no Minecraft takes it any more. plain: new pictures, no light
-fn what(pack: &Path, m: &Value) -> &'static str {
-    let can = |name: &str| m["capabilities"].as_array().is_some_and(|c| c.iter().any(|x| x == name));
-    if any(pack, 0, &|n| n.ends_with(".material.bin")) {
+/// changed Minecraft. old: from before 2022, no Minecraft takes it any more. plain: new pictures, no light. java: the same, made of a pack of Minecraft Java (java.rs)
+pub(crate) fn what(pack: &Path, m: &Value) -> &'static str {
+    if ours(m) {
+        "menus"
+    } else if any(pack, 0, &|n| n.ends_with(".material.bin")) {
         "changed"
     } else if pack.join("shaders/glsl").is_dir() || pack.join("shaders/hlsl").is_dir() {
         "old"
-    } else if can("pbr") || can("raytraced") {
+    } else if pack.join(crate::java::NOTE).is_file() {
+        "java"
+    } else if pack.join(crate::packs::FITS).is_file() {
+        // (it only says that it gets along with the light: the player wanted it so)
+        "plain"
+    } else if lets_light(m) {
         "vibrant"
     } else {
         "plain"
     }
 }
-fn name_of(pack: &Path, m: &Value) -> String {
+pub(crate) fn name_of(pack: &Path, m: &Value) -> String {
     let name = m["header"]["name"].as_str().unwrap_or("pack");
     // (its name can stand in its own texts)
     let text = std::fs::read_to_string(pack.join("texts/en_US.lang")).unwrap_or_default();
@@ -183,7 +198,7 @@ fn subpacks(m: &Value) -> Vec<(String, String)> {
 
 /// a pack is weighed once, and again when its folder changed: a big one has thousands of pictures
 static KNOWN: Mutex<Vec<(PathBuf, Option<String>, SystemTime, Weight)>> = Mutex::new(Vec::new());
-fn weighed(pack: &Path, sub: Option<&str>) -> Weight {
+pub(crate) fn weighed(pack: &Path, sub: Option<&str>) -> Weight {
     let when = pack.join("manifest.json").metadata().and_then(|m| m.modified()).unwrap_or(SystemTime::UNIX_EPOCH);
     if let Some(k) = KNOWN.held().iter().find(|k| k.0 == pack && k.1.as_deref() == sub && k.2 == when) {
         return k.3.clone();
@@ -198,7 +213,10 @@ fn folder(place: &Path) -> PathBuf {
     place.join("resource_packs")
 }
 fn dirs(place: &Path) -> Vec<PathBuf> {
-    let mut all: Vec<_> = std::fs::read_dir(folder(place)).into_iter().flatten().flatten().filter(|d| d.path().is_dir() && !d.file_name().to_string_lossy().starts_with('.')).map(|d| d.path()).collect();
+    inner(&folder(place))
+}
+pub(crate) fn inner(at: &Path) -> Vec<PathBuf> {
+    let mut all: Vec<_> = std::fs::read_dir(at).into_iter().flatten().flatten().filter(|d| d.path().is_dir() && !d.file_name().to_string_lossy().starts_with('.')).map(|d| d.path()).collect();
     all.sort();
     all
 }
@@ -210,11 +228,11 @@ fn minds(place: &Path) -> Vec<String> {
 fn half(m: &Value, minds: &[String]) -> bool {
     m["dependencies"].as_array().is_some_and(|d| d.iter().filter_map(|x| x["uuid"].as_str()).any(|u| minds.contains(&u.to_lowercase())))
 }
-fn same(entry: &Value, m: &Value) -> bool {
+pub(crate) fn same(entry: &Value, m: &Value) -> bool {
     let id = |v: &Value| v.as_str().unwrap_or("").to_lowercase();
     !id(&entry["pack_id"]).is_empty() && id(&entry["pack_id"]) == id(&m["header"]["uuid"])
 }
-fn told(list: &Path) -> Vec<Value> {
+pub(crate) fn told(list: &Path) -> Vec<Value> {
     dev::json_of(list).and_then(|v| v.as_array().cloned()).unwrap_or_default()
 }
 
@@ -222,14 +240,13 @@ fn told(list: &Path) -> Vec<Value> {
 pub fn look(place: &Path, list: &Path, memory: u64) -> Value {
     let (on, minds) = (told(list), minds(place));
     let (mut packs, mut holds) = (Vec::new(), None);
-    for p in dirs(place) {
+    for p in dirs(place).into_iter().chain(inner(&place.join("development_resource_packs"))) {
         let Some(m) = dev::manifest(&p).filter(|m| dev::kind(m) == Some("rp")) else { continue };
         let (is, entry, name) = (what(&p, &m), on.iter().find(|e| same(e, &m)), name_of(&p, &m));
-        if is == "plain" {
-            // (one plain pack in that list is enough, and the game offers no vibrant visuals)
-            if entry.is_some() && m["metadata"]["product_type"] != "addon" {
-                holds = Some(json!({ "folder": p.file_name().unwrap_or_default().to_string_lossy(), "name": name }));
-            }
+        if entry.is_some() && !lets_light(&m) {
+            holds = Some(json!({ "folder": p.file_name().unwrap_or_default().to_string_lossy(), "name": name, "id": m["header"]["uuid"], "ours": ours(&m) }));
+        }
+        if ["plain", "menus", "java"].contains(&is) || !p.starts_with(folder(place)) {
             continue;
         }
         if entry.is_none() && half(&m, &minds) {
@@ -247,7 +264,7 @@ pub fn look(place: &Path, list: &Path, memory: u64) -> Value {
     json!({ "packs": packs, "holds": holds, "room": steps(memory)[1] })
 }
 /// the pack's own picture, as its maker drew it
-fn face(pack: &Path) -> Option<String> {
+pub(crate) fn face(pack: &Path) -> Option<String> {
     let b = std::fs::read(pack.join("pack_icon.png")).ok().filter(|b| b.starts_with(b"\x89PNG") && b.len() < 2_000_000)?;
     Some(format!("data:image/png;base64,{}", base64::Engine::encode(&base64::engine::general_purpose::STANDARD, b)))
 }
@@ -308,10 +325,7 @@ fn pack(place: &Path, name: &str) -> Answer<PathBuf> {
 pub fn turn(place: &Path, list: &Path, name: &str, on: bool, sub: Option<&str>) -> Answer<()> {
     let p = pack(place, name)?;
     let m = dev::manifest(&p).ok_or("This pack's manifest.json can't be read.")?;
-    let version = match &m["header"]["version"] {
-        Value::String(s) => { let parts: Vec<u64> = s.split(['.', '-', '+']).take(3).filter_map(|x| x.parse().ok()).collect(); if parts.len() == 3 { json!(parts) } else { json!(s) } }
-        other => other.clone(),
-    };
+    let version = number(&m);
     if on && (what(&p, &m) != "vibrant" || m["header"]["pack_scope"] == "world") {
         return Err("This pack can't be switched on from here.".into());
     }
@@ -325,6 +339,38 @@ pub fn turn(place: &Path, list: &Path, name: &str, on: bool, sub: Option<&str>) 
         // (the first one lies on top)
         all.insert(0, entry);
     }
+    write(list, &all)
+}
+/// the pack's number as the game's list has it
+pub(crate) fn number(m: &Value) -> Value {
+    match &m["header"]["version"] {
+        Value::String(s) => { let parts: Vec<u64> = s.split(['.', '-', '+']).take(3).filter_map(|x| x.parse().ok()).collect(); if parts.len() == 3 { json!(parts) } else { json!(s) } }
+        other => other.clone(),
+    }
+}
+/// where the pack with this number lies, and its manifest. The makers' folder goes first, as in the game
+pub fn lies(place: &Path, id: &str) -> Option<(PathBuf, Value)> {
+    let all = ["development_resource_packs", "resource_packs"].iter().flat_map(|f| inner(&place.join(f)));
+    all.filter_map(|d| dev::manifest(&d).map(|m| (d, m))).find(|(_, m)| m["header"]["uuid"].as_str().is_some_and(|u| u.eq_ignore_ascii_case(id)))
+}
+/// a pack leaves the list, by its number. The others stay
+pub fn take_out(list: &Path, id: &str) -> Answer<()> {
+    let all = told(list);
+    let left: Vec<Value> = all.iter().filter(|e| !e["pack_id"].as_str().is_some_and(|p| p.eq_ignore_ascii_case(id))).cloned().collect();
+    if left.len() == all.len() { Ok(()) } else { write(list, &left) }
+}
+/// a pack that was on goes back into the list, over the others, with the number of the one that is there (stays.rs). false: the pack itself is gone
+pub fn put_back(place: &Path, list: &Path, id: &str) -> Answer<bool> {
+    let Some((_, m)) = lies(place, id) else { return Ok(false) };
+    let mut packs: Vec<Value> = told(list).into_iter().filter(|e| !same(e, &m)).collect();
+    packs.insert(0, json!({ "pack_id": m["header"]["uuid"], "version": number(&m) }));
+    write(list, &packs).map(|_| true)
+}
+/// Minecraft's list of packs, the uppermost first. Our menus always lie on top of it: another pack may bring pictures or pages for menus too, and both together would be a mix
+pub(crate) fn write(list: &Path, all: &[Value]) -> Answer<()> {
+    let ours = |e: &&Value| e["pack_id"].as_str().is_some_and(|i| i.eq_ignore_ascii_case(crate::menus::PACK));
+    let (first, rest): (Vec<&Value>, Vec<&Value>) = all.iter().partition(ours);
+    let all: Vec<&Value> = first.into_iter().chain(rest).collect();
     let wrong = |_| "I couldn't change Minecraft's list of packs.".to_string();
     if list.is_file() {
         std::fs::copy(list, list.with_file_name("global_resource_packs.before-haven-launcher.json")).map_err(wrong)?;

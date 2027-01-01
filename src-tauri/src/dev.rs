@@ -139,12 +139,22 @@ fn locked(head: &[u8]) -> bool {
     head.starts_with(b"PK\x03\x04") && head.get(6).is_some_and(|b| b & 1 == 1)
 }
 
-/// everything out of an archive, after a look at what it wants to write and where
-pub(crate) fn unpack(file: &Path, into: &Path) -> Answer<()> {
+fn head(file: &Path) -> Vec<u8> {
     use std::io::Read;
-    let (zip, tar) = ("/usr/bin/unzip", "/usr/bin/bsdtar");
     let mut head = Vec::new();
     let _ = std::fs::File::open(file).and_then(|f| f.take(8).read_to_end(&mut head));
+    head
+}
+/// what is in an archive: one name a line. Nothing is opened
+pub(crate) fn names(file: &Path) -> Answer<String> {
+    let head = head(file);
+    let (program, how) = if head.starts_with(b"Rar!") || head.starts_with(b"7z\xbc\xaf") { ("/usr/bin/bsdtar", "-tf") } else { ("/usr/bin/unzip", "-Z1") };
+    run(program, &[how.as_ref(), file.as_os_str()], None)
+}
+/// everything out of an archive, after a look at what it wants to write and where
+pub(crate) fn unpack(file: &Path, into: &Path) -> Answer<()> {
+    let (zip, tar) = ("/usr/bin/unzip", "/usr/bin/bsdtar");
+    let head = head(file);
     if locked(&head) {
         return Err(trouble(file).into());
     }
