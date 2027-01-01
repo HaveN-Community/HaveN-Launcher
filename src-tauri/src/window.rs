@@ -56,7 +56,7 @@ mod tests {
         let r = room("play");
         std::fs::create_dir_all(&r).unwrap();
         let (program, source) = (r.join("play"), Path::new(env!("CARGO_MANIFEST_DIR")).join("native/window_test.m"));
-        assert!(Command::new("/usr/bin/clang").args(["-fno-objc-arc", "-Wall", "-Werror", "-framework", "AppKit", "-o"]).arg(&program).arg(&source).status().unwrap().success());
+        assert!(Command::new("/usr/bin/clang").args(["-fno-objc-arc", "-Wall", "-Werror", "-framework", "AppKit", "-framework", "CoreAudio", "-o"]).arg(&program).arg(&source).status().unwrap().success());
         let out = Command::new(&program).output().unwrap();
         assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
         let _ = std::fs::remove_dir_all(&r);

@@ -8,7 +8,15 @@
  * - in full screen, a remembered size that is as big as the screen is put right
  * - a window that stays that big after full screen gets its old size and its buttons back
  * - Control + Command + F always leads out, also out of the game's own full screen (F11)
- * It only looks at the window and changes its size. It needs nothing but what every program has: AppKit is used only where it is there. */
+ *
+ * And while the player drags the window: Wine tells the game every small step as a whole move that has ended, and the game stops its
+ * picture each time. What the game answers comes late, so Wine also puts the window back to where it was a moment ago. It flickers.
+ * So the steps are held back, and the game is told once, when the mouse is let go.
+ *
+ * And while another program is in front, the game makes no sound (HAVEN_HUSH=1): in the background it gets less time, and its sound
+ * would stutter. macOS has a switch for it that counts for this one program only. Nothing of the game's own settings is changed.
+ *
+ * It looks at the window, changes its size and turns that one switch. It needs nothing but what every program has: AppKit is used only where it is there. */
 #import <AppKit/AppKit.h>
 #import <dlfcn.h>
 #import <objc/message.h>
@@ -168,8 +176,113 @@ static void act(NSWindow *window, Step step, Look l)
     }
 }
 
+/* ---- dragging the window */
+static void (*wine_moved)(id, SEL, NSNotification *);
+static void (*wine_sets)(id, SEL, NSRect);
+static NSWindow *dragged; /* its steps are held back */
+static BOOL by_wine;      /* this move is Wine's own, not the player's */
+static int steps;
+
+#ifdef HAVEN_TEST
+static BOOL held;
+static BOOL mouse_held(void) { return held; }
+#else
+static BOOL mouse_held(void) { return ([(Class)objc_getClass("NSEvent") pressedMouseButtons] & 1) != 0; }
+#endif
+
+/* the mouse was let go: Windows is told where the window is now, as a move that needs no new picture */
+static BOOL drag_over(void)
+{
+    if (!dragged || mouse_held()) return NO;
+    NSWindow *window = dragged;
+    dragged = nil;
+    SEL tell = sel_registerName("windowDidResize:skipSizeMove:");
+    if ([window respondsToSelector:tell]) ((void (*)(id, SEL, id, BOOL))objc_msgSend)(window, tell, nil, YES);
+    else wine_moved(window, sel_registerName("windowDidMove:"), nil);
+    fprintf(stderr, "HAVEN_WINDOW dragged, %d steps held back\n", steps);
+    [window release];
+    return YES;
+}
+static void wait_for_mouse(void)
+{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 30), dispatch_get_main_queue(), ^{ @autoreleasepool { if (dragged && !drag_over()) wait_for_mouse(); } });
+}
+static void moved(id self, SEL name, NSNotification *n)
+{
+    NSWindow *window = self;
+    if (dragged == window && mouse_held()) { steps++; return; }
+    if (dragged || by_wine || !mouse_held() || window.inLiveResize || in_full_screen(window) || !(window.styleMask & NSWindowStyleMaskTitled)) {
+        wine_moved(self, name, n);
+        return;
+    }
+    dragged = [window retain];
+    steps = 1;
+    wait_for_mouse();
+}
+static void sets(id self, SEL name, NSRect content)
+{
+    NSWindow *window = self;
+    if (dragged == window) {
+        NSSize now = window.frame.size, then = [window frameRectForContentRect:content].size;
+        /* (an old place. Another size is the game's wish and counts) */
+        if (fabs(now.width - then.width) < 1 && fabs(now.height - then.height) < 1) return;
+    }
+    BOOL before = by_wine;
+    by_wine = YES;
+    wine_sets(self, name, content);
+    by_wine = before;
+}
+/* both or none: in another Wine they may be named otherwise, then it stays as it is */
+static void hold_steps(void)
+{
+    static BOOL done;
+    Class wine = done ? Nil : objc_getClass("WineWindow");
+    if (!wine) return;
+    done = YES;
+    Method move = class_getInstanceMethod(wine, sel_registerName("windowDidMove:")), set = class_getInstanceMethod(wine, sel_registerName("setFrameFromWine:"));
+    const char *type = set ? method_getTypeEncoding(set) : NULL;
+    if (!move || !type || !strstr(type, "{CGRect=")) return;
+    wine_moved = (void (*)(id, SEL, NSNotification *))method_getImplementation(move);
+    wine_sets = (void (*)(id, SEL, NSRect))method_getImplementation(set);
+    method_setImplementation(move, (IMP)moved);
+    method_setImplementation(set, (IMP)sets);
+}
+
+/* ---- quiet while the player is somewhere else */
+typedef struct { UInt32 what, where, which; } Place; /* CoreAudio's AudioObjectPropertyAddress. The library is only used when the game has loaded it */
+static BOOL wants_hush;
+
+static BOOL set_heard(BOOL yes)
+{
+    OSStatus (*set)(UInt32, const Place *, UInt32, const void *, UInt32, const void *) = dlsym(RTLD_DEFAULT, "AudioObjectSetPropertyData");
+    Place place = { 'pmut', 'glob', 0 }; /* kAudioHardwarePropertyProcessIsAudible */
+    UInt32 value = yes;
+    return set && set(1, &place, 0, NULL, sizeof value, &value) == 0;
+}
+static void hush(void)
+{
+    static int heard = -1; /* what macOS was told last. -1: nothing yet, then a program is heard */
+    if (!wants_hush || !app()) return;
+    int now = [(NSApplication *)app() isActive] != NO;
+    if (now == heard || (heard < 0 && now) || !set_heard(now)) return;
+    heard = now;
+    fprintf(stderr, "HAVEN_WINDOW sound %s\n", now ? "on" : "off");
+}
+/* at once, not only at the next look */
+static void on_change(void)
+{
+    static BOOL done;
+    Class posts = done || !wants_hush || !app() ? Nil : objc_getClass("NSNotificationCenter"), text = objc_getClass("NSString");
+    if (!posts || !text) return;
+    done = YES;
+    const char *names[] = { "NSApplicationDidBecomeActiveNotification", "NSApplicationDidResignActiveNotification" };
+    for (int i = 0; i < 2; i++)
+        [[[posts defaultCenter] addObserverForName:[text stringWithUTF8String:names[i]] object:nil queue:nil usingBlock:^(NSNotification *n) { (void)n; hush(); }] retain];
+}
+
 static void tick(void)
 {
+    hold_steps();
     NSWindow *window = game_window();
     if (!window) return;
     Look l = look(window);
@@ -213,9 +326,11 @@ __attribute__((constructor)) static void start(void)
     /* (Wine starts many small programs beside the game, and they get this file too: only the one with the game's window needs it) */
     const char *name = getprogname();
     if (!name || strcmp(name, "MinecraftGameHost")) return;
+    const char *quiet = getenv("HAVEN_HUSH");
+    wants_hush = quiet && !strcmp(quiet, "1");
     dispatch_source_t clock = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
     dispatch_source_set_timer(clock, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), NSEC_PER_SEC / 2, NSEC_PER_SEC / 10);
-    dispatch_source_set_event_handler(clock, ^{ @autoreleasepool { keys(); tick(); } });
+    dispatch_source_set_event_handler(clock, ^{ @autoreleasepool { keys(); on_change(); hush(); tick(); } });
     dispatch_resume(clock);
 }
 #endif

@@ -40,6 +40,8 @@ pub struct Found {
     pub realm: bool,
     pub join: bool,
     pub load: bool,
+    /// no sound while another app is in front (native/window.m)
+    pub hush: bool,
 }
 
 fn number(text: &str) -> (u32, u32) {
@@ -88,8 +90,8 @@ impl Engine {
 
     pub fn told() -> Found {
         match Engine::find() {
-            Some(e) => Found { found: true, supported: e.supported(), cools: e.knows("BOM_METAL_THERMAL_FPS"), own: e.own, other: Engine::installed().is_some(), quick: e.can("quick"), realm: e.can("realm"), join: e.can("join"), load: e.can("load"), version: e.version },
-            None => Found { found: false, supported: false, cools: false, own: false, other: false, quick: false, realm: false, join: false, load: false, version: String::new() },
+            Some(e) => Found { found: true, supported: e.supported(), cools: e.knows("BOM_METAL_THERMAL_FPS"), own: e.own, other: Engine::installed().is_some(), quick: e.can("quick"), realm: e.can("realm"), join: e.can("join"), load: e.can("load"), hush: e.can("window"), version: e.version },
+            None => Found { found: false, supported: false, cools: false, own: false, other: false, quick: false, realm: false, join: false, load: false, hush: false, version: String::new() },
         }
     }
 

@@ -62,9 +62,9 @@ python3 -m http.server 8461 --directory ui
 | `ui/wear.js`, `src-tauri/src/wardrobe.rs` | the dressing room: the figure (WebGL) and the page, the skin pack and the worn skin |
 | `src-tauri/src/engine.rs` | everything asked of Blockintosh |
 | `src-tauri/src/own.rs` | the launcher's own engine, and every change in it |
-| `src-tauri/src/window.rs`, `src-tauri/native/` | the guard for the game's window: it mends the size after full screen |
+| `src-tauri/src/window.rs`, `src-tauri/native/` | the guard for the game's window: it mends the size after full screen, and while the window is dragged it holds the steps back, so the game is told once. It also mutes the game while another app is in front (`HAVEN_HUSH`) |
 | `src-tauri/src/cures.rs`, `docs/wine/` | the two faults of Wine: the changed bytes, and the same as source code with its authors |
-| `src-tauri/src/realms.py` | everything asked of Microsoft's Realms service |
+| `src-tauri/src/realms.py` | everything asked of Microsoft's Realms service. `wake` opens a sleeping realm before the game starts: started with a link, the game asks only once |
 | `src-tauri/src/worlds.rs`, `copies.rs` | the player's own worlds, to jump back in, and their copies |
 | `src-tauri/src/photos.rs`, `disk.rs` | the pictures from the game, the room on the disk |
 | `src-tauri/src/update.rs`, `update.sh` | how the launcher renews itself. `bash docs/make/latest.sh <zip>` writes the file it reads |

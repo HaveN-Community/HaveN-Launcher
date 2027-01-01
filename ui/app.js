@@ -1,7 +1,7 @@
 // The pages. What they say is in content/*.json, so new chapters, features or the realm's code need no change here. How they look: the realm's windows (style.css).
 const $ = (id) => document.getElementById(id);
 const content = (name) => fetch(`content/${name}.json`).then((r) => r.json());
-const PAGES = [["home", "Play", "sky_ship"], ["realm", "Realms", "portal"], ["friends", "Friends", "chat"], ["photos", "Pictures", "pictures"], ["story", "Season 1", "skerry"], ["book", "The book", "book"], ["learn", "How to play", "generator"], ["settings", "Settings", "gear"]];
+const PAGES = [["home", "Play", "sky_ship"], ["realm", "Realms", "portal"], ["friends", "Friends", "friends"], ["photos", "Pictures", "pictures"], ["story", "Season 1", "skerry"], ["book", "The book", "book"], ["learn", "How to play", "generator"], ["settings", "Settings", "gear"]];
 const DEV = ["dev", "Developer", "hal"]; // (only with Developer mode switched on)
 /** the bar at the side: two shelves with a name that can be folded, as the categories of Discord. The settings stand at its foot, without one */
 const SIDE = () => [["launcher", "HaveN Launcher", ["home", "realm", "friends", "photos", ...(state.mine.dev ? ["dev"] : [])]], ["clash", "HaveN Clash", ["story", "book", "learn"]]];
@@ -12,7 +12,7 @@ const tabOf = (page) => ({ wardrobe: "friends", worlds: "settings" })[page] ?? p
 /** these fill the whole window, as a menu of the game does: no bar at the side */
 const WHOLE = ["going"];
 const BEHIND = { friends: "friends", story: "dock", book: "evening", learn: "farm", realm: "island", settings: "auction", wardrobe: "chests", dev: "market", photos: "chests", fresh: "island", worlds: "chests" };
-const state = { page: "home", ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, part: "speed", mine: { cool: true, room: true, rest: true, discord: true, say: "", saygame: "", pic: "logo", meter: false, corner: "top right", apple: false, sync: "balanced", dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
+const state = { page: "home", ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, part: "speed", mine: { cool: true, room: true, hush: true, rest: true, discord: true, say: "", saygame: "", pic: "logo", meter: false, corner: "top right", apple: false, sync: "balanced", dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
 /** the launcher's own switches are remembered here; what the player wished for inside Minecraft waits until the game is closed.
  *  draft: what was changed in the settings and is not saved yet. It is still there after the launcher was closed */
 const keep = () => { for (const k of ["mine", "hopes", "draft"]) localStorage[k] = JSON.stringify(state[k]); };
@@ -302,8 +302,8 @@ const draw = {
   story() {
     const { chapters } = state.text.season, c = chapters[state.chapter], k = state.chapter;
     const slot = (x, i) => `<button class="slot ${x.text ? "gold" : "shut"}" data-chapter="${i}" aria-pressed="${i === k}" aria-label="chapter ${i + 1}, ${safe(small(x.name))}"><img src="art/${x.who}.png" alt="">${x.text ? "" : `<img class="lock" src="art/lock.png" alt="locked">`}</button>`;
-    const slots = chapters.map(slot);
-    slots.splice(3, 0, `<button class="slot gold" data-to="book" aria-label="the HaveN Clash trilogy"><img src="art/book.png" alt=""></button>`);
+    // (the chapters in their order, the book behind the last one)
+    const slots = [...chapters.map(slot), `<button class="slot gold book-in" data-to="book" aria-label="the HaveN Clash trilogy"><img src="art/book.png" alt=""></button>`];
     return window_("Season 1", `<div class="quests"><div class="grid">${slots.join("")}</div>
       ${panel(`<div class="who"><img src="art/${c.who}.png" alt=""><div>${tinted(c.who, `people.${c.who}`)}<br><span class="soft">${safe(LOOKS.trade[c.who])}</span></div></div>
       <div class="told"><span class="soft">chapter ${k + 1} of ${chapters.length}</span><h2>${words(c.name)}</h2><p>${c.text ? words(c.text) : `finish chapter ${k} first. then ${tinted(c.who, `people.${c.who}`)} tells you this one in game.`}</p></div>`, "card", { box: "striped", frame: `style="--stripe:#${LOOKS.people[c.who][2]}"` })}</div>
@@ -595,7 +595,7 @@ function roomy() {
   document.body.classList.toggle("talks", on);
   document.body.classList.toggle("over", over);
   for (const n of [1500, 1240, 1110, 1090, 980]) root.classList.toggle(`to${n}`, wide <= n);
-  if (!$("pull").innerHTML) $("pull").innerHTML = `<span class="go"><span class="slot">${icon("chat")}</span><span class="end" hidden></span></span>${sign("left")}`;
+  if (!$("pull").innerHTML) $("pull").innerHTML = `<span class="go"><span class="slot"><img src="art/chat.png" alt=""></span><span class="end" hidden></span></span>${sign("left")}`;
   chat.look(!document.hidden && (on || (state.mine.chatnew && !WHOLE.includes(state.page))), on && !document.hidden);
   if (!state.mine.chatnew) $("pull").querySelector(".end").hidden = true;
 }
@@ -857,7 +857,7 @@ async function play(to = {}, name = "") {
   // (the Mac may stand at another screen than when this was saved, and older versions told the engine another number)
   if (state.me?.vsync && !saved(ROWS.rate) && state.me.fps !== ENGINE(0, true, state.mine.sync)) put({ rate: 0 }, true);
   await (unsaved() ? save() : flush());
-  const { cool, room, rest, apple, quick, direct, realm } = state.mine;
+  const { cool, room, rest, apple, quick, hush, direct, realm } = state.mine;
   // (without vsync only two frames in line would still hold Minecraft at the screen's own number: measured, 60 instead of 118)
   const buffer = value(ROWS.sync) !== "quick" || state.me?.vsync === false;
   if (state.busy) return tell("One moment, I'm still busy with the last thing.");
@@ -867,7 +867,7 @@ async function play(to = {}, name = "") {
   state.says = "";
   state.missed = false;
   if (state.mine.cover) show("going");
-  const went = await long("play", { extras: { with: noteDown(), bench: state.mine.bench, cool, room, rest, apple, buffer, quick, copies: state.mine.copies, realm: into.realm ?? null, world: into.world ?? null, load: into.load ?? null, cover: state.mine.cover ? state.to : null } });
+  const went = await long("play", { extras: { with: noteDown(), bench: state.mine.bench, cool, room, rest, apple, buffer, quick, hush, copies: state.mine.copies, realm: into.realm ?? null, world: into.world ?? null, load: into.load ?? null, cover: state.mine.cover ? state.to : null } });
   state.to = null;
   if (!went && !signedIn()) state.wants = true;
   if (state.page === "going") show("home");

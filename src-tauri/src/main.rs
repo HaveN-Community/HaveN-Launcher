@@ -349,9 +349,27 @@ struct Extras {
     cover: Option<String>,
     /// a copy of every world that was played, once the game is closed
     copies: bool,
+    /// no sound while the player is in another app (only the own engine)
+    hush: bool,
     /// for a benchmark: the settings as the page names them, and how long one takes (seconds)
     with: Option<Map<String, Value>>,
     bench: Option<u64>,
+}
+
+fn number(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 20 && id.bytes().all(|b| b.is_ascii_digit())
+}
+/// A realm nobody plays in is asleep, and the game, started with a link, asks for its door only once. So it is woken first (realms.py,
+/// wake). Something comes back when it is awake, or when there is nothing to wait for. How long it took is kept, without which realm it was
+fn wake_realm(id: String) -> std::sync::mpsc::Receiver<()> {
+    let (done, door) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        if let Ok(woke) = Engine::or_say().and_then(|e| e.realms("wake", &[id])) {
+            let _ = std::fs::write(home().join("Library/Application Support/HaveN Launcher/realm-woke.json"), woke.to_string());
+        }
+        let _ = done.send(());
+    });
+    door
 }
 
 #[tauri::command]
@@ -362,6 +380,7 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         let mut start = starts::Start::now();
         let engine = Engine::or_say()?;
         say(&app, "Looking for your Minecraft...");
+        let door = extras.realm.clone().filter(|id| engine.can("realm") && number(id)).map(wake_realm);
         let now = engine.ask(&["status"])?;
         if now["running"].as_bool().unwrap_or(false) {
             return Err("Minecraft is already open.".into());
@@ -396,7 +415,7 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         if let Some(link) = extras.load.as_deref().filter(|_| engine.can("load")).and_then(worlds::link) {
             extra.push(("HAVEN_LOAD", link));
         }
-        if let Some(id) = extras.realm.filter(|id| engine.can("realm") && !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())) {
+        if let Some(id) = extras.realm.filter(|id| engine.can("realm") && number(id)) {
             extra.push(("HAVEN_REALM", id));
         }
         if let Some(link) = extras.world.filter(|_| engine.can("join")).and_then(|key| engine::link_of(&key)) {
@@ -404,6 +423,18 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         }
         if let Some(guard) = engine.can("window").then(|| window::ready(&home().join("Library/Application Support/HaveN Launcher"))).flatten() {
             extra.push(("HAVEN_WINDOW", guard.to_string_lossy().into()));
+            if extras.hush {
+                extra.push(("HAVEN_HUSH", "1".into()));
+            }
+        }
+        // (awake, it answers while the rest is made ready, and nobody waits. Asleep, it needs up to a minute)
+        if let Some(door) = door {
+            if door.recv_timeout(Duration::from_secs(4)) == Err(std::sync::mpsc::RecvTimeoutError::Timeout) {
+                say(&app, "Waking up the realm...");
+                let _ = door.recv_timeout(Duration::from_secs(70));
+                start = starts::Start::now(); // (how long a start takes is about this Mac, not about the realm)
+                say(&app, "Starting Minecraft...");
+            }
         }
         // (the game counts as open when its own process says so; should those words ever change, after 45 seconds of quiet)
         let (mut open, since) = (false, Instant::now());

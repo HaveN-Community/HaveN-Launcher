@@ -2,7 +2,7 @@
 // the pages, never in them: so what somebody is typing is never lost. Each line says where it was written: in the game, in the Discord or here.
 const chat = (() => {
   const box = document.getElementById("talk"), FROM = { game: "In game", discord: "Discord", launcher: "Launcher" };
-  box.innerHTML = `<div class="grip" data-tauri-drag-region></div><div class="top"><span class="slot"><img src="art/h.png" alt=""></span><span class="what"><b>${tinted("HaveN clash", "brand")}</b><span class="soft">realm chat</span></span></div>
+  box.innerHTML = `<div class="grip" data-tauri-drag-region></div><div class="top"><span class="slot"><img src="art/h.png" alt=""></span><span class="what"><b>${tinted("HaveN clash", "brand")}</b><span class="soft">global chat</span></span></div>
     <div class="said" role="log" aria-live="polite" aria-label="chat"></div><div class="wrong" role="status" hidden></div><form class="say"></form>`;
   const at = (c) => box.querySelector(c), said = at(".said"), form = at(".say"), wrong = at(".wrong");
   let open = false, now = null, foot = "", code = "", drawn_ = "", noted_, asked = null;

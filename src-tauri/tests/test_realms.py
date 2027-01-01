@@ -42,6 +42,7 @@ class Fake(BaseHTTPRequestHandler):
             ("GET", "/worlds"): lambda: {"servers": [world, other]},
             ("GET", "/worlds/77"): lambda: {**world, "players": people, "activeSlot": 2, "slots": [{"slotId": 1, "options": "{\"texturePacksRequired\": true}"}, {"slotId": 2, "options": json.dumps({"texturePacksRequired": s["must"]})}]},
             ("GET", "/world/77/content"): lambda: {"worldId": 77, "behaviorPacks": [{"packId": "ABCD-1", "version": "0.1.18"}], "resourcePacks": [{"packId": "ef-2", "version": [0, 1, 17]}]},
+            ("GET", "/worlds/77/join"): lambda: {"address": "somewhere", "networkProtocol": "NETHERNET_JSONRPC"},
             ("GET", "/world/88/content"): lambda: {"worldId": 88, "behaviorPacks": None},
             ("GET", "/activities/live/players"): lambda: {"servers": s["live"]},
             ("GET", "/links/v1?worldId=77"): lambda: [{"linkId": "AbC123xyz", "url": "https://realms.gg/AbC123xyz"}],
@@ -63,6 +64,8 @@ class Fake(BaseHTTPRequestHandler):
         if self.command == "DELETE" and path == "/world/77/content/texturePacksRequired":
             s["must"] = False
             return self.reply(204, "", "text/plain")
+        if path == "/worlds/88/join":
+            return self.reply(403, {})
         got = answers.get((self.command, path))
         self.reply(200, got()) if got else self.reply(404, {})
 
@@ -81,6 +84,26 @@ class Tests(unittest.TestCase):
     def tearDown(self):
         self.server.shutdown()
         self.server.server_close()
+
+    def test_a_sleeping_realm_is_woken(self):
+        clock = [0.0]
+        rest = lambda n: clock.__setitem__(0, clock[0] + n)
+        wake = lambda realm, **more: self.r.wake(realm, clock=lambda: clock[0], rest=rest, **more)
+        self.s["busy"] = 6  # (503 "Retry again later", as long as it is starting)
+        self.assertEqual(wake("77"), {"awake": True, "tries": 7, "seconds": 18.0})
+        self.assertEqual({(m, p) for m, p, *_ in self.s["seen"]}, {("GET", "/worlds/77/join")})
+        self.s["seen"].clear()
+        self.assertEqual(wake("88"), {"awake": False, "tries": 1, "seconds": 0.0, "code": 403})  # (not for this player: asked once)
+        self.s["busy"] = 1000
+        told = wake("77", most=30)
+        self.assertEqual((told["awake"], told["code"], told["tries"]), (False, 503, 12))
+        self.s["busy"], self.s["knows"] = 0, "1.26.70"  # (a Minecraft Realms does not know yet)
+        self.assertTrue(wake("77")["awake"])
+        with self.assertRaises(realms.Wrong):
+            wake("../7")
+        self.r.hosts = ["http://127.0.0.1:1"]  # (no internet: not a whole minute)
+        told = wake("77")
+        self.assertEqual((told["awake"], told["tries"]), (False, 3))
 
     def test_the_list(self):
         mine, theirs = self.r.all()

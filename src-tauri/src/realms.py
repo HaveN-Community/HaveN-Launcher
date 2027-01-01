@@ -189,6 +189,29 @@ class Realms:
         got = self.maybe("GET", "/invites/pending")
         return [{"id": str(i.get("invitationId")), "name": i.get("worldName"), "from": i.get("worldOwnerName")} for i in (got if isinstance(got, dict) else {}).get("invites") or [] if str(i.get("invitationId", "")).isdigit()]
 
+    def wake(self, realm, most=60, clock=time.monotonic, rest=time.sleep):
+        """A realm nobody plays in is asleep, and the first who asks for its door wakes it. Chosen in the game's list, the game waits for that; started with a link, it asks once and
+        gives up. So the launcher asks first, until the realm has a door, and starts the game then. The address is not told: the game gets its own"""
+        realm, since, tries, older, last, lost = number(realm), clock(), 0, True, 0, 0
+        while True:
+            tries, last = tries + 1, 0
+            try:
+                if self.send("GET", self.hosts[0] + "/worlds/%s/join" % realm, self.realms, None, {"User-Agent": "MCPE/UWP", "Client-Version": self.version}):
+                    return {"awake": True, "tries": tries, "seconds": round(clock() - since, 1)}
+            except urllib.error.HTTPError as e:
+                said, last = e.read(2000).decode("utf-8", "replace"), e.code
+                if older and "unknown_client_version" in said:
+                    older = False
+                    if self.go_older():
+                        continue
+                if last < 500 and last not in (408, 429):  # (closed, or not for this player: asking again changes nothing)
+                    return {"awake": False, "tries": tries, "seconds": round(clock() - since, 1), "code": last}
+            except (urllib.error.URLError, OSError, ValueError):
+                lost += 1
+            if clock() - since > most or lost > 2:  # (no internet: the game says that better)
+                return {"awake": False, "tries": tries, "seconds": round(clock() - since, 1), "code": last}
+            rest(10 if last == 429 else 3)
+
     # ---------------------------------------------------------------- changing: only what the page has a button for
     def answer(self, invite, yes):
         self.ask("PUT", "/invites/%s/%s" % ("accept" if yes else "reject", number(invite)))
@@ -269,7 +292,7 @@ def main(words):
     sys.stdout = sys.stderr  # (the engine's own words are not the answer)
     try:
         r = Realms(*passes(profile), version)
-        told = {"list": r.list, "packs": lambda: r.packs(*rest), "one": lambda: r.one(*rest), "join": lambda: r.join(*rest),
+        told = {"list": r.list, "packs": lambda: r.packs(*rest), "one": lambda: r.one(*rest), "join": lambda: r.join(*rest), "wake": lambda: r.wake(*rest),
                 "answer": lambda: r.answer(rest[0], rest[1] == "yes"), "change": lambda: r.change(*rest)}[what]()
         out = {"told": told}
     except Wrong as e:

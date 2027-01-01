@@ -1,4 +1,10 @@
 {
+  "0.9.14": [
+    ["castle", "right into the realm", "A realm nobody plays in is asleep. Now it is woken up first, and then Minecraft starts."],
+    ["cube", "moving the window", "Minecraft's window stays under your mouse when you move it."],
+    ["moon", "quiet when you leave", "In Discord or another app you don't hear Minecraft. Back in the game, the sound is back."],
+    ["person", "a new friends picture", "And the speech bubble is now the picture of the global chat."]
+  ],
   "0.9.12": [
     ["cube", "full screen and back", "Minecraft's window gets its size and its buttons back. Stuck? Press Control, Command and F."]
   ],
