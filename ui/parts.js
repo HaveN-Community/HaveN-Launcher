@@ -131,11 +131,11 @@ const PARTS = [
     S("mine", "apple", "screen", "apple's own display", "drawn by your mac"),
   ]]]],
   ["start", "castle", [["when you press play", [
-    S("mine", "menu", "cube", "HaveN world menu", "your worlds, here"),
     S("mine", "direct", "castle", "start in my realm", "play opens it", null, null, { if: () => state.start?.engine.realm && state.mine.realm }),
     S("mine", "cover", "film", "loading screen", "ours, not minecraft's"),
   ]], ["by itself", [
     S("mine", "copies", "layers", "world copies", "after each game"),
+    DO("worlds", "cube", "bring a world back", "out of a copy", "open"),
     S("mine", "newest", "cube", "newest minecraft", "realms need it"),
     S("mine", "updates", "download", "newest launcher", "you only press it"),
   ]], ["if it hangs", [
@@ -172,12 +172,12 @@ const PARTS = [
     S("mine", "game", "cube", "play with", "cinnabar is off", ["minecraft", "cinnabar"], plain(), { off: !CINNABAR, if: () => state.mine.dev && state.start && "cinnabar" in state.start }),
   ]]]],
 ];
-/** the list at the left, with only some room between its three shelves: the game, this Mac, the launcher itself */
-const SHELVES = [["speed", "picture", "vibrant", "sound", "controls"], ["my mac", "benchmark", "debug"], ["start", "launcher", "discord", "more"]];
+/** the list at the left, in three shelves with a name that can be folded, as those of the bar at the side. Vibrant stands above them, in none */
+const SHELVES = [[null, "", ["vibrant"]], ["set-game", "Minecraft", ["speed", "picture", "sound", "controls"]], ["set-mac", "Your Mac", ["my mac", "benchmark", "debug"]], ["set-own", "Launcher", ["start", "launcher", "discord", "more"]]];
 /** these show at once what they do, so they do not wait for the save button */
 /** how Minecraft comes, for whoever wants it back (only what is not about speed: for that there are the plans) */
 const NORMAL = { sway: 1, fov: 60, bright: 0.5, gui: 0, hud: 1, nodoll: 0, nohand: 0, hurt: 1, shake: 1, wobble: 1, dark: 1, noflash: 0, glint: 0.75, loud: 1, music: 1, blocks: 1, monsters: 1, animals: 1, players: 1, weather: 1, caves: 1, jukebox: 1, captions: 0, aloud: 0, mouse: 0.5, invert: 0, jump: 0, sneak: 0, chatback: 0.7, trusted: 1, leave: 1 };
-const LIVE = ["style", "ink", "letters", "view", "bench", "meter", "corner", "dev", "auto", "link", "discord", "say", "saygame", "pic", "size", "side", "still", "menu", "direct", "cover", "copies", "newest", "updates"];
+const LIVE = ["style", "ink", "letters", "view", "bench", "meter", "corner", "dev", "auto", "link", "discord", "say", "saygame", "pic", "size", "side", "still", "direct", "cover", "copies", "newest", "updates"];
 /** the rows of the debug display (face.rs), to pick from */
 const LINES = { average: "average", slowest: "slowest frame", stops: "short stops", delay: "screen delay", picture: "picture", chip: "graphics chip", work: "game's work", cores: "all cores", helper: "wine helper", memory: "memory", disk: "disk", packets: "packets", lost: "packets lost", battery: "battery", heat: "heat", tip: "tips" };
 const picks = () => `<div class="picks" data-help="out">${Object.entries(LINES).map(([id, name]) => { const on = !state.look.out.includes(id); return `<button class="btn ${on ? "green" : ""}" data-line="${id}" aria-pressed="${on}">${name}</button>`; }).join("")}</div>`;
@@ -191,7 +191,7 @@ const ALSO = {
   shaders: "shader pack texture packs rtx ray tracing pbr deferred import add strong", all: "low medium high preset quality lag slow", graphics: "simple fancy vibrant shaders lag slow", distance: "render chunks far fog lag slow", rate: "fps frames limit cap hz smooth lag", vsync: "tearing torn screen v-sync", sync: "delay latency input lag mouse", scale: "metalfx fsr upscaling resolution lag slow",
   edge: "sharpness blurry soft", sharp: "resolution hidpi 4k blurry", edges: "anti aliasing msaa aa stairs", light: "shadows ambient occlusion", sky: "sun moon stars", sway: "bobbing sick", preset: "quality", vsize: "resolution upscaling blurry", vsoft: "upscaling", vfar: "render chunks", fog: "volumetric rays sun",
   mirror: "water shiny", lamps: "torch point lights", half: "resolution", room: "background other apps", rest: "memory ram", cool: "hot heat fan battery loud", net: "wifi ping lag packets lost connection realm", own: "blockintosh wine", draw: "renderer d3dmetal metal mullion", quick: "msync stutter freeze stuck lag",
-  older: "metal flicker purple black", fresh: "stuck start crash loading cache", meter: "fps counter hud numbers overlay", much: "fps counter", corner: "position place", solid: "transparent", apple: "hud metal", size: "zoom text letters big small font", side: "menu sidebar slim", still: "animation motion", menu: "start worlds", direct: "auto join start", cover: "picture start",
-  copies: "backup back up save restore lost world", newest: "update version", updates: "update version new", discord: "status friends activity", say: "status discord text", saygame: "status discord text", pic: "status discord", mend: "fix broken files crash reinstall", good: "undo back reset old", safe: "crash reset default closes", report: "help bug crash log error",
+  older: "metal flicker purple black", fresh: "stuck start crash loading cache", meter: "fps counter hud numbers overlay", much: "fps counter", corner: "position place", solid: "transparent", apple: "hud metal", size: "zoom text letters big small font", side: "menu sidebar slim", still: "animation motion", direct: "auto join start", cover: "picture start",
+  copies: "backup back up save restore lost world", worlds: "backup copies restore lost broken gone", newest: "update version", updates: "update version new", discord: "status friends activity", say: "status discord text", saygame: "status discord text", pic: "status discord", mend: "fix broken files crash reinstall", good: "undo back reset old", safe: "crash reset default closes", report: "help bug crash log error",
   file: "import mcworld mcpack addon zip", version: "update new launcher about", before: "old downgrade", whatnew: "changes update", dev: "addon make pack reload", account: "sign in out log xbox microsoft store name password", disk: "storage space room free full delete old versions gb",
 };

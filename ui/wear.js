@@ -174,7 +174,7 @@ const FROM = { yours: "your skins", imported: "imported in minecraft", minecraft
 function wardrobe_() {
   const w = state.wear, t = state.trying;
   if (!w) { openRoom(); return panel(looking("Opening the dressing room..."), "list"); }
-  if (w.failed || !w.ready) return panel(empty("twill", "First comes Minecraft", w.failed ?? "Start Minecraft once. Then you find your skins here.", btn("blue", "Go to the home page", 'data-to="home"')), "list");
+  if (w.failed || !w.ready) return panel(empty("twill", "First comes Minecraft", w.failed ?? "Start Minecraft once. Then you find your skins here.", btn("blue", "Go to the play page", 'data-to="home"')), "list");
   const s = onFigure(), skin = (x) => `<button class="slot ${x.key === w.worn ? "green" : ""}" data-skin="${safe(x.key)}" aria-pressed="${x.key === t?.key}" title="${safe(x.name.toLowerCase())}" aria-label="${safe(x.name.toLowerCase())}"><img src="${x.bust}" alt=""></button>`;
   const cape = (x) => `<button class="slot tall" data-cape="${x.id}" aria-pressed="${x.id === t?.cape}" title="${safe(x.name.toLowerCase())}" aria-label="${safe(x.name.toLowerCase())} cape"><img src="${x.back}" alt=""></button>`;
   const from = [...new Set(["yours", ...w.skins.map((x) => x.from)])], add = (what, word) => `<button class="slot add" data-wear="${what}" title="${word}" aria-label="${word}">${sign("plus")}</button>`;

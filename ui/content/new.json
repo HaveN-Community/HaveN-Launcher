@@ -1,4 +1,12 @@
 {
+  "0.9.6": [
+    ["castle", "play now", "HaveN Clash has its own button above Play. One click, and you go right in."],
+    ["cube", "play opens minecraft", "Our world menu is gone. Your world copies are in the settings, under start."]
+  ],
+  "0.9.5": [
+    ["sun", "vibrant visuals, one switch", "It is at the top of its page. Off means fancy graphics. Shader packs do not switch it on any more."],
+    ["page", "settings in groups", "The list at the left has groups you can fold, and it scrolls. Vibrant is at the top."]
+  ],
   "0.9.3": [
     ["chip", "one way to run", "Minecraft always runs with Rosetta from Apple now. There is nothing to choose any more."]
   ],

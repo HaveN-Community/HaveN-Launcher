@@ -145,13 +145,18 @@ button.news:hover{background:var(--low)}
 .bar.top{top:0;height:92px}.bar.top::after{bottom:0}.bar.low{bottom:0;height:86px}.bar.low::after{top:0}
 .title{position:absolute;top:24px;left:50%;width:min(38%,400px);translate:-50% 0;pointer-events:none}
 /* at the top left where one plays, at the right who plays: a picture and two lines each, the same on both sides */
-.badge{position:absolute;top:15px;display:grid;grid-auto-flow:column;align-items:center;gap:12px;max-width:calc(50% - min(19%,200px) - 26px);height:58px}.badge.l{left:20px}.badge.r{right:20px;text-align:right}
+.badge{position:absolute;top:15px;display:grid;grid-auto-flow:column;align-items:center;gap:12px;max-width:calc(50% - min(19%,200px) - 26px);height:58px}.badge.r{right:20px;text-align:right}
 .badge>span:not(.slot,.face){display:grid;gap:4px;min-width:0}.badge b{font-size:20px;line-height:24px;white-space:nowrap}.badge .soft{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge .slot{width:58px;height:58px;padding:7px}.badge .slot img{width:100%;height:100%;min-width:0;min-height:0}.badge .face{width:52px;height:52px;margin:3px}.badge .plate{justify-self:end;max-width:100%}
 .badge:hover .soft{color:#fff}.badge:hover .slot,.badge:hover .face{box-shadow:0 0 0 var(--p) #fff}
 .badge-in{position:absolute;top:20px;right:20px}
 /* the panel with the big button: at the left what is going on, or where one can go right on */
-.box{position:absolute;left:50%;bottom:22px;translate:-50% 0;width:min(700px,calc(100% - 40px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 24px;align-items:center;padding:16px 20px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1}
+/* the big panel, and the realm's little one on its left shoulder */
+.stack{position:absolute;left:50%;bottom:22px;translate:-50% 0;width:min(700px,calc(100% - 40px));display:grid;gap:8px}
+.now{justify-self:start;display:grid;grid-template-columns:44px auto auto;gap:13px;align-items:center;max-width:100%;padding:8px 16px 8px 9px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1;text-align:left;white-space:nowrap}
+.now .slot{width:44px;height:44px;padding:5px}.now .slot img{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}.now .what{display:grid;gap:2px}.now b{font-size:20px;line-height:22px}.now:not(:disabled):hover{background:#1b2436}
+.go-in{margin-left:10px;color:var(--soft)}.go-in.yes{color:#86d858}.now:hover .go-in.yes{color:#b6f58c}
+.box{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 24px;align-items:center;padding:16px 20px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1}
 .box h1{display:flex;align-items:center;gap:12px;font-size:20px;line-height:26px}
 .box .says{min-width:0}.box .says>p{margin-top:6px;color:var(--soft);text-wrap:pretty}
 .play{min-width:232px;height:82px;font-size:32px;line-height:32px;text-shadow:4px 4px 0 #26361f;padding:0 26px var(--p)}
@@ -310,7 +315,7 @@ button.row{transition:background .1s}button.row:not(:disabled):hover{background:
 mark{color:#ffd24a;background:none}
 /* the parts stand on three shelves */
 /* the parts of the settings: each button for itself, with a little room around it. In a low window they all get a little lower, so none is missing */
-.sets nav .fill{display:flex;flex-direction:column;gap:clamp(2px,.7vh,6px);padding:clamp(3px,.8vh,6px)}.sets nav .fill>div{display:contents}.sets nav div+div>:first-child{margin-top:clamp(4px,1.2vh,10px)}.guide.sets nav button{flex:0 1 37px;min-height:21px;padding:0 10px 2px;background:#282b31}.guide.sets nav button:hover{background:#3a3e48}
+.sets nav .fill{display:flex;flex-direction:column;gap:10px;padding:6px}.sets nav .fill>div{flex:none;display:grid;grid-template-columns:minmax(0,1fr);gap:5px}.guide.sets nav button{height:37px;min-height:0;padding:0 10px 2px;background:#282b31}.guide.sets nav button:hover{background:#3a3e48}
 /* between two ends: as wide on every line, so that all of them stand below each other */
 .slide .end{display:grid;grid-template-columns:clamp(96px,26cqw,220px) 52px;align-items:center;gap:14px}.slide .value{text-align:right}
 .slide input{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:none;cursor:pointer}
@@ -327,6 +332,7 @@ mark{color:#ffd24a;background:none}
 .set[data-run]{grid-template-columns:24px 132px minmax(0,1fr) auto}
 .side-by{display:flex;flex-direction:column;min-width:0;min-height:0}
 .guide.sets nav button{display:flex;align-items:center;gap:12px;white-space:nowrap}.sets nav .lamp{margin:0 0 0 auto}
+.guide.sets nav .cat{gap:8px;height:26px;padding:0 4px 2px;color:#a8acb8;background:none}.guide.sets nav .cat:hover{color:#fff;background:none}
 .sets .icon{width:20px;height:22px}.sets .set .icon{width:24px;height:26px}
 /* the last game in three numbers, and what discord shows */
 .last{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 20px;padding:11px 16px 12px;background:var(--head)}.last span:not(.soft){color:#d3d6df}.last b{margin-right:8px;font-size:24px;line-height:28px}.last .soft{margin-right:auto}
@@ -361,21 +367,16 @@ main:has(.win)~.toast{top:auto;bottom:34px;translate:-50% 140px}main:has(.win)~.
 /* (and here it would cover the title) */
 main:has(.box)~.toast{top:200px;translate:-50% -16px}main:has(.box)~.toast.on{translate:-50% 0}.whole .toast{top:auto;bottom:112px;translate:-50% 16px}.whole .toast.on{translate:-50% 0}
 
-/* ---------------------------------------------------------------- the world menu and the way there: the whole window, between the loading screen's black bars */
+/* ---------------------------------------------------------------- the copies of one's worlds, and the way into the game: the whole window, between the loading screen's black bars */
 .whole{--side:0px;grid-template-columns:minmax(0,1fr)}.whole .side{display:none}.whole .title{top:13px;z-index:2;width:min(24%,230px)}.back.clear{opacity:1}
-.menu{position:absolute;inset:116px 26px 98px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}.menu .mine{padding:3px 8px 12px 3px}
+.menu{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 344px;gap:9px}.menu.alone{grid-template-columns:minmax(0,1fr)}.menu .mine{padding:9px}
 .menu .panel{background:#0b0c12e8}.menu h2{margin:14px 0 8px;font-size:20px;line-height:24px;text-shadow:2px 2px 0 #0008}
-.first{position:relative;display:block;width:100%;height:clamp(118px,21vh,150px);overflow:hidden;border:var(--p) solid;border-image:linear-gradient(90deg,var(--brand)) 1}
-.first img{width:100%;height:100%;object-fit:cover}.first>span{position:absolute;inset:auto 0 0;display:grid;padding:9px 16px 11px;background:#050508d9}.first b{font-size:26px;line-height:30px}
 .shelf>.soft{grid-column:1/-1}.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
 .world{position:relative;min-width:0;background:#0b0c12e8;border:var(--p) solid #2b2d34;overflow:hidden}
-.world:hover,.world:has(:focus-visible),.world.open{border-color:#fff}.first:hover,.first:focus-visible{border-image:none;border-color:#fff;outline:0}
+.world:hover,.world:has(:focus-visible),.world.open{border-color:#fff}
 .world>button:first-child{display:grid;width:100%;padding:0 0 9px;outline-offset:calc(-1*var(--p))}.world b{padding:7px 11px 0;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.world .soft{padding:0 11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shot-in{display:block;aspect-ratio:16/9;background:linear-gradient(#7db4f2,#c7e0fb);overflow:hidden}.shot-in img{display:block;width:100%;height:100%;object-fit:cover}.shot-in .none{object-fit:contain;padding:12px}
-/* (its own page is behind this little button: copies, a file, its folder) */
-.world .about{position:absolute;top:6px;right:6px;width:36px;height:32px;display:grid;place-items:center;background:#050508cc;box-shadow:inset 0 0 0 var(--p) #2b2d34;opacity:.85}.world .about:hover{opacity:1;box-shadow:inset 0 0 0 var(--p) #fff}.world .about .icon{width:18px;height:20px}
-.menu:has(.one){grid-template-columns:minmax(0,1fr) 344px}.menu .panel.one{display:flex;flex-direction:column}.one .shot-in{flex:none}.menu .one h2{margin:0;padding:12px 14px 2px;overflow-wrap:anywhere}.one>p{padding:0 14px 10px}.one .foot{margin:0;padding:3px}.one .foot .btn{min-height:44px}.one .row{min-height:44px;gap:8px;padding:5px 10px 5px 14px;white-space:nowrap}.one .row .btn{min-height:36px;padding:0 10px var(--p)}.one .row .small{padding:0 8px var(--p)}.one>.fill{background:#0b0c12}.one>.low-line{padding:8px 14px 10px}.one .foot{grid-auto-flow:column}.one>.foot+.foot{padding-top:0}.one .foot:empty{display:none}
-.menu-foot{position:absolute;left:26px;right:26px;bottom:18px;display:flex;gap:9px;align-items:center}.menu-foot .plate{margin-left:auto}
+.menu .panel.one{display:flex;flex-direction:column}.one .shot-in{flex:none}.menu .one h2{margin:0;padding:12px 14px 2px;overflow-wrap:anywhere}.one>p{padding:0 14px 10px}.one .foot{margin:0;padding:3px}.one .foot .btn{min-height:44px}.one .row{min-height:44px;gap:8px;padding:5px 10px 5px 14px;white-space:nowrap}.one .row .btn{min-height:36px;padding:0 10px var(--p)}.one .row .small{padding:0 8px var(--p)}.one>.fill{background:#0b0c12}.one>.low-line{padding:8px 14px 10px}.one .foot{grid-auto-flow:column}.one>.foot+.foot{padding-top:0}.one .foot:empty{display:none}
 .on-way{position:absolute;left:0;right:0;bottom:0;height:86px;display:grid;place-content:center;justify-items:center;gap:5px}.on-way .big{font-size:20px;line-height:22px}.on-way .xp{width:min(56vw,640px);margin:0}
 .on-way .xp i{transition:none;transform:scaleX(.32);animation:onway 14s cubic-bezier(.2,.7,.3,1) both}@keyframes onway{from{transform:scaleX(.02)}}
 /* the pictures the player took */
@@ -388,9 +389,9 @@ main:has(.box)~.toast{top:200px;translate:-50% -16px}main:has(.box)~.toast.on{tr
 @container (max-width:672px){.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set:not(.own)>.soft{display:none}}
 @media (max-width:1240px){.wider{display:none}}
 @media (max-width:1110px){body:not(.whole) .title{width:30%}.badge{max-width:calc(35% - 20px)}.two.dash{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
-@media (max-width:1090px){.wide{display:none}.badge b{font-size:16px}.badge{gap:9px}.badge.l{left:14px}.badge.r{right:14px}.badge .slot{width:48px;height:48px;padding:5px}.badge .face{width:44px;height:44px}.last{justify-content:space-between;gap:4px 14px}.last .soft{display:none}.set{gap:11px;padding:5px 12px}.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set.own{grid-template-columns:24px 168px minmax(0,1fr)}.find{gap:8px;padding:0 4px 0 11px}.find button{width:24px}.set>.soft{display:none}.set>span:not(.end){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.win h1{font-size:20px}.play{min-width:200px}.menu{grid-template-columns:minmax(0,1fr) 288px}.hero{grid-template-columns:80px minmax(0,1fr) auto;gap:16px;padding:12px 18px}.hero-mark{width:80px}.hero-go{min-width:170px}}
+@media (max-width:1090px){.wide{display:none}.badge b{font-size:16px}.badge{gap:9px}.badge.r{right:14px}.badge .slot{width:48px;height:48px;padding:5px}.badge .face{width:44px;height:44px}.last{justify-content:space-between;gap:4px 14px}.last .soft{display:none}.set{gap:11px;padding:5px 12px}.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set.own{grid-template-columns:24px 168px minmax(0,1fr)}.find{gap:8px;padding:0 4px 0 11px}.find button{width:24px}.set>.soft{display:none}.set>span:not(.end){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.win h1{font-size:20px}.play{min-width:200px}.menu{grid-template-columns:minmax(0,1fr) minmax(0,392px)}.menu .shelf{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.menu.alone{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:80px minmax(0,1fr) auto;gap:16px;padding:12px 18px}.hero-mark{width:80px}.hero-go{min-width:170px}}
 @media (max-width:980px){.foot .btn,.places .btn{padding-left:4px;padding-right:4px}.plan{padding:12px 10px}.plan h2{font-size:24px;line-height:28px}.plan b{font-size:20px}.count b{font-size:40px;line-height:44px}.win{inset:26px 14px 14px;padding:12px 15px 15px}.box{padding:14px 16px}.heed{margin:12px -16px -14px}body:not(.whole) .title{width:29%}.badge.r{max-width:33%}}
-@media (max-height:680px){.cat{height:22px}.find{height:40px}.left{gap:6px}[data-style=old] .side{--s:32px;--row:40px}[data-style=ore] .part{gap:6px}[data-style=ore] .tabs{gap:10px}.side{--s:32px;--row:40px;padding-top:44px}.mark{width:64px;margin-bottom:10px}.slim .mark{width:46px}.tabs{gap:12px}.part{gap:3px}.go .slot{padding:4px}.below{margin-top:8px}.bar.top{height:80px}.badge{top:10px}.title{top:15px;width:min(34%,340px)}.badge-in{top:14px}.bar.low{height:72px}.box{bottom:16px}.menu{inset:104px 22px 86px}main:has(.box)~.toast{top:166px}.menu-foot{bottom:13px}.one>.low-line{display:none}.win{inset:24px 16px 14px}.under{margin-top:8px}.foot .btn{min-height:48px}}
+@media (max-height:680px){.cat{height:22px}.find{height:40px}.left{gap:6px}[data-style=old] .side{--s:32px;--row:40px}[data-style=ore] .part{gap:6px}[data-style=ore] .tabs{gap:10px}.side{--s:32px;--row:40px;padding-top:44px}.mark{width:64px;margin-bottom:10px}.slim .mark{width:46px}.tabs{gap:12px}.part{gap:3px}.go .slot{padding:4px}.below{margin-top:8px}.bar.top{height:80px}.badge{top:10px}.title{top:15px;width:min(34%,340px)}.badge-in{top:14px}.bar.low{height:72px}.stack{bottom:16px}main:has(.box)~.toast{top:166px}.one>.low-line{display:none}.win{inset:24px 16px 14px}.under{margin-top:8px}.foot .btn{min-height:48px}}
 @media (max-height:600px){.cat{height:20px}.slim .cat{height:13px}[data-style=old] .side{--s:26px;--row:33px}[data-style=old] .tabs{gap:3px}.side{--s:28px;--row:34px;padding-top:40px}.mark{width:46px;margin-bottom:8px}.tabs{gap:10px}}
 /* whoever asked macOS for more contrast gets it here too */
 @media (prefers-contrast:more){:root{--soft:#d5d8e0}.set>.soft,.news .soft,.steps li{color:#d5d8e0}.go{color:#fff}.back{opacity:.25}.under{color:#16171b}}
@@ -414,6 +415,6 @@ main:has(.box)~.toast{top:200px;translate:-50% -16px}main:has(.box)~.toast.on{tr
 .set[data-run]>.soft{white-space:normal;line-height:20px;padding:3px 0}
 /* a shader pack: its own picture, its name, and below it how heavy it is, its version and the way out */
 .set.pack-row{grid-template-columns:44px minmax(0,1fr) auto;padding:8px 16px}.slot.pack{width:44px;height:44px;padding:var(--p);overflow:hidden}.slot.pack img{width:100%;height:100%;object-fit:cover;min-width:0;min-height:0}
-.pack-row .what{gap:3px}.pack-row .facts{display:flex;gap:16px;min-width:0;white-space:nowrap}.pack-row .facts>*{flex:none}.pack-row .facts>[data-shader=size],.pack-row .facts>.soft{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-bottom:2px}
+.pack-row .what{gap:3px}.pack-row .facts{display:flex;flex-wrap:wrap;gap:4px 16px;min-width:0;white-space:nowrap}.pack-row .facts>*{flex:none}.pack-row .facts>[data-shader=size],.pack-row .facts>.soft{flex:0 1 auto;min-width:0;max-width:min(100%,230px);overflow:hidden;text-overflow:ellipsis;padding-bottom:2px}.pack-row .facts>.soft{max-width:100%}
 /* the settings while the game is open: still to be seen, and not to be touched */
 .side-by{position:relative}.lock{position:absolute;z-index:4;inset:0;display:grid;place-items:center;background:#000000a8}.lock .empty{height:auto}

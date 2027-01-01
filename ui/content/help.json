@@ -234,8 +234,8 @@
   "speed": "slower than fancy, much faster than normal vibrant",
   "kind": "mix"
  },
- "menu": {
-  "text": "Play first shows your worlds, realms and friends right here. Click one and you go straight in. Turn it off and Play opens Minecraft's own menu.",
+ "worlds": {
+  "text": "Is a world broken or gone? Here are all its copies. One comes back as a new world, so nothing is written over.",
   "speed": "no change",
   "kind": "none"
  },

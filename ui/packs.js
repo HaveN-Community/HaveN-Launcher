@@ -23,7 +23,7 @@ function shaderRows() {
   // (names of packs and of their versions can be long: each has a line of its own, and gives way before anything is covered)
   const one = (p) => { const works = p.kind === "vibrant" && !p.only, name = safe(p.name.toLowerCase()); return `<div class="row set pack-row" data-folder="${safe(p.folder)}" data-help="shaders" data-name="${name}">${face(p)}<span class="what"><span class="name" title="${name}">${name}</span><span class="facts">${works ? word(p) + size(p) : `<span class="soft">${p.only ? "only inside of a world" : p.kind === "old" ? "too old for minecraft now" : "needs a changed minecraft"}</span>`}<button class="code" data-shader="drop">remove</button></span></span><span class="end">${works ? switch_(p) : ""}</span></div>`; };
   const holds = s.holds ? `<div class="row set" data-folder="${safe(s.holds.folder)}" data-help="holds" data-name="what keeps them off">${line_("haze", "blocked by", "", `<span class="soft name">${safe(s.holds.name.toLowerCase())}</span> <button class="code" data-shader="free">switch it off</button>`)}</div>` : "";
-  return `${holds}${s.packs.map(one).join("")}<button class="row set" data-shader="add" data-help="shaders" data-name="shader packs">${line_("layers", "add a shader", "for vibrant visuals", `<span class="value">pick a file</span>`)}</button>${s.packs.length ? `<p class="row soft note">works in your own worlds. a realm or server with its own packs leaves shaders out.</p>` : ""}`;
+  return `${holds}${s.packs.map(one).join("")}<button class="row set" data-shader="add" data-help="shaders" data-name="shader packs">${line_("layers", "add a shader", "for vibrant visuals", `<span class="value">pick a file</span>`)}</button>${s.packs.some((p) => p.on) && value(ROWS.graphics) !== 2 ? `<p class="row soft note">you see your shader when vibrant visuals are on.</p>` : ""}${s.packs.length ? `<p class="row soft note">works in your own worlds. a realm or server with its own packs leaves shaders out.</p>` : ""}`;
 }
 /** a pack this Mac has trouble with: what may happen, and the ways out of it */
 function shaderWarning() {
@@ -37,15 +37,19 @@ function shaderWarning() {
     `<div class="ways">${lighter ? btn("green", `Take ${small(lighter.name)}`, `data-shader="lighter" data-sub="${safe(lighter.id)}"`) : ""}${btn(far ? "red" : "gold", "Switch it on anyway", 'data-shader="sure"')}${btn("blue", "Leave it off", 'data-shader="no"')}</div>`);
 }
 
-/** what helps a heavy pack: never more than the player has now, and the heavier it is the smaller the picture */
-function lighten(strong) {
-  const plan = wishes(state.start.plans.find((p) => p.id === "vibrant")), off = value(ROWS.graphics) !== 2, least = { fog: 0, mirror: 0, shadows: 0, lamps: 0, vclouds: 0, vfar: 8 };
-  const size = state.ran?.vibrant && state.ran.next ? state.ran.next.vsize : plan.vsize, smaller = ROWS.vsize.list.filter((v) => v && v < size).at(-1) ?? 50;
-  const all = off ? { ...plan, ...FAST(), sync: "balanced", vsize: size } : { graphics: 2 };
+/** what helps a heavy pack: never more than the player has now (or is about to get), and the heavier it is the smaller the picture. Whether vibrant visuals are on is never changed here */
+function lighten(strong, now = null) {
+  const have = (k) => now?.[k] ?? value(ROWS[k]), least = { fog: 0, mirror: 0, shadows: 0, lamps: 0, vclouds: 0, vfar: 8 }, all = {};
+  const size = now?.vsize ?? (state.ran?.vibrant && state.ran.next ? state.ran.next.vsize : wishes(state.start.plans.find((p) => p.id === "vibrant")).vsize), smaller = ROWS.vsize.list.filter((v) => v && v < size).at(-1) ?? 50;
   if (strong >= 1) Object.assign(all, { preset: 2, vsize: strong >= 2 ? smaller : size });
   if (strong >= 2) Object.assign(all, { vsoft: 1, half: 1 }, least);
-  if (!off) for (const k of ["vsize", ...Object.keys(least)]) if (k in all && value(ROWS[k])) all[k] = Math.min(all[k], value(ROWS[k]));
+  for (const k of ["vsize", ...Object.keys(least)]) if (k in all && have(k)) all[k] = Math.min(all[k], have(k));
   return has(all);
+}
+/** how strong the pack is that is on: by its files, or by the last game with it */
+function shaderOn() {
+  const p = state.shaders?.packs.find((x) => x.on), r = p && packRan(p);
+  return !p ? 0 : r && went(r) ? Math.max(2, p.strong) : p.strong;
 }
 async function turnShader(p, on, sub = p.sub, sure = 0) {
   const now = p.subs.find((x) => x.id === sub) ?? p;
@@ -54,10 +58,14 @@ async function turnShader(p, on, sub = p.sub, sure = 0) {
   state.warn = null;
   const done = await ask("shader_on", { folder: p.folder, on, sub: on ? sub : null }).then(() => true).catch((e) => void tell(String(e)));
   if (done && on) {
-    const r = packRan({ ...p, sub }), all = lighten(r && went(r) ? Math.max(2, now.strong) : now.strong);
-    Object.keys(all).forEach((id) => delete state.draft[id]);
-    put(all, true);
-    tell(now.strong >= 2 ? `${p.name} is on. Minecraft draws a smaller picture now, so it runs better.` : `${p.name} is on. You see it in your own worlds.`);
+    // (a pack and vibrant visuals are two switches: without them it waits, and change("vibrant") makes it lighter then)
+    const seen_ = value(ROWS.graphics) === 2;
+    if (seen_) {
+      const r = packRan({ ...p, sub }), all = lighten(r && went(r) ? Math.max(2, now.strong) : now.strong);
+      Object.keys(all).forEach((id) => delete state.draft[id]);
+      put(all, true);
+    }
+    tell(!seen_ ? `${p.name} is on. You see it when vibrant visuals are on too.` : now.strong >= 2 ? `${p.name} is on. Minecraft draws a smaller picture now, so it runs better.` : `${p.name} is on. You see it in your own worlds.`);
   } else if (done) tell(`${p.name} is off.`);
   await lookShaders();
   show(state.page, true);

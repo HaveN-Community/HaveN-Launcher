@@ -64,7 +64,7 @@ python3 -m http.server 8461 --directory ui
 | `src-tauri/src/own.rs` | the launcher's own engine, and every change in it |
 | `src-tauri/src/cures.rs`, `docs/wine/` | the two faults of Wine: the changed bytes, and the same as source code with its authors |
 | `src-tauri/src/realms.py` | everything asked of Microsoft's Realms service |
-| `src-tauri/src/worlds.rs`, `copies.rs` | the player's own worlds, for the world menu, and their copies |
+| `src-tauri/src/worlds.rs`, `copies.rs` | the player's own worlds, to jump back in, and their copies |
 | `src-tauri/src/photos.rs`, `disk.rs` | the pictures from the game, the room on the disk |
 | `src-tauri/src/update.rs`, `update.sh` | how the launcher renews itself. `bash docs/make/latest.sh <zip>` writes the file it reads |
 | `src-tauri/src/cover.rs`, `curtain.rs`, `ui/cover.*` | our loading screen over the game, and when it comes and goes |
