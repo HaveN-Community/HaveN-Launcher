@@ -1,4 +1,9 @@
 {
+  "0.9.9": [
+    ["chat", "chat at the right side", "Press the small button at the right edge. The chat comes out, and the left side gets small."],
+    ["cube", "is minecraft fine?", "Under its version you see: latest, needs update, corrupted or not connected."],
+    ["brush", "change it while you play", "The pages launcher and discord stay open while Minecraft runs."]
+  ],
   "0.9.6": [
     ["castle", "play now", "HaveN Clash has its own button above Play. One click, and you go right in."],
     ["cube", "play opens minecraft", "Our world menu is gone. Your world copies are in the settings, under start."]

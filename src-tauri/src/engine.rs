@@ -301,30 +301,36 @@ with (DATA / 'operation.lock').open('a') as lock:
         all
     }
 
-    /// looks whether all of Minecraft's files are there and as big as they should be (0.8 seconds)
-    pub fn whole(&self, game: &str) -> Result<bool, String> {
+    /// looks whether all of Minecraft's files are there and as big as they should be (0.8 seconds). None: it could not be told
+    fn files(&self, game: &str) -> Result<Option<bool>, String> {
         const LOOK: &str = "import sys
 sys.path.insert(0, 'scripts')
 import launcher_installation as i
 try:
     i.verify(sys.argv[1])
-except RuntimeError:
-    print('broken')
+except RuntimeError as e:
+    print('broken' if 'missing or incomplete' in str(e) else 'unsure')
 else:
     print('whole')
 ";
         let out = self.python().args(["-c", LOOK, game]).output().map_err(|_| "Blockintosh did not start.".to_string())?;
         match String::from_utf8_lossy(&out.stdout).trim() {
-            "whole" => Ok(true),
-            "broken" => Ok(false),
+            "whole" => Ok(Some(true)),
+            "broken" => Ok(Some(false)),
+            "unsure" => Ok(None),
             _ => Err("I couldn't look at Minecraft's files.".into()),
         }
+    }
+    /// the same for the Minecraft that is played, to show it beside its version
+    pub fn whole(&self) -> Result<Option<bool>, String> {
+        let now = self.ask(&["status"])?;
+        newest(&now["installed"]).and_then(|b| b["path"].as_str()).map_or(Ok(None), |path| self.files(path))
     }
     /// gets the same Minecraft again when some of its files are broken, and then throws the broken one away. True: it had to
     pub fn mend_game(&self, tell: impl FnMut(Value), broken: impl FnOnce() -> Result<(), String>) -> Result<bool, String> {
         let of = |all: &Value| newest(all).and_then(|b| Some((b["path"].as_str()?.to_string(), b["version"].as_str()?.to_string())));
         let (path, version) = of(&self.ask(&["status"])?["installed"]).ok_or("Minecraft is not installed yet.")?;
-        if self.whole(&path)? {
+        if self.files(&path)? == Some(true) {
             return Ok(false);
         }
         broken()?;
@@ -694,6 +700,7 @@ mod tests {
         let me = engine.session().unwrap();
         println!("version {} | signed in {} | store {} | name {} | game {} | running {}", engine.version, me["signedIn"], me["store"], me["name"].is_string(), me["game"], me["running"]);
         println!("newer than that: {:?}", engine.newer().unwrap());
+        println!("all files there: {:?}", engine.whole().unwrap());
         println!("fps {} | vsync {} | sharp {} | scale {}", me["fps"], me["vsync"], me["sharp"], me["scale"]);
         let all = engine.ask(&["friends"]).unwrap();
         let list = all["friends"].as_array().cloned().unwrap_or_default();

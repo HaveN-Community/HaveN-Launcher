@@ -45,7 +45,7 @@ function step() {
   if (!start.engine.supported) return told("A new engine", "The part that runs Minecraft is too old. The new one is 914 MB big.", { word: "Update", hue: "blue", go: () => long("get_engine").then(fill) });
   if (!me) return { word: "Loading", name: "Looking for your account...", off: true, turns: true };
   if (me.failed) return { word: "Try again", name: "That did not work", line: me.failed, hue: "blue", go: refresh };
-  if (!me.signedIn || !me.store) return told(me.signedIn ? "Sign in once more" : "Sign in", me.signedIn ? "The Microsoft Store has to know that you own Minecraft." : "With the Microsoft account that owns Minecraft.", { word: "Sign in", hue: "blue", go: signIn, step: 2 });
+  if (!me.signedIn || !me.store) return told("Connect your account", me.signedIn ? "Press Sign in at the top right once more. The Microsoft Store has to know that you own Minecraft." : "Press Sign in at the top right. Use the Microsoft account that owns Minecraft.", { word: "Play", off: true, lost: true, step: 2 }); // (gray, and "not connected" in red under it: the user, 31 December 2026)
   if (!me.game) return told("Get Minecraft", "Your own, from the Microsoft Store. 2.3 GB.", { word: "Get game", hue: "blue", go: () => getGame(null), step: 3 });
   return told("Ready to play", "", { word: "Play", hue: "green", go: () => play(), ready: true });
 }
@@ -72,6 +72,7 @@ function into() {
 /** one line under it all: what would make the game slow, or a newer one. It stands there only when there is something to do */
 function heed() {
   const { ready, newer, ran } = state;
+  if (state.whole === false) return `<p class="heed">Some of Minecraft's files are broken. Your worlds are fine. <button data-act="mend">repair minecraft</button></p>`;
   if (newer) return `<p class="heed">Minecraft ${safe(newer)} is new, and realms need it. <button id="newer">get it</button></p>`;
   if (ready.length) return `<p class="heed">${words(ready[0].text)}${ready[0].fix ? ` <button data-open="${ready[0].fix}">open settings</button>` : ""}</p>`;
   return slowly() ? `<p class="heed">Vibrant visuals ran at ${ran.vibrant.fps} fps last time. <button data-set="vibrant">make them faster</button></p>` : freshLine();
@@ -119,8 +120,10 @@ function side() {
   const shelf = ([id, name, ids]) => { const shut = state.mine.folded.includes(id); return `<div class="part" role="group" aria-label="${name}"><button class="cat ${shut ? "closed" : ""}" data-act="shelf" data-shelf="${id}" aria-expanded="${!shut}">${sign("right")}<span class="name">${words(name)}</span><span class="tip" aria-hidden="true">${words(name)}</span></button>${ids.filter((x) => !shut || x === tabOf(state.page)).map(tab).join("")}</div>`; };
   return [SIDE().map(shelf).join(""), `${card}${tab("settings")}<button class="fold" data-act="fold" aria-label="${fold}" title="${fold}">${sign(slim ? "right" : "left")}</button>`];
 }
+/** the chat at the right and the wide side at the left share one place: while one of them is open, the other is small */
+const talks = () => !!state.mine.talk && !WHOLE.includes(state.page);
 /** slim by itself where the pages need the room, else as the player has it */
-const slimmed = () => (state.mine.side === "auto" ? innerWidth < 1040 : state.mine.side === "slim");
+const slimmed = () => talks() || (state.mine.side === "auto" ? innerWidth < 1040 : state.mine.side === "slim");
 /** nothing is here: a picture (art/, or one of icons.js), what is the matter, and one button that helps */
 const empty = (art, title, line, more = "", low = "") => `<div class="empty ${low}">${/^:/.test(art) ? icon(art.slice(1)) : `<img src="art/${art}.png" alt="">`}<h2>${words(title)}</h2>${line ? `<p>${words(line)}</p>` : ""}${more}</div>`;
 
@@ -232,12 +235,20 @@ function lit(name, typed) {
   const at = typed.map((w) => [name.toLowerCase().indexOf(w), w.length]).filter(([k]) => k >= 0).sort((a, b) => b[1] - a[1])[0];
   return at ? `${safe(name.slice(0, at[0]))}<mark>${safe(name.slice(at[0], at[0] + at[1]))}</mark>${safe(name.slice(at[0] + at[1]))}` : safe(name);
 }
-function found(text) {
-  const typed = text.toLowerCase().split(/\s+/).filter(Boolean), parts = PARTS.map(([part, , groups]) => {
+const typed_ = (text) => text.toLowerCase().split(/\s+/).filter(Boolean);
+function hits(text) {
+  const typed = typed_(text);
+  return PARTS.map(([part, , groups]) => {
     const rows = groups.flatMap(([, list]) => list).map((r) => [suits(typed, called(r), r.note, r.id), r]).filter(([n, r]) => n && (seen(r) || (r.needs && isSet())));
     const more = EXTRA.filter(([p, , , , there]) => p === part && there()).map(([, id, name, html]) => [suits(typed, name, "", id), { id, html, name }]).filter(([n]) => n);
     return { part, rows: [...more, ...rows].sort((a, b) => b[0] - a[0]) };
   }).filter((p) => p.rows.length).sort((a, b) => b.rows[0][0] - a.rows[0][0]);
+}
+/** the game is open, and what stands at the right could touch it. These two parts only change the launcher: they are never locked */
+const FREE = ["launcher", "discord"];
+const locked = () => state.game && !(state.find ? hits(state.find).map((p) => p.part) : [state.part]).every((p) => FREE.includes(p));
+function found(text) {
+  const typed = typed_(text), parts = hits(text);
   // (a setting that waits for another one leads there, instead of being missing without a word)
   const row = (r, part) => (r.html ? r.html(lit(r.name, typed)) : seen(r) ? row_(r, lit(called(r), typed)) : `<button class="row set" data-part-of="${part}">${line_(r.art, lit(called(r), typed), "", `<span class="soft">needs ${r.needs}</span>`)}</button>`);
   return typed.length && !parts.length ? empty(":lens", "Nothing found", "Try another word, like shadows, fps, lag or discord.", btn("blue", "Show all settings", 'data-act="nofind"')) : parts.map((p) => group(p.part, p.rows.map(([, r]) => row(r, p.part)).join(""))).join("");
@@ -264,12 +275,12 @@ const draw = {
     const tip = state.game || (state.busy && !state.coming && state.load === null) || s.step === 1 ? "" : state.busy || (s.ready && !places && !heed_ && !state.note) ? tips.tips[state.tip % tips.tips.length] : "";
     return `<div class="views" id="views" aria-hidden="true"><img src="art/view_${VIEWS[state.view]}.jpg" alt=""></div>
       <div class="bar top" data-tauri-drag-region></div><div class="bar low"></div><img class="title" src="art/title.png" alt="HaveN Launcher">
-      <div class="deck">${state.me?.signedIn ? `<button class="badge r" data-to="friends" aria-label="friends"><span>${plate()}<span class="soft">${lamp(here)}${here || "no"} friend${here === 1 ? "" : "s"}<span class="wide"> online</span></span></span>${me_()}</button>` : `<button class="btn blue badge-in" id="signin">Sign in</button>`}
+      <div class="deck">${state.me?.signedIn && !s.lost ? `<button class="badge r" data-to="friends" aria-label="friends"><span>${plate()}<span class="soft">${lamp(here)}${here || "no"} friend${here === 1 ? "" : "s"}<span class="wide"> online</span></span></span>${me_()}</button>` : `<button class="btn blue badge-in" id="signin">Sign in</button>`}
       <div class="stack">${realmPanel()}<div class="box"><div class="says" aria-live="polite"><h1>${s.turns ? squares() : ""}<span>${places ? "jump back in" : words(s.name)}</span></h1>
         ${s.line ? `<p>${words(s.line)}</p>` : ""}
         ${state.load === null || !state.busy ? "" : `<span class="xp" role="progressbar" aria-valuenow="${state.load}" aria-valuemin="0" aria-valuemax="100"><i style="transform:scaleX(${state.load / 100})"></i></span>`}
         ${s.step ? steps(s.step) : ""}${places}${s.ready && state.mine.dev ? choices() : ""}${tip ? `<p>${words(tip)}</p>` : ""}</div>
-        <div class="with">${state.game ? btn("red play long", "Close game", 'id="stop"') : btn(`${s.hue ?? ""} play ${s.word.length > 7 ? "long" : ""}`, s.word, `id="play" ${s.off ? "disabled" : ""}`)}${s.ready ? `<span class="soft">minecraft ${safe(state.me.game)}</span>` : ""}</div>${heed_}</div></div></div>`;
+        <div class="with">${state.game ? btn("red play long", "Close game", 'id="stop"') : btn(`${s.hue ?? ""} play ${s.word.length > 7 ? "long" : ""}`, s.word, `id="play" ${s.off ? "disabled" : ""}`)}${s.ready ? `<span class="soft">minecraft ${safe(state.me.game)}</span>${way() === "minecraft" ? shape_() : ""}` : s.lost ? `${state.me.game ? `<span class="soft">minecraft ${safe(state.me.game)}</span>` : ""}<span class="state bad">not connected</span>` : ""}</div>${heed_}</div></div></div>`;
   },
   friends() {
     const f = state.friends, list = f?.friends ?? [];
@@ -338,7 +349,7 @@ const draw = {
   },
   /** the parts at the left, one plain list at the right: a small picture, the name, a few words, the value. Always in the same places */
   settings() {
-    const { me, part, find } = state, set = isSet(), wait = unsaved();
+    const { me, part, find } = state, set = isSet(), wait = unsaved(), shut_ = locked();
     const news = (groups) => groups.some(([, rows]) => rows.some((r) => r.id in state.draft));
     const one = (name) => { const [id, art, groups] = PARTS.find(([x]) => x === name); return `<button data-part-of="${id}" ${id === part && !find ? 'aria-current="true"' : ""}>${icon(art)}<span>${id}</span>${news(groups) ? `<i class="lamp on" title="not saved yet"></i>` : ""}</button>`; };
     // (folded, it still shows the part that is open, and says if something in it is not saved yet)
@@ -349,7 +360,7 @@ const draw = {
     }).join("");
     const save = `${wait ? btn("", "Undo", `id="undo" ${state.game ? "disabled" : ""}`) : ""}${btn("green", "Save changes", `id="save" ${wait && !state.game ? "" : "disabled"}`)}`;
     const seek = `<label class="find ${find ? "on" : ""}">${icon("lens")}<input id="find" placeholder="search" value="${safe(find)}" aria-label="search the settings" maxlength="40" spellcheck="false" autocomplete="off"><button data-act="nofind" aria-label="empty the search">${sign("no")}</button></label>`;
-    return window_("Settings", `<div class="guide sets"><div class="left">${seek}${panel(nav, "", { tag: "nav", frame: 'aria-label="parts of the settings"' })}</div><div class="side-by ${state.game ? "locked" : ""}">${state.game ? `<div class="lock">${empty(":lock", "Settings are locked", "Close Minecraft to change them.", btn("red", "Close game", 'id="stop"'))}</div>` : ""}${panel(find ? found(find) : part_(part), "", { attrs: `id="rows" ${state.game ? "inert" : ""}` })}
+    return window_("Settings", `<div class="guide sets"><div class="left">${seek}${panel(nav, "", { tag: "nav", frame: 'aria-label="parts of the settings"' })}</div><div class="side-by ${shut_ ? "locked" : ""}">${shut_ ? `<div class="lock">${empty(":lock", "Settings are locked", "Close Minecraft to change them.", btn("red", "Close game", 'id="stop"'))}</div>` : ""}${panel(find ? found(find) : part_(part), "", { attrs: `id="rows" ${shut_ ? "inert" : ""}` })}
       ${part === "speed" && set && !find ? `<div class="foot" ${state.game ? "inert" : ""}>${btn("blue", "Best for my Mac", 'data-set="best" data-name="best for my mac"')}${me.inside?.graphics !== undefined ? btn("gold", "Smooth vibrant", 'data-set="vibrant" data-name="smooth vibrant"') : ""}</div>` : ""}</div></div>
       <p class="under note">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>`, save);
   },
@@ -567,6 +578,7 @@ const still = () => state.mine.still || document.hidden || matchMedia("(prefers-
 /** the side is drawn anew only where something changed, and the key that was pressed there stays under the finger */
 function rail() {
   document.body.classList.toggle("slim", slimmed());
+  roomy();
   const now = side(), at = document.activeElement?.closest?.(".side button"), again = at && (at.dataset.to ? `[data-to="${at.dataset.to}"]` : at.dataset.shelf ? `[data-shelf="${at.dataset.shelf}"]` : `[data-act="${at.dataset.act}"]`);
   if (now.every((part, k) => part === tabbed[k])) return;
   const open = () => document.querySelector(".go[aria-current]"), was = open(), from = was && [was.dataset.to, was.getBoundingClientRect().top];
@@ -576,6 +588,15 @@ function rail() {
   const to = open(), way = from && to && to.dataset.to !== from[0] ? from[1] - to.getBoundingClientRect().top : 0;
   if (way && !still()) to.animate([{ transform: `translateY(${way}px)` }, { transform: "none" }], { duration: 170, easing: "cubic-bezier(.2,.7,.3,1)", pseudoElement: "::before" });
   if (again) document.querySelector(`.side ${again}`)?.focus({ focusVisible: false });
+}
+/** the pages are laid out for the room they have: the chat takes some of it, so the window counts as that much smaller. In a small window the chat lies over the page */
+function roomy() {
+  const on = talks(), over = on && innerWidth < 1080, wide = innerWidth - (on && !over ? 152 : 0), root = document.documentElement;
+  document.body.classList.toggle("talks", on);
+  document.body.classList.toggle("over", over);
+  for (const n of [1500, 1240, 1110, 1090, 980]) root.classList.toggle(`to${n}`, wide <= n);
+  if (!$("pull").innerHTML) $("pull").innerHTML = `<span class="slot">${icon("chat")}</span>${sign("left")}`;
+  chat.look(on && !document.hidden);
 }
 /** one of the realm's pixels is a whole number of the screen's own dots, however big the launcher is drawn (src/fit.rs): so every edge stays sharp */
 function sharpen() {
@@ -768,6 +789,7 @@ async function long(what, args) {
   state.told = await ask(what, args).catch((e) => { fine = false; if (state.stopped) return; state.note = String(e); if (state.page !== "home") tell(state.note); });
   Object.assign(state, { busy: false, game: false, load: null, got: "", left: "", stopped: false });
   await refresh();
+  if (["get_game", "mend", "play"].includes(what)) askWhole();
   return fine;
 }
 const signedIn = () => !!(state.me?.signedIn && state.me.store);
@@ -801,11 +823,21 @@ async function fill() {
     if (!(await (what === "engine" ? long("get_engine") : getGame(what === "game" ? null : what)))) return;
   }
 }
+/** are all of Minecraft's files there? Asked at the start, and after everything that may have changed them. undefined: not asked yet, null: it can't be told */
+async function askWhole() {
+  if (way() === "minecraft" && state.me?.game && !state.game && !state.busy) state.whole = await ask("whole").catch(() => null);
+  if (state.page === "home") show("home", true);
+}
+/** under the version: latest only if both questions were really answered */
+function shape_() {
+  const [hue, word] = state.whole === false ? ["bad", "corrupted"] : state.newer ? ["new", "needs update"] : state.asked === undefined || state.whole === undefined ? ["", "checking..."] : state.asked && state.whole ? ["ok", "latest"] : ["", "could not check"];
+  return `<span class="state ${hue}">${word}</span>`;
+}
 /** asked at the start and every three hours: is there a newer Minecraft? Without an answer, nothing happens */
 async function askNewer() {
   if (state.busy || state.game || way() !== "minecraft" || !signedIn() || !state.me.game) return;
-  state.newer = await ask("newer").catch(() => null);
-  if (state.page === "home") show("home", true);
+  state.asked = await ask("newer").then((v) => { state.newer = v; return true; }).catch(() => { state.newer = null; return false; });
+  await askWhole();
   await fill();
 }
 async function signIn() {
@@ -887,7 +919,7 @@ function put(values, now = state.page !== "settings") {
       state.mine.full = !rate;
       Object.assign(state.me, two); Object.assign(due, two);
     }
-    else if (r.at === "mine") state.mine[id] = v;
+    else if (r.at === "mine") { state.mine[id] = v; if (id === "side" && v === "wide") state.mine.talk = false; }
     else if (r.at === "inside") state.hopes[id] = v;
     else { state.me[id] = v; due[id] = v; }
   }
@@ -1035,7 +1067,8 @@ const ACTS = {
   },
   shelf(b) { const id = b.dataset.shelf, { folded } = state.mine; state.mine.folded = folded.includes(id) ? folded.filter((x) => x !== id) : [...folded, id]; keep(); rail(); if (id.startsWith("set-")) show("settings", true); },
   // (whoever folds it wants it so from now on; back to how it is by itself: the settings)
-  fold() { state.mine.side = slimmed() ? "wide" : "slim"; keep(); show(state.page, true); },
+  fold() { state.mine.side = slimmed() ? "wide" : "slim"; state.mine.talk = false; keep(); show(state.page, true); },
+  talk() { state.mine.talk = !state.mine.talk; keep(); show(state.page, true); if (state.mine.talk) chat.write(); else $("pull").focus({ focusVisible: false }); },
 };
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button");
@@ -1138,6 +1171,7 @@ document.addEventListener("keydown", (e) => {
 });
 let sizing;
 addEventListener("resize", () => { cancelAnimationFrame(sizing); sizing = requestAnimationFrame(() => { sharpen(); rail(); more(); }); });
+document.addEventListener("visibilitychange", () => rail());
 for (const what of ["online", "offline"]) addEventListener(what, rail);
 hear("say", (t) => { state.says = t; if (state.load === 100) Object.assign(state, { load: null, got: "", left: "" }); if (state.page === "home") show("home", true); else rail(); if ($("on-way")) $("on-way").innerHTML = words(t); });
 const gb = (n) => (n / 1e9).toFixed(1);
@@ -1156,6 +1190,7 @@ hear("game", (on) => { ours = on; state.game = on; state.load = null; if (on && 
 hear("arrived", (yes) => { if (yes || !state.to) return; state.missed = true; if (state.page === "home") show("home", true); });
 hear("display", ({ on, wrong }) => { if (wrong) tell(wrong); state.mine.meter = on; watched = on && state.mine.corner; keep(); show(state.page, true); });
 hear("activity", noted);
+hear("talk", (v) => chat.heard(v));
 // (a benchmark in the game is over: the settings show it, whenever one goes there)
 hear("bench", () => { state.run = 0; state.part = "benchmark"; state.find = ""; lookBench(); });
 hear("update", (percent) => { if (state.update) state.update.load = percent; told_(); });

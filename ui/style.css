@@ -54,7 +54,8 @@ h1,h2,h3{font-size:inherit;line-height:inherit}
 /* ---------------------------------------------------------------- the side: the purple of the app's own icon, with the logo's colours down its edge.
    A page is a slot and its name. Only the open one stands on a plate, the realm's green, with its slot in a white frame; the plate slides there (app.js: rail).
    Every number is a step of 4, and the first 48 points belong to the window's own three buttons */
-.side{position:relative;z-index:6;display:flex;flex-direction:column;height:100vh;padding:46px calc(12px + var(--p)) 12px 12px;background:linear-gradient(var(--top),var(--low));text-shadow:2px 2px 0 var(--deep);--s:34px;--row:44px;--top:#431f7f;--low:#190e33;--deep:#1a0d35;--box:#0f081f;--quiet:#b9abda;--words:#e2daf6}
+.side,.talk,.pull{--top:#431f7f;--low:#190e33;--deep:#1a0d35;--box:#0f081f;--quiet:#b9abda;--words:#e2daf6}
+.side{position:relative;z-index:6;display:flex;flex-direction:column;height:100vh;padding:46px calc(12px + var(--p)) 12px 12px;background:linear-gradient(var(--top),var(--low));text-shadow:2px 2px 0 var(--deep);--s:34px;--row:44px}
 .side::after{content:"";position:absolute;top:0;right:0;bottom:0;width:var(--p);background:linear-gradient(var(--brand))}
 .grip{position:absolute;inset:0 0 auto;height:46px}
 .mark{display:block;flex:none;width:84px;margin:0 auto 14px;pointer-events:none}
@@ -92,20 +93,20 @@ button.news:hover{background:var(--low)}
 .slim .go{grid-template-columns:var(--s);justify-content:center;padding:0}
 .slim .go>.name{display:none}
 .slim .go .end{position:absolute;top:0;right:0;min-width:0;padding:0 5px 1px;line-height:16px;color:#1d2a18;text-shadow:none;background:#86d858}.slim .go .end:has(.lamp){left:auto;right:4px}
-.slim .cat{justify-content:center;height:16px;padding:0}.slim .cat>.name{display:none}.slim .cat .sign{margin:0}
+.slim .side .cat{justify-content:center;height:16px;padding:0}.slim .side .cat>.name{display:none}.slim .side .cat .sign{margin:0}
 .slim .below{grid-template-columns:minmax(0,1fr)}.slim .fold{width:100%;height:30px}
 .slim .news{grid-template-columns:minmax(0,1fr);justify-items:center;min-height:0;padding:7px 4px}.slim .news>span:nth-child(2){display:none}.slim .news .xp{width:100%}.slim .news .icon,.slim .news .squares{margin:0}
 .slim .tip{position:absolute;left:calc(100% + 12px);top:50%;translate:0 -50%;padding:7px 13px 9px;color:#fff;text-shadow:2px 2px 0 var(--deep);white-space:nowrap;background:var(--box);border:var(--p) solid;border-image:linear-gradient(90deg,var(--quiet),#58c8ff) 1;pointer-events:none}
-.slim .go:hover .tip,.slim .go:focus-visible .tip,.slim .cat:hover .tip,.slim .cat:focus-visible .tip,.slim .news:hover .tip,.slim .news:focus-visible .tip{display:block}
+.slim .go:hover .tip,.slim .go:focus-visible .tip,.slim .side .cat:hover .tip,.slim .side .cat:focus-visible .tip,.slim .news:hover .tip,.slim .news:focus-visible .tip{display:block}
 
 /* ---------------------------------------------------------------- the side's other looks (settings, launcher). Only the bar: everything beside it stays as it is */
-[data-ink=blue] .side{--top:#1f4480;--low:#0d1a33;--deep:#0b1731;--box:#070f20;--quiet:#a8bddf;--words:#dbe7f8}
-[data-ink=green] .side{--top:#215a3c;--low:#0d2517;--deep:#0a2114;--box:#06150c;--quiet:#a3cbb0;--words:#dbf1e2}
-[data-ink=red] .side{--top:#7c2836;--low:#300e15;--deep:#2c0b12;--box:#1d070b;--quiet:#dbabb0;--words:#f8dfe1}
-[data-ink=gold] .side{--top:#7b5a20;--low:#2f220c;--deep:#291d09;--box:#1b1306;--quiet:#d9c49a;--words:#f6ead0}
-[data-ink=night] .side{--top:#2e3039;--low:#0e0f13;--deep:#08090b;--box:#08090c;--quiet:#a8acb8;--words:#dcdfe6}
+[data-ink=blue] :is(.side,.talk,.pull){--top:#1f4480;--low:#0d1a33;--deep:#0b1731;--box:#070f20;--quiet:#a8bddf;--words:#dbe7f8}
+[data-ink=green] :is(.side,.talk,.pull){--top:#215a3c;--low:#0d2517;--deep:#0a2114;--box:#06150c;--quiet:#a3cbb0;--words:#dbf1e2}
+[data-ink=red] :is(.side,.talk,.pull){--top:#7c2836;--low:#300e15;--deep:#2c0b12;--box:#1d070b;--quiet:#dbabb0;--words:#f8dfe1}
+[data-ink=gold] :is(.side,.talk,.pull){--top:#7b5a20;--low:#2f220c;--deep:#291d09;--box:#1b1306;--quiet:#d9c49a;--words:#f6ead0}
+[data-ink=night] :is(.side,.talk,.pull){--top:#2e3039;--low:#0e0f13;--deep:#08090b;--box:#08090c;--quiet:#a8acb8;--words:#dcdfe6}
 /* old: the bar of 0.6. Black, a flat bar a page, and the blue line of the loading screen */
-[data-style=old] .side{--top:#050508;--low:#050508;--deep:#3f3f3f;--box:#16171b;--quiet:#a8acb8;--words:#b6bac6;--s:40px;--row:50px}
+[data-style=old] :is(.side,.talk,.pull){--top:#050508;--low:#050508;--deep:#3f3f3f;--box:#16171b;--quiet:#a8acb8;--words:#b6bac6;--s:40px;--row:50px}
 [data-style=old] .side::after{background:linear-gradient(var(--ice))}
 [data-style=old] .tabs{gap:4px}
 [data-style=old] .go{gap:9px;padding:0 4px 0 2px;background:var(--dark);border:var(--p) solid #2b2d34}
@@ -123,7 +124,7 @@ button.news:hover{background:var(--low)}
 [data-style=smooth] .news{background:#0003;border:0;border-image:none}[data-style=smooth] button.news:hover{background:#0005}
 [data-style=smooth] .tip{border-radius:10px;border:0;border-image:none}
 /* ore: gray raised plates with a dark line round each, and a white frame round the open one, as the newer pages of Minecraft have them. Drawn by us, no file of the game */
-[data-style=ore] .side{--top:#313234;--low:#29292b;--deep:#1c1c1e;--box:#1e1e20;--quiet:#b9bbc0;--words:#f1f1f3}[data-style=ore] .side::after{background:#1b1b1d}
+[data-style=ore] :is(.side,.talk,.pull){--top:#313234;--low:#29292b;--deep:#1c1c1e;--box:#1e1e20;--quiet:#b9bbc0;--words:#f1f1f3}[data-style=ore] .side::after{background:#1b1b1d}
 [data-style=ore] .part{gap:8px}[data-style=ore] .tabs{gap:14px}
 [data-style=ore] .go,[data-style=ore] .fold{background:#4a4b4e;box-shadow:0 0 0 2px #1b1b1d,inset 0 2px #6d6e72,inset 0 -4px #36373a;opacity:1}[data-style=ore] .go{padding-bottom:2px}
 [data-style=ore] .go:not([aria-current]):hover,[data-style=ore] .fold:hover{background:#5b5c60}
@@ -161,7 +162,7 @@ button.news:hover{background:var(--low)}
 .box .says{min-width:0}.box .says>p{margin-top:6px;color:var(--soft);text-wrap:pretty}
 .play{min-width:232px;height:82px;font-size:32px;line-height:32px;text-shadow:4px 4px 0 #26361f;padding:0 26px var(--p)}
 .play.blue{text-shadow:4px 4px 0 #1f2f48}.play.red{text-shadow:4px 4px 0 #40191b}.play:disabled{text-shadow:4px 4px 0 #3a3a3a}.play.long{font-size:24px}
-.with{display:grid;gap:7px;justify-items:center}.with .soft{white-space:nowrap}
+.with{display:grid;gap:7px;justify-items:center}.with .state{margin-top:-3px;color:var(--soft);white-space:nowrap}.with .state.ok{color:#86d858}.with .state.new{color:#ffdf4f}.with .state.bad{color:#ff6257}.with .soft{white-space:nowrap}
 .into{display:grid;gap:3px;margin:7px -8px 0}
 .into button{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:13px;align-items:center;height:56px;padding:0 10px 0 8px}
 .into button:hover{background:#1b2436}.into .shot-in{width:76px;height:43px;aspect-ratio:auto;box-shadow:0 0 0 var(--p) #2b2d34}.into button:hover .shot-in{box-shadow:0 0 0 var(--p) #fff}.into .shot-in .none{padding:3px}
@@ -387,12 +388,12 @@ main:has(.box)~.toast{top:200px;translate:-50% -16px}main:has(.box)~.toast.on{tr
 /* the rows go by their own width: the side can be slim or wide */
 #rows{container-type:inline-size}
 @container (max-width:672px){.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set:not(.own)>.soft{display:none}}
-@media (max-width:1240px){.wider{display:none}}
-@media (max-width:1110px){body:not(.whole) .title{width:30%}.badge{max-width:calc(35% - 20px)}.two.dash{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
-@media (max-width:1090px){.wide{display:none}.badge b{font-size:16px}.badge{gap:9px}.badge.r{right:14px}.badge .slot{width:48px;height:48px;padding:5px}.badge .face{width:44px;height:44px}.last{justify-content:space-between;gap:4px 14px}.last .soft{display:none}.set{gap:11px;padding:5px 12px}.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set.own{grid-template-columns:24px 168px minmax(0,1fr)}.find{gap:8px;padding:0 4px 0 11px}.find button{width:24px}.set>.soft{display:none}.set>span:not(.end){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.win h1{font-size:20px}.play{min-width:200px}.menu{grid-template-columns:minmax(0,1fr) minmax(0,392px)}.menu .shelf{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.menu.alone{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:80px minmax(0,1fr) auto;gap:16px;padding:12px 18px}.hero-mark{width:80px}.hero-go{min-width:170px}}
-@media (max-width:980px){.foot .btn,.places .btn{padding-left:4px;padding-right:4px}.plan{padding:12px 10px}.plan h2{font-size:24px;line-height:28px}.plan b{font-size:20px}.count b{font-size:40px;line-height:44px}.win{inset:26px 14px 14px;padding:12px 15px 15px}.box{padding:14px 16px}.heed{margin:12px -16px -14px}body:not(.whole) .title{width:29%}.badge.r{max-width:33%}}
+:where(.to1240){.wider{display:none}}
+:where(.to1110){body:not(.whole) .title{width:30%}.badge{max-width:calc(35% - 20px)}.two.dash{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+:where(.to1090){.wide{display:none}.badge b{font-size:16px}.badge{gap:9px}.badge.r{right:14px}.badge .slot{width:48px;height:48px;padding:5px}.badge .face{width:44px;height:44px}.last{justify-content:space-between;gap:4px 14px}.last .soft{display:none}.set{gap:11px;padding:5px 12px}.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set.own{grid-template-columns:24px 168px minmax(0,1fr)}.find{gap:8px;padding:0 4px 0 11px}.find button{width:24px}.set>.soft{display:none}.set>span:not(.end){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.win h1{font-size:20px}.play{min-width:200px}.menu{grid-template-columns:minmax(0,1fr) minmax(0,392px)}.menu .shelf{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.menu.alone{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:80px minmax(0,1fr) auto;gap:16px;padding:12px 18px}.hero-mark{width:80px}.hero-go{min-width:170px}}
+:where(.to980){.foot .btn,.places .btn{padding-left:4px;padding-right:4px}.plan{padding:12px 10px}.plan h2{font-size:24px;line-height:28px}.plan b{font-size:20px}.count b{font-size:40px;line-height:44px}.win{inset:26px 14px 14px;padding:12px 15px 15px}.box{padding:14px 16px}.heed{margin:12px -16px -14px}body:not(.whole) .title{width:29%}.badge.r{max-width:33%}}
 @media (max-height:680px){.cat{height:22px}.find{height:40px}.left{gap:6px}[data-style=old] .side{--s:32px;--row:40px}[data-style=ore] .part{gap:6px}[data-style=ore] .tabs{gap:10px}.side{--s:32px;--row:40px;padding-top:44px}.mark{width:64px;margin-bottom:10px}.slim .mark{width:46px}.tabs{gap:12px}.part{gap:3px}.go .slot{padding:4px}.below{margin-top:8px}.bar.top{height:80px}.badge{top:10px}.title{top:15px;width:min(34%,340px)}.badge-in{top:14px}.bar.low{height:72px}.stack{bottom:16px}main:has(.box)~.toast{top:166px}.one>.low-line{display:none}.win{inset:24px 16px 14px}.under{margin-top:8px}.foot .btn{min-height:48px}}
-@media (max-height:600px){.cat{height:20px}.slim .cat{height:13px}[data-style=old] .side{--s:26px;--row:33px}[data-style=old] .tabs{gap:3px}.side{--s:28px;--row:34px;padding-top:40px}.mark{width:46px;margin-bottom:8px}.tabs{gap:10px}}
+@media (max-height:600px){.cat{height:20px}.slim .side .cat{height:13px}[data-style=old] .side{--s:26px;--row:33px}[data-style=old] .tabs{gap:3px}.side{--s:28px;--row:34px;padding-top:40px}.mark{width:46px;margin-bottom:8px}.tabs{gap:10px}}
 /* whoever asked macOS for more contrast gets it here too */
 @media (prefers-contrast:more){:root{--soft:#d5d8e0}.set>.soft,.news .soft,.steps li{color:#d5d8e0}.go{color:#fff}.back{opacity:.25}.under{color:#16171b}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -408,13 +409,33 @@ main:has(.box)~.toast{top:200px;translate:-50% -16px}main:has(.box)~.toast.on{tr
 .stand .field{width:100%;min-height:40px;text-align:center}.called{line-height:40px;color:#fff}.arms{padding:2px 10px 4px}.arms:hover .value{color:#fff}
 .slots{gap:6px;background:none}.slots .slot{position:relative;width:64px;height:64px;padding:5px}.slots .slot img{width:100%;height:100%;image-rendering:pixelated}.slots .tall{height:88px}
 .slots .slot[aria-pressed=true]{box-shadow:inset 0 0 0 var(--p) #fff,0 0 0 var(--p) #5fa8e8}.slots .add{background:#4a4d55}.slots .add:hover{background:#5d626c}.slots .sign{width:24px;height:27px;opacity:.8}
-@media (max-width:980px){.slots .slot{width:56px;height:56px}.slots .tall{height:78px}.mb{display:none}}
+:where(.to980){.slots .slot{width:56px;height:56px}.slots .tall{height:78px}.mb{display:none}}
 @media (max-height:600px){.stand .field{min-height:34px}.called{line-height:30px}}
 /* a slider and a pack need the room of their few words, unless the window is a wide one */
-@media (max-width:1500px){.set.slide>.soft{display:none}.set.slide{grid-template-columns:24px minmax(0,1fr) auto}}
+:where(.to1500){.set.slide>.soft{display:none}.set.slide{grid-template-columns:24px minmax(0,1fr) auto}}
 .set[data-run]>.soft{white-space:normal;line-height:20px;padding:3px 0}
 /* a shader pack: its own picture, its name, and below it how heavy it is, its version and the way out */
 .set.pack-row{grid-template-columns:44px minmax(0,1fr) auto;padding:8px 16px}.slot.pack{width:44px;height:44px;padding:var(--p);overflow:hidden}.slot.pack img{width:100%;height:100%;object-fit:cover;min-width:0;min-height:0}
 .pack-row .what{gap:3px}.pack-row .facts{display:flex;flex-wrap:wrap;gap:4px 16px;min-width:0;white-space:nowrap}.pack-row .facts>*{flex:none}.pack-row .facts>[data-shader=size],.pack-row .facts>.soft{flex:0 1 auto;min-width:0;max-width:min(100%,230px);overflow:hidden;text-overflow:ellipsis;padding-bottom:2px}.pack-row .facts>.soft{max-width:100%}
 /* the settings while the game is open: still to be seen, and not to be touched */
 .side-by{position:relative}.lock{position:absolute;z-index:4;inset:0;display:grid;place-items:center;background:#000000a8}.lock .empty{height:auto}
+/* ---------------------------------------------------------------- the chat at the right. It looks as the side at the left does, and the small tab at the edge of the window pulls it out */
+.talk{display:none;position:relative;z-index:5;flex-direction:column;min-width:0;height:100vh;padding:14px 12px 12px calc(12px + var(--p));background:linear-gradient(var(--top),var(--low));text-shadow:2px 2px 0 var(--deep)}
+.talk::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:linear-gradient(var(--brand))}
+.talks{grid-template-columns:var(--side) minmax(0,1fr) 304px}.talks .talk{display:flex}.talks .pull,.whole .pull{display:none}
+.over{grid-template-columns:var(--side) minmax(0,1fr)}.over .talk{position:fixed;right:0;top:0;width:330px;z-index:20;box-shadow:-10px 0 0 #0006}
+body:not(.still) .talk{animation:pull .16s ease-out}@keyframes pull{from{transform:translateX(40px);opacity:.3}}
+.pull{position:fixed;z-index:5;right:0;top:50%;translate:0 -50%;display:grid;justify-items:center;gap:7px;padding:8px 5px 9px 8px;background:var(--low);border:var(--p) solid;border-right:0;border-image:linear-gradient(#b45cff,#7d8ff2 50%,#58c8ff) 1;transition:padding .12s}
+.pull:hover{padding-right:13px;background:var(--top)}.pull .slot{width:38px;height:38px;padding:7px}.pull .slot .icon{width:100%;height:100%}.pull .sign{width:12px;height:14px}
+main:has(.win)~.pull{padding:12px 1px;border-right:0}main:has(.win)~.pull .slot{display:none}main:has(.win)~.pull .sign{width:10px;height:12px}
+.talk .grip{position:absolute;inset:0 50px auto 0;height:30px}
+.talk .top{flex:none;position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;margin-bottom:12px;pointer-events:none}.talk .top .slot{width:44px;height:44px;padding:5px}.talk .top .slot img{width:100%;height:100%;min-height:0;object-fit:contain}.talk .top .what{display:grid;white-space:nowrap}.talk .top b{font-size:20px;line-height:22px}.talk .top .soft{color:var(--quiet)}.talk .fold{height:40px;pointer-events:auto}
+.said{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto;background:#1c1d21;border:var(--p) solid;border-color:#373737 #fff #fff #373737;text-shadow:2px 2px 0 #0e0f12;-webkit-user-select:text;user-select:text}
+.line{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;align-items:center;padding:7px 10px 9px}.line:nth-child(odd){background:#24262b}.line:first-child{margin-top:auto}
+.line b{color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.line b.staff{color:#ffd76a}.line p{grid-column:1/-1;color:#d7d9e2;overflow-wrap:anywhere}
+.tag{padding:0 7px 2px;color:#fff;line-height:20px;white-space:nowrap;text-shadow:2px 2px 0 #0006;background:linear-gradient(90deg,#4656d8,#8f9bff)}.tag.launcher{background:linear-gradient(90deg,#8a3fe0,#3fa9e8)}.tag.game{background:linear-gradient(90deg,#2f7d3f,#7cbf4f)}
+.talk .none{display:grid;justify-items:center;gap:8px;margin:auto;padding:16px;text-align:center}.talk .none .icon{width:36px;height:36px}.talk .none p{color:#a8acb8}
+.wrong{flex:none;margin-top:8px;padding:8px 12px;background:#33200f;color:#ffe2a8;text-shadow:none}
+.say{flex:none;display:flex;flex-wrap:wrap;gap:8px 0;margin-top:9px}.say:empty{display:none}.say .field{flex:1;width:0;padding:0 12px}.say>.btn{padding-left:12px;padding-right:12px}.say p{flex:1 1 100%;color:var(--words)}.say p~.btn,.say>.btn:only-child{flex:1 1 100%}
+/* (in a small window the chat lies over the page. The start page then keeps to what is left of it: the logo in its middle, and under it the realm and Play) */
+.over .title{left:calc((100% - 330px)/2)}.over .badge.r,.over .badge-in{display:none}.over .stack{left:20px;translate:0 0;width:calc(100% - 370px)}.over .box{grid-template-columns:minmax(0,1fr);gap:12px}.over .says:has(.into){display:none}.over .with>.btn{width:100%}

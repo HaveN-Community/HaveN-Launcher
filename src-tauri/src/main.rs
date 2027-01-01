@@ -29,6 +29,7 @@ mod report;
 mod sensors;
 mod shaders;
 mod starts;
+mod talk;
 mod update;
 mod wardrobe;
 mod worlds;
@@ -227,6 +228,11 @@ async fn mend(app: AppHandle) -> Answer<bool> {
         })
     })
     .await
+}
+/// whether all files of Minecraft are there (none: it could not be told, or the game runs)
+#[tauri::command]
+async fn whole() -> Answer<Option<bool>> {
+    off_main(|| if meter::running() { Ok(None) } else { Engine::or_say()?.whole() }).await
 }
 /// a newer Minecraft than the installed one, if there is one
 #[tauri::command]
@@ -984,6 +990,7 @@ fn main() {
         })
         .setup(|app| {
             menu_bar(app)?;
+            talk::start(app.handle().clone());
             // (another program may have this shortcut: then the menu is still there)
             let _ = app.global_shortcut().register("Ctrl+Alt+D");
             // (its window is made unseen, see tauri.conf.json: first it goes to its place)
@@ -1007,7 +1014,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![game_open, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![talk::talk_now, talk::talk_say, talk::talk_join, game_open, whole, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {
