@@ -149,6 +149,10 @@ const PARTS = [
     S("mine", "view", "sun", "home picture", "behind the play button", ["all", ...VIEWS], plain({ all: "changes", friends: "friends", island: "island", dock: "dock", market: "market", farm: "farm", chests: "chests", auction: "auction", evening: "evening" })),
     S("mine", "letters", "pencil", "letters", "plain is easy to read", ["pixel", "plain"], plain()),
     S("mine", "still", "leaf", "calm pages", "nothing moves"),
+  ]], ["the chat", [
+    S("mine", "chatlook", "chat", "chat look", "how messages stand", ["roomy", "bubbles", "game"], plain({ game: "like the game" })),
+    S("mine", "chatsize", "resize", "chat text", "how big it is", ["normal", "big", "bigger"], plain()),
+    S("mine", "chatnew", "bulb", "new messages", "a number on the chat"),
   ]]]],
   ["discord", "chat", [["", [
     S("mine", "discord", "eye", "show on discord", "that you are playing"),
@@ -177,7 +181,7 @@ const SHELVES = [[null, "", ["vibrant"]], ["set-game", "Minecraft", ["speed", "p
 /** these show at once what they do, so they do not wait for the save button */
 /** how Minecraft comes, for whoever wants it back (only what is not about speed: for that there are the plans) */
 const NORMAL = { sway: 1, fov: 60, bright: 0.5, gui: 0, hud: 1, nodoll: 0, nohand: 0, hurt: 1, shake: 1, wobble: 1, dark: 1, noflash: 0, glint: 0.75, loud: 1, music: 1, blocks: 1, monsters: 1, animals: 1, players: 1, weather: 1, caves: 1, jukebox: 1, captions: 0, aloud: 0, mouse: 0.5, invert: 0, jump: 0, sneak: 0, chatback: 0.7, trusted: 1, leave: 1 };
-const LIVE = ["style", "ink", "letters", "view", "bench", "meter", "corner", "dev", "auto", "link", "discord", "say", "saygame", "pic", "size", "side", "still", "direct", "cover", "copies", "newest", "updates"];
+const LIVE = ["chatlook", "chatsize", "chatnew", "style", "ink", "letters", "view", "bench", "meter", "corner", "dev", "auto", "link", "discord", "say", "saygame", "pic", "size", "side", "still", "direct", "cover", "copies", "newest", "updates"];
 /** the rows of the debug display (face.rs), to pick from */
 const LINES = { average: "average", slowest: "slowest frame", stops: "short stops", delay: "screen delay", picture: "picture", chip: "graphics chip", work: "game's work", cores: "all cores", helper: "wine helper", memory: "memory", disk: "disk", packets: "packets", lost: "packets lost", battery: "battery", heat: "heat", tip: "tips" };
 const picks = () => `<div class="picks" data-help="out">${Object.entries(LINES).map(([id, name]) => { const on = !state.look.out.includes(id); return `<button class="btn ${on ? "green" : ""}" data-line="${id}" aria-pressed="${on}">${name}</button>`; }).join("")}</div>`;
@@ -187,7 +191,7 @@ const ALSO = {
   fov: "field of view fov zoom wide", bright: "gamma dark night brightness", gui: "gui scale hud big small", hud: "hud opacity hotbar transparent", nodoll: "paper doll figure", nohand: "hand hide f1", hurt: "damage bobbing tilt shake sick", shake: "camera shake sick", wobble: "distortion nausea portal sick", dark: "warden darkness", noflash: "flash end light epilepsy", glint: "enchantment glint shimmer",
   loud: "volume master audio sound quiet mute", music: "volume audio sound", blocks: "volume audio sound", monsters: "volume audio hostile", animals: "volume audio friendly", players: "volume audio", weather: "volume audio rain", caves: "volume audio ambient environment", jukebox: "volume audio record disc", captions: "subtitles deaf hear", aloud: "text to speech voice blind",
   mouse: "sensitivity mouse speed", invert: "invert y mouse", jump: "auto jump", sneak: "toggle crouch shift", leave: "pause focus lost alt tab", chatback: "chat background opacity", trusted: "skins trusted steve",
-  bench: "benchmark run test fps measure", benchcopy: "benchmark share", benchdrop: "benchmark delete clear", glow: "bloom", ink: "theme colour color sidebar purple", letters: "font text read dyslexia pixel", style: "sidebar theme look design old smooth ore ui", view: "background picture home wallpaper",
+  bench: "benchmark run test fps measure", benchcopy: "benchmark share", benchdrop: "benchmark delete clear", glow: "bloom", chatlook: "chat messages bubbles style design", chatsize: "chat font text letters zoom", chatnew: "chat badge unread count", ink: "theme colour color sidebar purple", letters: "font text read dyslexia pixel", style: "sidebar theme look design old smooth ore ui", view: "background picture home wallpaper",
   shaders: "shader pack texture packs rtx ray tracing pbr deferred import add strong", all: "low medium high preset quality lag slow", graphics: "simple fancy vibrant shaders lag slow", distance: "render chunks far fog lag slow", rate: "fps frames limit cap hz smooth lag", vsync: "tearing torn screen v-sync", sync: "delay latency input lag mouse", scale: "metalfx fsr upscaling resolution lag slow",
   edge: "sharpness blurry soft", sharp: "resolution hidpi 4k blurry", edges: "anti aliasing msaa aa stairs", light: "shadows ambient occlusion", sky: "sun moon stars", sway: "bobbing sick", preset: "quality", vsize: "resolution upscaling blurry", vsoft: "upscaling", vfar: "render chunks", fog: "volumetric rays sun",
   mirror: "water shiny", lamps: "torch point lights", half: "resolution", room: "background other apps", rest: "memory ram", cool: "hot heat fan battery loud", net: "wifi ping lag packets lost connection realm", own: "blockintosh wine", draw: "renderer d3dmetal metal mullion", quick: "msync stutter freeze stuck lag",

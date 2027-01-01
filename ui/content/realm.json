@@ -1,6 +1,7 @@
 {
   "code": null,
   "id": null,
+  "chat": "https://haven-clash-discord-bot-production.up.railway.app",
   "plans": [
     { "name": "core", "look": "rarity.uncommon", "price": "$3.99", "who": "you + 2 players", "room": "5 gb", "note": "a small realm for close friends", "where": "game" },
     { "name": "plus", "look": "rarity.rare", "price": "$7.99", "who": "you + 10 players", "room": "10 gb", "note": "the first month is free, once", "where": "game" },

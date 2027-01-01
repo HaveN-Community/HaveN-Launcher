@@ -12,7 +12,7 @@ const tabOf = (page) => ({ wardrobe: "friends", worlds: "settings" })[page] ?? p
 /** these fill the whole window, as a menu of the game does: no bar at the side */
 const WHOLE = ["going"];
 const BEHIND = { friends: "friends", story: "dock", book: "evening", learn: "farm", realm: "island", settings: "auction", wardrobe: "chests", dev: "market", photos: "chests", fresh: "island", worlds: "chests" };
-const state = { page: "home", ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, part: "speed", mine: { cool: true, room: true, rest: true, discord: true, say: "", saygame: "", pic: "logo", meter: false, corner: "top right", apple: false, sync: "balanced", dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
+const state = { page: "home", ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, part: "speed", mine: { cool: true, room: true, rest: true, discord: true, say: "", saygame: "", pic: "logo", meter: false, corner: "top right", apple: false, sync: "balanced", dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
 /** the launcher's own switches are remembered here; what the player wished for inside Minecraft waits until the game is closed.
  *  draft: what was changed in the settings and is not saved yet. It is still there after the launcher was closed */
 const keep = () => { for (const k of ["mine", "hopes", "draft"]) localStorage[k] = JSON.stringify(state[k]); };
@@ -579,7 +579,7 @@ const still = () => state.mine.still || document.hidden || matchMedia("(prefers-
 function rail() {
   document.body.classList.toggle("slim", slimmed());
   roomy();
-  const now = side(), at = document.activeElement?.closest?.(".side button"), again = at && (at.dataset.to ? `[data-to="${at.dataset.to}"]` : at.dataset.shelf ? `[data-shelf="${at.dataset.shelf}"]` : `[data-act="${at.dataset.act}"]`);
+  const now = side(), at = document.activeElement?.closest?.(".side button"), again = at && !at.matches(".mark") && (at.dataset.to ? `[data-to="${at.dataset.to}"]` : at.dataset.shelf ? `[data-shelf="${at.dataset.shelf}"]` : `[data-act="${at.dataset.act}"]`);
   if (now.every((part, k) => part === tabbed[k])) return;
   const open = () => document.querySelector(".go[aria-current]"), was = open(), from = was && [was.dataset.to, was.getBoundingClientRect().top];
   ["tabs", "below"].forEach((id, k) => { if (now[k] !== tabbed[k]) $(id).innerHTML = now[k]; });
@@ -587,16 +587,17 @@ function rail() {
   // (the green plate slides from the page that was open to the one that is)
   const to = open(), way = from && to && to.dataset.to !== from[0] ? from[1] - to.getBoundingClientRect().top : 0;
   if (way && !still()) to.animate([{ transform: `translateY(${way}px)` }, { transform: "none" }], { duration: 170, easing: "cubic-bezier(.2,.7,.3,1)", pseudoElement: "::before" });
-  if (again) document.querySelector(`.side ${again}`)?.focus({ focusVisible: false });
+  if (again) document.querySelector(`.side :is(.tabs,.below) ${again}`)?.focus({ focusVisible: false });
 }
 /** the pages are laid out for the room they have: the chat takes some of it, so the window counts as that much smaller. In a small window the chat lies over the page */
 function roomy() {
-  const on = talks(), over = on && innerWidth < 1080, wide = innerWidth - (on && !over ? 152 : 0), root = document.documentElement;
+  const on = talks(), over = on && innerWidth < 1120, wide = innerWidth - (on && !over ? 196 : 0), root = document.documentElement;
   document.body.classList.toggle("talks", on);
   document.body.classList.toggle("over", over);
   for (const n of [1500, 1240, 1110, 1090, 980]) root.classList.toggle(`to${n}`, wide <= n);
-  if (!$("pull").innerHTML) $("pull").innerHTML = `<span class="slot">${icon("chat")}</span>${sign("left")}`;
-  chat.look(on && !document.hidden);
+  if (!$("pull").innerHTML) $("pull").innerHTML = `<span class="go"><span class="slot">${icon("chat")}</span><span class="end" hidden></span></span>${sign("left")}`;
+  chat.look(!document.hidden && (on || (state.mine.chatnew && !WHOLE.includes(state.page))), on && !document.hidden);
+  if (!state.mine.chatnew) $("pull").querySelector(".end").hidden = true;
 }
 /** one of the realm's pixels is a whole number of the screen's own dots, however big the launcher is drawn (src/fit.rs): so every edge stays sharp */
 function sharpen() {
@@ -977,7 +978,7 @@ function change(id, b) {
   put({ [id]: r.vibrant && id === "vsize" && v === 0 ? 50 : v, ...mine });
   if (id === "dev" && state.mine.dev) listen();
   if (id === "discord") activity();
-  if (["style", "ink", "letters"].includes(id)) dress();
+  if (["style", "ink", "letters", "chatlook", "chatsize"].includes(id)) { dress(); chat.low(); }
   if (id === "view" && v !== "all") state.view = VIEWS.indexOf(v);
   if (id === "size") ask("fit", { wish: v }).then(sharpen).catch(() => {});
   if (id === "updates" && state.mine.updates) askUpdate();
@@ -988,7 +989,7 @@ const noted = (now) => { state.discord = now; if (state.page === "settings") sho
 /** how the debug display looks lives on the Rust side: the display itself and the menu bar change it too */
 const shape = (change) => ask("meter_look", { change }).then((look) => { state.look = look; if (state.page === "settings") show("settings", true); }).catch((e) => tell(String(e)));
 /** how the player likes the launcher itself: the bar's look and colour, and the letters. All of it is the style sheet's work */
-const dress = () => Object.assign(document.body.dataset, { style: state.mine.style, ink: state.mine.ink, letters: state.mine.letters });
+const dress = () => Object.assign(document.body.dataset, { style: state.mine.style, ink: state.mine.ink, letters: state.mine.letters, chat: state.mine.chatlook, chatsize: state.mine.chatsize });
 /** once, the first time: the picture settings that suit this Mac. (Until 0.2 "high" drew at full Retina size, which was slow) */
 async function tune() {
   if (localStorage.tuned || state.me.failed || state.me.fps === undefined || state.busy) return;

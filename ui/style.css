@@ -58,7 +58,7 @@ h1,h2,h3{font-size:inherit;line-height:inherit}
 .side{position:relative;z-index:6;display:flex;flex-direction:column;height:100vh;padding:46px calc(12px + var(--p)) 12px 12px;background:linear-gradient(var(--top),var(--low));text-shadow:2px 2px 0 var(--deep);--s:34px;--row:44px}
 .side::after{content:"";position:absolute;top:0;right:0;bottom:0;width:var(--p);background:linear-gradient(var(--brand))}
 .grip{position:absolute;inset:0 0 auto;height:46px}
-.mark{display:block;flex:none;width:84px;margin:0 auto 14px;pointer-events:none}
+.mark{display:block;flex:none;width:84px;margin:0 auto 14px}.mark img{display:block;width:100%;pointer-events:none}.mark:hover img{filter:brightness(1.14)}.mark:active img{transform:translateY(var(--p))}
 .tabs{flex:1;display:flex;flex-direction:column;gap:16px;min-height:0}
 .part{display:grid;gap:4px}
 /* (no z-index on a row: its plate lies under it all, and a click on it still finds the row) */
@@ -422,20 +422,34 @@ main:has(.box)~.toast{top:200px;translate:-50% -16px}main:has(.box)~.toast.on{tr
 /* ---------------------------------------------------------------- the chat at the right. It looks as the side at the left does, and the small tab at the edge of the window pulls it out */
 .talk{display:none;position:relative;z-index:5;flex-direction:column;min-width:0;height:100vh;padding:14px 12px 12px calc(12px + var(--p));background:linear-gradient(var(--top),var(--low));text-shadow:2px 2px 0 var(--deep)}
 .talk::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:linear-gradient(var(--brand))}
-.talks{grid-template-columns:var(--side) minmax(0,1fr) 304px}.talks .talk{display:flex}.talks .pull,.whole .pull{display:none}
-.over{grid-template-columns:var(--side) minmax(0,1fr)}.over .talk{position:fixed;right:0;top:0;width:330px;z-index:20;box-shadow:-10px 0 0 #0006}
+.talks{grid-template-columns:var(--side) minmax(0,1fr) 348px}.talks .talk{display:flex}.talks .pull,.whole .pull{display:none}
+.over{grid-template-columns:var(--side) minmax(0,1fr)}.over .talk{position:fixed;right:0;top:0;width:348px;z-index:20;box-shadow:-10px 0 0 #0006}
 body:not(.still) .talk{animation:pull .16s ease-out}@keyframes pull{from{transform:translateX(40px);opacity:.3}}
-.pull{position:fixed;z-index:5;right:0;top:50%;translate:0 -50%;display:grid;justify-items:center;gap:7px;padding:8px 5px 9px 8px;background:var(--low);border:var(--p) solid;border-right:0;border-image:linear-gradient(#b45cff,#7d8ff2 50%,#58c8ff) 1;transition:padding .12s}
-.pull:hover{padding-right:13px;background:var(--top)}.pull .slot{width:38px;height:38px;padding:7px}.pull .slot .icon{width:100%;height:100%}.pull .sign{width:12px;height:14px}
-main:has(.win)~.pull{padding:12px 1px;border-right:0}main:has(.win)~.pull .slot{display:none}main:has(.win)~.pull .sign{width:10px;height:12px}
+.pull{--s:34px;--row:44px;position:fixed;z-index:5;right:0;top:50%;translate:0 -50%;display:grid;justify-items:center;gap:4px;width:64px;padding:8px 6px 9px calc(6px + var(--p));background:linear-gradient(var(--top),var(--low));text-shadow:2px 2px 0 var(--deep);box-shadow:-4px 4px 0 #0005}
+.pull::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:linear-gradient(var(--brand))}
+.pull .go{grid-template-columns:var(--s);justify-content:center;padding:0;border-radius:0}.pull .go .slot{padding:6px}.pull .go .icon{width:100%;height:100%}.pull:hover .go{background:#ffffff14}.pull:hover .slot{box-shadow:inset 0 0 0 var(--p) #fff}
+.pull .sign{width:12px;height:14px;opacity:.8}.pull:hover .sign{opacity:1}
+.pull .go .end{position:absolute;top:-4px;right:-3px;min-width:0;padding:0 5px 1px;line-height:16px;color:#1d2a18;text-shadow:none;background:#86d858}.pull .end[hidden]{display:none}
+/* its other looks are the side bar's own: a page there and this are drawn by the same rules (.go) */
+[data-style=old] .pull{background:#050508}[data-style=old] .pull::before{background:linear-gradient(var(--ice))}
+[data-style=smooth] .pull{border-radius:14px 0 0 14px;box-shadow:0 2px 12px #0006}[data-style=smooth] .pull::before{display:none}[data-style=smooth] .pull .go{border-radius:12px}[data-style=smooth] .pull .go .end{border-radius:8px}[data-style=smooth] .pull:hover .slot{box-shadow:none}
+[data-style=ore] .pull{gap:8px;box-shadow:0 0 0 2px #1b1b1d}[data-style=ore] .pull::before{display:none}[data-style=ore] .pull .go{width:44px}[data-style=ore] .pull:hover .go{background:#5b5c60}[data-style=ore] .pull:hover .slot{box-shadow:none}
+main:has(.win)~.pull{width:auto;min-width:20px;padding:10px 3px 10px calc(3px + var(--p));gap:6px;box-shadow:none}main:has(.win)~.pull .slot{display:none}main:has(.win)~.pull .go{display:contents}main:has(.win)~.pull .go .end{position:static;padding:0 3px 1px}main:has(.win)~.pull .sign{width:10px;height:12px}
 .talk .grip{position:absolute;inset:0 50px auto 0;height:30px}
 .talk .top{flex:none;position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;margin-bottom:12px;pointer-events:none}.talk .top .slot{width:44px;height:44px;padding:5px}.talk .top .slot img{width:100%;height:100%;min-height:0;object-fit:contain}.talk .top .what{display:grid;white-space:nowrap}.talk .top b{font-size:20px;line-height:22px}.talk .top .soft{color:var(--quiet)}.talk .fold{height:40px;pointer-events:auto}
-.said{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto;background:#1c1d21;border:var(--p) solid;border-color:#373737 #fff #fff #373737;text-shadow:2px 2px 0 #0e0f12;-webkit-user-select:text;user-select:text}
-.line{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;align-items:center;padding:7px 10px 9px}.line:nth-child(odd){background:#24262b}.line:first-child{margin-top:auto}
-.line b{color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.line b.staff{color:#ffd76a}.line p{grid-column:1/-1;color:#d7d9e2;overflow-wrap:anywhere}
-.tag{padding:0 7px 2px;color:#fff;line-height:20px;white-space:nowrap;text-shadow:2px 2px 0 #0006;background:linear-gradient(90deg,#4656d8,#8f9bff)}.tag.launcher{background:linear-gradient(90deg,#8a3fe0,#3fa9e8)}.tag.game{background:linear-gradient(90deg,#2f7d3f,#7cbf4f)}
+.said{--t:16px;--h:24px;flex:1;display:flex;flex-direction:column;min-height:0;padding-bottom:12px;overflow-y:auto;background:#1c1d21;border:var(--p) solid;border-color:#373737 #fff #fff #373737;text-shadow:2px 2px 0 #0e0f12;-webkit-user-select:text;user-select:text}
+[data-chatsize=big] .said{--t:20px;--h:28px}[data-chatsize=bigger] .said{--t:24px;--h:32px}
+.said>:first-child{margin-top:auto}.when{padding:18px 14px 0;text-align:center;color:#8a8e9a}
+.line{padding:16px 14px 0}.line.again{padding-top:5px}.line.again .by{display:none}.when+.line{padding-top:12px}
+.by{display:flex;align-items:center;gap:10px;margin-bottom:6px}.by b{min-width:0;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.by b.staff{color:#ffd76a}.line p{font-size:var(--t);line-height:var(--h);color:#d7d9e2;overflow-wrap:anywhere}
+.tag{flex:none;padding:0 7px 2px;color:#fff;line-height:20px;white-space:nowrap;text-shadow:2px 2px 0 #0006;background:linear-gradient(90deg,#4656d8,#8f9bff)}.tag.launcher{background:linear-gradient(90deg,#8a3fe0,#3fa9e8)}.tag.game{background:linear-gradient(90deg,#2f7d3f,#7cbf4f)}
+/* bubbles: each message on a plate of its own, one's own at the right */
+[data-chat=bubbles] .line{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start}[data-chat=bubbles] .line p{max-width:94%;padding:8px 12px 10px;background:#33353c}[data-chat=bubbles] .line.mine{justify-items:end}[data-chat=bubbles] .line.mine p{background:#4b3a86}[data-chat=bubbles] .by{max-width:100%}
+/* as in the game: one line, the name before the words, and the bar of where it was written in front */
+[data-chat=game] .line,[data-chat=game] .line.again{margin-left:10px;padding:5px 10px 5px 9px;border-left:4px solid #4656d8}[data-chat=game] .line.launcher{border-color:#8a3fe0}[data-chat=game] .line.game{border-color:#2f7d3f}[data-chat=game] .when{padding-bottom:10px}
+[data-chat=game] .line .by,[data-chat=game] .line.again .by{display:inline}[data-chat=game] .tag{display:inline-block;margin-right:8px}[data-chat=game] .by b{white-space:normal;overflow-wrap:anywhere;font-size:var(--t);line-height:var(--h)}[data-chat=game] .by b::after{content:" > ";color:#8a8e9a}[data-chat=game] .line p{display:inline}
 .talk .none{display:grid;justify-items:center;gap:8px;margin:auto;padding:16px;text-align:center}.talk .none .icon{width:36px;height:36px}.talk .none p{color:#a8acb8}
 .wrong{flex:none;margin-top:8px;padding:8px 12px;background:#33200f;color:#ffe2a8;text-shadow:none}
-.say{flex:none;display:flex;flex-wrap:wrap;gap:8px 0;margin-top:9px}.say:empty{display:none}.say .field{flex:1;width:0;padding:0 12px}.say>.btn{padding-left:12px;padding-right:12px}.say p{flex:1 1 100%;color:var(--words)}.say p~.btn,.say>.btn:only-child{flex:1 1 100%}
+.say{flex:none;display:flex;flex-wrap:wrap;gap:8px 0;margin-top:9px}.say:empty{display:none}.say .field{flex:1;width:0;padding:0 12px}.say>.btn{padding-left:12px;padding-right:12px}.say .field~.btn{display:grid;place-items:center;width:54px;padding:0}.say .field~.btn .sign{width:20px;height:22px}.say p{flex:1 1 100%;color:var(--words)}.say p~.btn,.say>.btn:only-child{flex:1 1 100%}
 /* (in a small window the chat lies over the page. The start page then keeps to what is left of it: the logo in its middle, and under it the realm and Play) */
-.over .title{left:calc((100% - 330px)/2)}.over .badge.r,.over .badge-in{display:none}.over .stack{left:20px;translate:0 0;width:calc(100% - 370px)}.over .box{grid-template-columns:minmax(0,1fr);gap:12px}.over .says:has(.into){display:none}.over .with>.btn{width:100%}
+.over .title{left:calc((100% - 348px)/2)}.over .badge.r,.over .badge-in{display:none}.over .stack{left:20px;translate:0 0;width:calc(100% - 388px)}.over .box{grid-template-columns:minmax(0,1fr);gap:12px}.over .says:has(.into){display:none}.over .with>.btn{width:100%}

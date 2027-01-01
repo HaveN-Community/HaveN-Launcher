@@ -1,4 +1,10 @@
 {
+  "0.9.11": [
+    ["chat", "the chat is open", "Talk with everybody in the realm and in our Discord. Press connect chat once to write too."],
+    ["brush", "your own chat look", "Settings, Launcher: pick how messages stand and how big the letters are."],
+    ["sparkle", "new messages", "A small number on the chat tells how many came while it was closed."],
+    ["castle", "back to play", "Press the logo at the top of the side bar."]
+  ],
   "0.9.9": [
     ["chat", "chat at the right side", "Press the small button at the right edge. The chat comes out, and the left side gets small."],
     ["cube", "is minecraft fine?", "Under its version you see: latest, needs update, corrupted or not connected."],
