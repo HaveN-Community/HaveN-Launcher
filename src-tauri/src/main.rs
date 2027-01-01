@@ -32,6 +32,7 @@ mod starts;
 mod talk;
 mod update;
 mod wardrobe;
+mod window;
 mod worlds;
 
 use engine::Engine;
@@ -400,6 +401,9 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         }
         if let Some(link) = extras.world.filter(|_| engine.can("join")).and_then(|key| engine::link_of(&key)) {
             extra.push(("HAVEN_JOIN", link));
+        }
+        if let Some(guard) = engine.can("window").then(|| window::ready(&home().join("Library/Application Support/HaveN Launcher"))).flatten() {
+            extra.push(("HAVEN_WINDOW", guard.to_string_lossy().into()));
         }
         // (the game counts as open when its own process says so; should those words ever change, after 45 seconds of quiet)
         let (mut open, since) = (false, Instant::now());

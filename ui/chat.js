@@ -2,7 +2,7 @@
 // the pages, never in them: so what somebody is typing is never lost. Each line says where it was written: in the game, in the Discord or here.
 const chat = (() => {
   const box = document.getElementById("talk"), FROM = { game: "In game", discord: "Discord", launcher: "Launcher" };
-  box.innerHTML = `<div class="grip" data-tauri-drag-region></div><div class="top"><span class="slot"><img src="art/h.png" alt=""></span><span class="what"><b>${tinted("HaveN clash", "brand")}</b><span class="soft">realm chat</span></span><button class="fold" data-act="talk" aria-label="close the chat" title="close the chat">${sign("right")}</button></div>
+  box.innerHTML = `<div class="grip" data-tauri-drag-region></div><div class="top"><span class="slot"><img src="art/h.png" alt=""></span><span class="what"><b>${tinted("HaveN clash", "brand")}</b><span class="soft">realm chat</span></span></div>
     <div class="said" role="log" aria-live="polite" aria-label="chat"></div><div class="wrong" role="status" hidden></div><form class="say"></form>`;
   const at = (c) => box.querySelector(c), said = at(".said"), form = at(".say"), wrong = at(".wrong");
   let open = false, now = null, foot = "", code = "", drawn_ = "", noted_, asked = null;
@@ -42,7 +42,7 @@ const chat = (() => {
     if (open || !Number(localStorage.chatseen)) localStorage.chatseen = last;
     const fresh = open ? 0 : now.list.filter((m) => m.n > Number(localStorage.chatseen) && !mine(m)).length, pull = document.getElementById("pull"), end = pull.querySelector(".end");
     if (end) { end.hidden = !fresh; end.textContent = fresh > 9 ? "9+" : fresh; }
-    pull.title = pull.ariaLabel = fresh ? `open the chat, ${fresh} new` : "open the chat";
+    pull.title = pull.ariaLabel = open ? "close the chat" : fresh ? `open the chat, ${fresh} new` : "open the chat";
   }
   const heard_ = (v) => { if (v && "on" in v) { now = v; draw_(); } };
   form.addEventListener("submit", async (e) => {
@@ -68,8 +68,11 @@ const chat = (() => {
     heard: heard_,
     /** the bot is asked only while the chat, or the number on its tab, is to be seen */
     async look(on, shown) {
-      const came = shown && !open;
+      const came = shown && !open, went = open && !shown;
       open = shown;
+      const pull = document.getElementById("pull");
+      pull.title = pull.ariaLabel = open ? "close the chat" : "open the chat";
+      if (went) count_();
       if (came) { count_(); said.scrollTop = said.scrollHeight; }
       if (on === asked) return;
       asked = on;
@@ -78,6 +81,6 @@ const chat = (() => {
     },
     /** its look was changed: the newest stays in sight */
     low() { said.scrollTop = said.scrollHeight; },
-    write() { (at(".field") ?? at("[data-talk]") ?? at(".fold"))?.focus({ focusVisible: false }); },
+    write() { (at(".field") ?? at("[data-talk]") ?? document.getElementById("pull"))?.focus({ focusVisible: false }); },
   };
 })();

@@ -12,11 +12,11 @@ use std::process::Command;
 use std::time::Duration;
 
 /// goes up when CHANGES or the cures (cures.rs) change: then the copy is made anew
-const ROUND: u64 = 4;
+const ROUND: u64 = 5;
 /// a copy without this change is not used
 const NEEDED: &str = "no extra backups";
 /// what it can do then, the file, the words there now, and ours
-const CHANGES: [(&str, &str, &str, &str); 5] = [
+const CHANGES: [(&str, &str, &str, &str); 6] = [
     // it keeps a backup of its settings whenever another version starts, and throws the oldest away. The same version from
     // another folder is no other version: without this the copy and Blockintosh would push the player's real backups out
     (
@@ -52,6 +52,13 @@ const CHANGES: [(&str, &str, &str, &str); 5] = [
         "wine-handoff.py",
         "haven_join):\n    command.append(haven_join)\n",
         "haven_join):\n    command.append(haven_join)\n# added by HaveN Launcher, 2026-12-30: straight into one of the player's own worlds, with the link Microsoft describes for makers\nhaven_load = env.get('HAVEN_LOAD', '')\nif not editor_uri and not haven_realm and not haven_join and haven_re.fullmatch(r'minecraft://\\?load=[A-Za-z0-9=%_-]{1,300}', haven_load):\n    command.append(haven_load)\n",
+    ),
+    // the guard for the game's window (window.rs) goes into the game beside Blockintosh's own helper, if its file is there
+    (
+        "window",
+        "wine-handoff.py",
+        "    wine_env = launcher_video.wine_environment(picker_env)\n",
+        "    wine_env = launcher_video.wine_environment(picker_env)\n    # added by HaveN Launcher, 2026-12-31: mends the window's size after full screen\n    haven_window = wine_env.pop('HAVEN_WINDOW', '')\n    if haven_window and ':' not in haven_window and Path(haven_window).is_file():\n        wine_env['DYLD_INSERT_LIBRARIES'] = ':'.join(filter(None, [wine_env.get('DYLD_INSERT_LIBRARIES'), haven_window]))\n",
     ),
 ];
 
@@ -289,10 +296,11 @@ mod tests {
             std::fs::write(app.join("Contents/Resources/backend/bundle.json"), format!(r#"{{"version":"0.7.1","build":"{build}"}}"#)).unwrap();
             // (a second change of a file stands behind the first one and finds its words there)
             for (k, (_, file, now, _)) in CHANGES.iter().enumerate() {
-                if CHANGES[..k].iter().any(|c| c.1 == *file) {
+                if CHANGES[..k].iter().any(|c| c.1 == *file && c.3.contains(now)) {
                     continue;
                 }
-                std::fs::write(scripts.join(file), if words { format!("before\n{now}after\n") } else { "other words\n".into() }).unwrap();
+                let before = CHANGES[..k].iter().any(|c| c.1 == *file).then(|| std::fs::read_to_string(scripts.join(file)).unwrap()).unwrap_or_default();
+                std::fs::write(scripts.join(file), if words { format!("{before}before\n{now}after\n") } else { "other words\n".into() }).unwrap();
             }
             app
         }
@@ -345,7 +353,7 @@ mod tests {
         let before = std::fs::read_to_string(app.join(HOST)).unwrap();
         assert!(due(&app, &place));
         make(&app, &place).unwrap();
-        assert!(can(&place, "quick") && can(&place, "realm") && can(&place, "join") && !can(&place, "fly"));
+        assert!(can(&place, "quick") && can(&place, "realm") && can(&place, "join") && can(&place, "window") && !can(&place, "fly"));
         assert!(std::fs::read_to_string(place.join(HOST)).unwrap().contains("HAVEN_MSYNC"));
         assert_eq!(std::fs::read_to_string(app.join(HOST)).unwrap(), before);
         assert!(!due(&app, &place), "it is new");
@@ -385,7 +393,7 @@ mod tests {
         let (place, since) = (r.0.join("engine"), std::time::Instant::now());
         make(from.app(), &place).unwrap();
         println!("copied in {:.1} s, can {}", since.elapsed().as_secs_f32(), told(&place)["can"]);
-        assert!(can(&place, "quick") && can(&place, "realm") && can(&place, NEEDED));
+        assert!(can(&place, "quick") && can(&place, "realm") && can(&place, "window") && can(&place, NEEDED));
         let since = std::time::Instant::now();
         prove(from.app(), &place);
         println!("tried in {:.1} s", since.elapsed().as_secs_f32());

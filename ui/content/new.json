@@ -1,4 +1,7 @@
 {
+  "0.9.12": [
+    ["cube", "full screen and back", "Minecraft's window gets its size and its buttons back. Stuck? Press Control, Command and F."]
+  ],
   "0.9.11": [
     ["chat", "the chat is open", "Talk with everybody in the realm and in our Discord. Press connect chat once to write too."],
     ["brush", "your own chat look", "Settings, Launcher: pick how messages stand and how big the letters are."],
