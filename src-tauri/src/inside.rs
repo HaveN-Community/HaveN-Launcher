@@ -135,6 +135,30 @@ pub fn word(file: &Path, key: &str, v: &str) -> Result<(), String> {
         Ok(text)
     })
 }
+/// a file the game wrote whole: many lines, each a name and a value
+pub fn healthy(text: &[u8]) -> bool {
+    std::str::from_utf8(text).is_ok_and(|t| !t.contains('\0') && t.contains("gfx_viewdistance:") && t.lines().filter(|l| l.split_once(':').is_some_and(|(k, _)| !k.is_empty() && k.bytes().all(|b| b.is_ascii_graphic()))).count() >= 30)
+}
+fn good() -> PathBuf {
+    crate::safe::folder().join("minecraft settings.txt")
+}
+/// a game ended well: how its settings were is kept, should they ever break
+pub fn remember(file: &Path) {
+    let now = std::fs::read(file).unwrap_or_default();
+    if healthy(&now) && std::fs::read(good()).ok().as_deref() != Some(&now) {
+        let _ = crate::safe::write(&good(), &now);
+    }
+}
+/// good settings from before: those of the last game, or of before the launcher's last change
+pub fn before(file: &Path) -> Option<Vec<u8>> {
+    [good(), file.with_file_name("options.before-haven-launcher.txt")].iter().filter_map(|f| std::fs::read(f).ok()).find(|t| healthy(t))
+}
+pub fn bring_back(file: &Path) -> Result<(), String> {
+    let old = before(file).ok_or("There are no settings from before.")?;
+    // (the broken one stays beside it)
+    let _ = std::fs::copy(file, file.with_file_name("options.broken.txt"));
+    crate::safe::write(file, &old).map_err(|_| "I couldn't change Minecraft's settings.".into())
+}
 fn over(file: &Path, new: impl FnOnce(&str) -> Result<String, String>) -> Result<(), String> {
     let wrong = |_| "I couldn't change Minecraft's settings.".to_string();
     let before = std::fs::read_to_string(file).map_err(wrong)?;
@@ -144,8 +168,7 @@ fn over(file: &Path, new: impl FnOnce(&str) -> Result<String, String>) -> Result
     }
     // (one copy of how it was, and never a half written file)
     std::fs::write(file.with_file_name("options.before-haven-launcher.txt"), &before).map_err(wrong)?;
-    let fresh = file.with_file_name(".options-haven-launcher.tmp");
-    std::fs::write(&fresh, after).and_then(|_| std::fs::rename(&fresh, file)).map_err(wrong)
+    crate::safe::write(file, after.as_bytes()).map_err(wrong)
 }
 
 #[cfg(test)]
@@ -158,6 +181,26 @@ mod tests {
         v.as_object().unwrap().clone()
     }
 
+    #[test]
+    fn a_broken_file_is_seen_and_comes_back() {
+        let whole: String = (0..40).map(|k| format!("word_{k}:{k}\n")).collect::<String>() + FILE;
+        assert!(healthy(whole.as_bytes()));
+        for bad in [&b""[..], FILE.as_bytes(), &vec![0u8; 5000], whole.replace("gfx_viewdistance:", "x:").as_bytes(), &[whole.as_bytes(), b"\0"].concat(), &[whole.as_bytes(), b"\xff\xfe"].concat()] {
+            assert!(!healthy(bad));
+        }
+        let r = std::env::temp_dir().join(format!("haven-options-{}", std::process::id()));
+        std::fs::create_dir_all(&r).unwrap();
+        let file = r.join("options.txt");
+        std::fs::write(&file, &whole).unwrap();
+        over(&file, |t| Ok(t.replace("gfx_msaa:2", "gfx_msaa:4"))).unwrap();
+        std::fs::write(&file, "").unwrap();
+        if !good().exists() { // (on a Mac with the launcher the kept one of the last game counts first)
+            bring_back(&file).unwrap();
+            assert_eq!(std::fs::read_to_string(&file).unwrap(), whole);
+            assert!(r.join("options.broken.txt").exists());
+        }
+        std::fs::remove_dir_all(&r).unwrap();
+    }
     #[test]
     fn reads_what_is_there() {
         assert_eq!(Value::from(read(FILE)), json!({ "distance": 80, "graphics": 1, "edges": 2, "link": false }));

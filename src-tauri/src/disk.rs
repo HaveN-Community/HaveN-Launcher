@@ -105,6 +105,8 @@ mod tests {
         let r = std::env::temp_dir().join(format!("haven-disk-{}", std::process::id()));
         std::fs::create_dir_all(r.join("one/in")).unwrap();
         std::fs::write(r.join("one/in/a"), vec![7u8; 3_000_000]).unwrap();
+        // (a busy Mac writes it a moment later, and until then it has no room on the disk)
+        std::fs::File::open(r.join("one/in/a")).unwrap().sync_all().unwrap();
         let alone = size(&r.join("one"));
         crate::own::copy(&r.join("one"), &r.join("two")).unwrap();
         let (one, two) = (size(&r.join("one")), size(&r.join("two")));

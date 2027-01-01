@@ -16,6 +16,8 @@ const day = (at) => new Date(at * 1000).toLocaleDateString("en", { day: "numeric
 function aboutWorld(w) {
   const t = state.world, copies = t?.copies ?? [];
   const copy = (c) => `<div class="row"><span class="what"><span>${ago(c.at * 1000)}</span><span class="soft">${c.hand ? "by you" : "by itself"}</span></span><span class="end acts">${btn("blue", "Bring back", `data-world-do="back" data-copy="${safe(c.id)}"`)}<button class="btn small" data-world-do="drop" data-copy="${safe(c.id)}" aria-label="throw this copy away">${sign("no")}</button></span></div>`;
+  if (w.other) return `<section class="panel one"><h2 class="name">${safe(w.name.toLowerCase())}</h2><p class="soft">another account on this mac made this world. it shows up in the game only for that one.</p><p class="soft">bring it over, and you have a copy of it in your own worlds. the first one stays where it is.</p><div class="fill list"></div>
+    <div class="foot">${btn("green", "Bring it over", 'data-world-do="over"')}</div><div class="foot">${btn("blue", "Show its folder", 'data-world-do="show"')}${btn("", "Close", `data-world="${safe(w.id)}"`)}</div></section>`;
   const list = !t ? `<div class="row soft">looking for its copies...</div>` : t.failed ? `<div class="row">${words(t.failed)}</div>` : copies.map(copy).join("") || `<div class="row soft">no copies yet.</div>`;
   return `<section class="panel one"><h2 class="name">${safe(w.name.toLowerCase())}</h2><p class="soft">${w.gone ? "you threw this world away in minecraft. its copies are still here." : `${["survival", "creative", "adventure"][w.mode] ?? "survival"}${t?.size ? `, ${inMB(t.size)}` : ""}. ${state.mine.copies ? "it is copied each time you close minecraft." : "copies are switched off in the settings."}`}</p>
     <div class="row top"><span>copies</span><span class="end">${t ? copies.length : ""}</span></div><div class="fill list">${list}</div>
@@ -29,7 +31,7 @@ async function worldDo(b) {
   if (what === "file") tell("Writing the file...");
   const c = state.world?.copies?.find((x) => x.id === copy), name = await ask("world_do", { id: w.id, what, copy, day: c ? day(c.at) : null }).catch((e) => void tell(String(e)));
   if (name === undefined || name === null) return;
-  const says = { copy: name ? "A copy is made. It stays until you throw it away." : "Nothing changed since the last copy, so that one is still good.", back: `${name} is in your worlds now.`, file: `${name} is in your Downloads.`, drop: "The copy is in your Trash." }[what];
+  const says = { copy: name ? "A copy is made. It stays until you throw it away." : "Nothing changed since the last copy, so that one is still good.", back: `${name} is in your worlds now.`, over: `${name} is in your worlds now.`, file: `${name} is in your Downloads.`, drop: "The copy is in your Trash." }[what];
   if (says) tell(says);
   if (what === "show") return;
   await look_up();
@@ -149,8 +151,10 @@ function changedSince() {
 function helps() {
   if (!state.note) return "";
   const [, name, act] = HELP.find(([says]) => says.test(state.note)) ?? [];
+  // (the third time in a few hours is no chance any more: then everything is looked at)
+  if (act === "safe" && state.ran?.fell >= 3) return `<p class="heed">It closed by itself ${state.ran.fell} times. <button data-act="checkup">check everything</button></p>`;
   if (act === "safe" && Object.keys(changedSince()).length) return `<p class="heed">You changed settings since it last ran well. <button data-act="good">take them back</button></p>`;
-  return act ? `<p class="heed">Try this: <button data-act="${act}">${name}</button></p>` : `<p class="heed">It happens again and again? <button data-act="report">make a problem report</button></p>`;
+  return act ? `<p class="heed">Try this: <button data-act="${act}">${name}</button></p>` : `<p class="heed">It happens again and again? <button data-act="checkup">check everything</button></p>`;
 }
 /** what is slow, new or known to cause trouble, all at its calm side */
 const SAFE = () => has({ graphics: Math.min(1, value(ROWS.graphics) ?? 1), distance: Math.min(128, value(ROWS.distance) ?? 128), vsync: true, rate: 0, sync: "balanced", sharp: false, scale: "off", fresh: true, quick: false });

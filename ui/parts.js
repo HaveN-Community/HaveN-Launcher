@@ -113,6 +113,7 @@ const PARTS = [
     S("mine", "quick", "glass", "faster waiting", "off if it freezes", null, null, { if: () => state.start?.engine.quick }),
     S("me", "older", "back", "older metal", "if it flickers"),
   ]]]],
+  ["check-up", "heart", []],
   ["benchmark", "glass", [["your next one", [
     S("mine", "bench", "glass", "how long", "it stops by itself", [30, 60, 120], plain({ 30: "30 seconds", 60: "1 minute", 120: "2 minutes" })),
     DO("benchcopy", "page", "copy it as text", "to ask for help", "copy", { if: () => !!state.bench?.runs.length }),
@@ -178,7 +179,7 @@ const PARTS = [
   ]]]],
 ];
 /** the list at the left, in three shelves with a name that can be folded, as those of the bar at the side. Vibrant stands above them, in none */
-const SHELVES = [[null, "", ["vibrant"]], ["set-game", "Minecraft", ["speed", "picture", "sound", "controls"]], ["set-mac", "Your Mac", ["my mac", "benchmark", "debug"]], ["set-own", "Launcher", ["start", "launcher", "discord", "more"]]];
+const SHELVES = [[null, "", ["vibrant"]], ["set-game", "Minecraft", ["speed", "picture", "sound", "controls"]], ["set-mac", "Your Mac", ["my mac", "check-up", "benchmark", "debug"]], ["set-own", "Launcher", ["start", "launcher", "discord", "more"]]];
 /** these show at once what they do, so they do not wait for the save button */
 /** how Minecraft comes, for whoever wants it back (only what is not about speed: for that there are the plans) */
 const NORMAL = { sway: 1, fov: 60, bright: 0.5, gui: 0, hud: 1, nodoll: 0, nohand: 0, hurt: 1, shake: 1, wobble: 1, dark: 1, noflash: 0, glint: 0.75, loud: 1, music: 1, blocks: 1, monsters: 1, animals: 1, players: 1, weather: 1, caves: 1, jukebox: 1, captions: 0, aloud: 0, mouse: 0.5, invert: 0, jump: 0, sneak: 0, chatback: 0.7, trusted: 1, leave: 1 };
@@ -189,6 +190,7 @@ const picks = () => `<div class="picks" data-help="out">${Object.entries(LINES).
 /** what Discord can show beside the name (activity.rs has the same names) */
 /** what else a player may type for a setting: the words of other games, of the technique, and of what is wrong */
 const ALSO = {
+  checkup: "broken crash crashes repair fix mend help error problem slow does not start sign in rosetta doctor test health",
   fov: "field of view fov zoom wide", bright: "gamma dark night brightness", gui: "gui scale hud big small", hud: "hud opacity hotbar transparent", nodoll: "paper doll figure", nohand: "hand hide f1", hurt: "damage bobbing tilt shake sick", shake: "camera shake sick", wobble: "distortion nausea portal sick", dark: "warden darkness", noflash: "flash end light epilepsy", glint: "enchantment glint shimmer",
   loud: "volume master audio sound quiet mute", music: "volume audio sound", blocks: "volume audio sound", monsters: "volume audio hostile", animals: "volume audio friendly", players: "volume audio", weather: "volume audio rain", caves: "volume audio ambient environment", jukebox: "volume audio record disc", captions: "subtitles deaf hear", aloud: "text to speech voice blind",
   mouse: "sensitivity mouse speed", invert: "invert y mouse", jump: "auto jump", sneak: "toggle crouch shift", leave: "pause focus lost alt tab", chatback: "chat background opacity", trusted: "skins trusted steve",

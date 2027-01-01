@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter};
+use crate::safe::Held;
 
 pub const KEY: &str = "Ctrl+Alt+B";
 const KEPT: usize = 12;
@@ -29,7 +30,7 @@ pub fn file() -> PathBuf {
 
 /// a game starts: what it runs with, and how long a benchmark takes (seconds)
 pub fn ready(with: Option<Map<String, Value>>, long: Option<u64>) {
-    *WITH.lock().unwrap() = Some(with.unwrap_or_default().into_iter().filter(|(k, v)| k.len() < 20 && (v.is_boolean() || v.is_number() || v.as_str().is_some_and(|s| s.len() < 80))).take(40).collect());
+    *WITH.held() = Some(with.unwrap_or_default().into_iter().filter(|(k, v)| k.len() < 20 && (v.is_boolean() || v.is_number() || v.as_str().is_some_and(|s| s.len() < 80))).take(40).collect());
     LONG.store(long.unwrap_or(60).clamp(30, 180), Ordering::SeqCst);
 }
 
@@ -107,11 +108,10 @@ fn each_in_order(all: &[(f64, f64, f64)]) -> Vec<u32> {
 }
 
 fn list(file: &Path) -> Vec<Value> {
-    std::fs::read(file).ok().and_then(|b| serde_json::from_slice::<Vec<Value>>(&b).ok()).unwrap_or_default().into_iter().filter(|r| r["fps"].is_number() && r["when"].is_number()).collect()
+    crate::safe::read::<Vec<Value>>(file).unwrap_or_default().into_iter().filter(|r| r["fps"].is_number() && r["when"].is_number()).collect()
 }
 fn write(file: &Path, all: &[Value]) {
-    let _ = file.parent().map(std::fs::create_dir_all);
-    let _ = std::fs::write(file, json!(all[all.len().saturating_sub(KEPT)..]).to_string());
+    let _ = crate::safe::keep(file, &json!(all[all.len().saturating_sub(KEPT)..]));
 }
 /// for the page and the report: the newest is the last one
 pub fn told(file: &Path) -> Value {
@@ -208,7 +208,7 @@ fn run(app: &AppHandle) -> Answer<Value> {
     }
     let mut told = sum.told().ok_or("the game told too few frames. try it once more.")?;
     // (what was changed inside Minecraft since its start is in its own file)
-    let mut with = WITH.lock().unwrap().clone().unwrap_or_default();
+    let mut with = WITH.held().clone().unwrap_or_default();
     let inside = crate::engine::Engine::place().ok().and_then(|p| crate::inside::file(&p)).and_then(|f| std::fs::read_to_string(f).ok()).map(|t| crate::inside::read(&t)).unwrap_or_default();
     with.extend(inside.into_iter().filter(|(k, _)| COUNTS.contains(&k.as_str())));
     let battery = sensors::battery();
@@ -289,7 +289,7 @@ mod tests {
         assert_eq!(list(&file).len(), 1, "what is no run is left out");
         std::fs::write(&file, "broken").unwrap();
         assert!(list(&file).is_empty());
-        std::fs::remove_file(&file).unwrap();
+        crate::safe::forget(&file);
     }
 
     /// this Mac's last games as if each had been a benchmark: cargo test real_benches -- --ignored --nocapture

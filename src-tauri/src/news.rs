@@ -84,21 +84,19 @@ fn drop_it(service: &str) -> Answer<()> {
 
 /// what the page may know: where it goes, and whether the bot is there for DMs
 pub fn look() -> Value {
-    std::fs::read(note()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null)
+    crate::safe::read(&note()).unwrap_or(Value::Null)
 }
 pub fn connect(text: &str) -> Answer<Value> {
     let l = read(text).ok_or("That is not a Discord link for messages. It begins with https://discord.com/api/webhooks/")?;
     let told = call(DISCORD, &l, "GET", "", None)?;
     let about = json!({ "name": told["name"].as_str().unwrap_or("your channel"), "bot": l.bot.is_some() });
     keep(SERVICE, &l)?;
-    let file = note();
-    let _ = file.parent().map(std::fs::create_dir_all);
-    std::fs::write(file, about.to_string()).map_err(|_| "I couldn't remember that.")?;
+    crate::safe::keep(&note(), &about).map_err(|_| "I couldn't remember that.")?;
     Ok(about)
 }
 pub fn forget() -> Answer<()> {
     drop_it(SERVICE)?;
-    let _ = std::fs::remove_file(note());
+    crate::safe::forget(&note());
     Ok(())
 }
 

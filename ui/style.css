@@ -455,3 +455,8 @@ main:has(.win)~.pull{width:auto;min-width:20px;padding:10px 3px 10px calc(3px + 
 .say{flex:none;display:flex;flex-wrap:wrap;gap:8px 0;margin-top:9px}.say:empty{display:none}.say .field{flex:1;width:0;padding:0 12px}.say>.btn{padding-left:12px;padding-right:12px}.say .field~.btn{display:grid;place-items:center;width:54px;padding:0}.say .field~.btn .sign{width:20px;height:22px}.say p{flex:1 1 100%;color:var(--words)}.say p~.btn,.say>.btn:only-child{flex:1 1 100%}
 /* (in a small window the chat lies over the page. The start page then keeps to what is left of it: the logo in its middle, and under it the realm and Play) */
 .over .title{left:calc((100% - 348px)/2)}.over .badge.r,.over .badge-in{display:none}.over .stack{left:20px;translate:0 0;width:calc(100% - 388px)}.over .box{grid-template-columns:minmax(0,1fr);gap:12px}.over .says:has(.into){display:none}.over .with>.btn{width:100%}
+/* a page that broke, and the whole launcher that did not come up */
+.win>.hurt{flex:1;min-height:0}
+/* the check-up and the servers */
+.row.bad b{color:#ffc24a}.row.tall .what .soft{line-height:20px}.row .btn{min-height:40px;padding:0 14px var(--p)}
+.foot.adds{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(110px,.5fr)}.foot.adds .field+.field{margin-left:calc(-1*var(--p))}

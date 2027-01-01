@@ -1,12 +1,10 @@
 //! The invites of the realms a player joined with this launcher: number and code, in a file only this player can read.
 
 use serde_json::{json, Map, Value};
-use std::io::Write;
-use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
 fn all(file: &Path) -> Map<String, Value> {
-    std::fs::read(file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    crate::safe::read(file).unwrap_or_default()
 }
 /// empty: none is known
 pub fn of(file: &Path, realm: &str) -> String {
@@ -18,9 +16,7 @@ pub fn keep(file: &Path, realm: &str, code: &str) {
     }
     let mut now = all(file);
     now.insert(realm.into(), code.into());
-    if let Ok(mut f) = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(file) {
-        let _ = f.write_all(json!(now).to_string().as_bytes());
-    }
+    let _ = crate::safe::keep(file, &json!(now));
 }
 
 #[cfg(test)]
@@ -38,8 +34,13 @@ mod tests {
         keep(&file, "77", "");
         assert_eq!((of(&file, "77").as_str(), of(&file, "88").as_str()), ("NeW12345", "Other1234"));
         assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600);
+        // (broken: the one from before is there. It too is for nobody else. Both broken: none is known)
+        let before = crate::safe::before(&file);
+        assert_eq!(std::fs::metadata(&before).unwrap().permissions().mode() & 0o777, 0o600);
         std::fs::write(&file, "broken").unwrap();
+        assert_eq!(of(&file, "88"), "Other1234");
+        std::fs::write(&before, "broken").unwrap();
         assert_eq!(of(&file, "77"), "");
-        let _ = std::fs::remove_file(&file);
+        crate::safe::forget(&file);
     }
 }

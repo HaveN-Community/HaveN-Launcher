@@ -71,11 +71,10 @@ fn called(name: &str) -> String {
 
 impl Room {
     fn kept(&self) -> Kept {
-        std::fs::read_to_string(self.home.join("wardrobe.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+        crate::safe::read(&self.home.join("wardrobe.json")).unwrap_or_default()
     }
     fn keep(&self, kept: &Kept) -> Answer<()> {
-        let fresh = self.home.join(".wardrobe.tmp");
-        std::fs::write(&fresh, serde_json::to_string_pretty(kept).unwrap_or_default()).and_then(|_| std::fs::rename(&fresh, self.home.join("wardrobe.json"))).map_err(|_| "I couldn't save that.".into())
+        crate::safe::write(&self.home.join("wardrobe.json"), serde_json::to_string_pretty(kept).unwrap_or_default().as_bytes()).map_err(|_| "I couldn't save that.".into())
     }
     fn file(&self, id: &str, what: &str) -> PathBuf {
         self.home.join(format!("{id}{what}.png"))

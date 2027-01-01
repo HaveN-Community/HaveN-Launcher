@@ -3,6 +3,7 @@
 mod activity;
 mod bench;
 mod calm;
+mod checkup;
 mod cinnabar;
 mod copies;
 mod cover;
@@ -13,6 +14,7 @@ mod disk;
 mod display;
 mod engine;
 mod fit;
+mod games;
 mod inside;
 mod invites;
 mod link;
@@ -27,6 +29,8 @@ mod raise;
 mod ran;
 mod ready;
 mod report;
+mod safe;
+mod servers;
 mod sensors;
 mod shaders;
 mod starts;
@@ -46,6 +50,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri::{async_runtime::spawn_blocking, AppHandle, Emitter, Manager, WebviewWindowBuilder};
+use crate::safe::Held;
 
 type Answer<T> = Result<T, String>;
 
@@ -111,10 +116,11 @@ async fn start() -> Answer<Value> {
     off_main(|| {
         calm::back();
         update::opened();
+        safe::opened();
         // (its own engine: made once, in about two seconds, and again after an update of Blockintosh. Without it, Blockintosh's)
         let _ = own::renew();
         let (mac, power) = mac::this_mac();
-        Ok(json!({ "mac": mac, "plans": mac::plans(&power), "engine": Engine::told(), "cinnabar": cinnabar::find().is_some(), "version": env!("CARGO_PKG_VERSION") }))
+        Ok(json!({ "mac": mac, "plans": mac::plans(&power), "engine": Engine::told(), "cinnabar": cinnabar::find().is_some(), "version": env!("CARGO_PKG_VERSION"), "quiet": safe::quiet() }))
     })
     .await
 }
@@ -124,11 +130,14 @@ async fn start() -> Answer<Value> {
 async fn my_worlds() -> Answer<Vec<worlds::World>> {
     off_main(|| {
         let users = engine::users()?;
-        let mut all = worlds::all(&users);
+        worlds::begin(&users);
+        let known = worlds::known();
+        let mut all = worlds::all(&users, &known);
         for w in &mut all {
             w.copies = copies::all(&copies::folder().join(&w.id)).len();
         }
         all.extend(copies::gone(&users, &copies::folder()));
+        all.extend(worlds::others(&users, &known));
         Ok(all)
     })
     .await
@@ -254,6 +263,7 @@ async fn get_engine(app: AppHandle) -> Answer<()> {
     off_main(move || {
         let (_turn, _long) = (turn, Long(app.clone()));
         ready::room_for(6)?;
+        let _alone = safe::alone(&safe::folder().join("engine.lock")).ok_or("Another launcher is working on it right now.")?;
         say(&app, "Getting the part that runs Minecraft...");
         let r = own::release();
         own::want(true)?;
@@ -312,7 +322,7 @@ async fn net_look() -> Answer<Value> {
 async fn report(about: Value, name: Option<String>) -> Answer<String> {
     off_main(move || {
         let me = home().file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        let (downloads, told) = (home().join("Downloads"), json!({ "launcher": env!("CARGO_PKG_VERSION"), "mac": mac::this_mac().0, "engine": Engine::told(), "now": ready::look(), "starts": starts::told(&starts_file()), "benchmarks": bench::told(&bench::file()), "page": about }));
+        let (downloads, told) = (home().join("Downloads"), json!({ "launcher": env!("CARGO_PKG_VERSION"), "mac": mac::this_mac().0, "engine": Engine::told(), "now": ready::look(), "starts": starts::told(&starts_file()), "benchmarks": bench::told(&bench::file()), "notes": safe::noted(), "page": about }));
         let name = report::write(&downloads, &home().join("Library/Application Support/BedrockOnMacOS/logs/launches"), &told, &[&me, name.as_deref().unwrap_or("")])?;
         let _ = Command::new("/usr/bin/open").arg("-R").arg(downloads.join(&name)).status();
         Ok(name)
@@ -325,8 +335,9 @@ fn explain(wrong: String) -> String {
     if wrong.starts_with("Microsoft") && ready::xbox_down() { "Xbox itself has a problem right now. It is not you. Please try again later.".into() } else { wrong }
 }
 
-/// what counts for this start only
-#[derive(Deserialize)]
+/// what counts for this start only. (What the page does not say is off: a page in trouble can start the game with nothing said at all)
+#[derive(Deserialize, Default)]
+#[serde(default)]
 struct Extras {
     /// fewer frames when the Mac is hot (only a newer Blockintosh can)
     cool: bool,
@@ -340,6 +351,8 @@ struct Extras {
     quick: bool,
     /// the number of the realm to start in (only the own engine)
     realm: Option<String>,
+    /// one of the servers the player wrote down (only the own engine)
+    server: Option<String>,
     /// the friend's world to start in, by its key (only the own engine)
     world: Option<String>,
     /// the folder of the player's own world to start in (only the own engine)
@@ -357,6 +370,17 @@ struct Extras {
     bench: Option<u64>,
 }
 
+/// at the end of a game, however it came to that
+struct Shut(AppHandle);
+impl Drop for Shut {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            let _ = self.0.emit("game", false);
+        }
+        OPEN.store(false, Ordering::SeqCst);
+    }
+}
+
 fn number(id: &str) -> bool {
     !id.is_empty() && id.len() <= 20 && id.bytes().all(|b| b.is_ascii_digit())
 }
@@ -367,7 +391,7 @@ fn way_in(id: String) -> std::sync::mpsc::Receiver<Value> {
         let args = [id.clone(), invites::of(&invites_file(), &id)];
         let way = Engine::or_say().and_then(|e| e.realms("door", &args)).unwrap_or_default();
         if way["awake"].is_boolean() {
-            let _ = std::fs::write(home().join("Library/Application Support/HaveN Launcher/realm-woke.json"), json!({ "awake": way["awake"], "seconds": way["seconds"], "tries": way["tries"] }).to_string());
+            let _ = safe::keep(&safe::folder().join("realm-woke.json"), &json!({ "awake": way["awake"], "seconds": way["seconds"], "tries": way["tries"] }));
         }
         let _ = done.send(way);
     });
@@ -417,6 +441,13 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         if extras.quick && engine.can("quick") {
             extra.push(("HAVEN_MSYNC", "1".to_string()));
         }
+        // (the link only where the engine takes it. The game's own list has the server in any case)
+        let mut by_hand = None;
+        if let Some(id) = &extras.server {
+            let options = Engine::place().ok().and_then(|p| inside::file(&p));
+            let link = servers::way_in(id, options.as_deref()).ok_or("This server is not in your list any more.")?;
+            if engine.own && own::takes_servers(engine.app()) { extra.push(("HAVEN_SERVER", link)) } else { by_hand = Some("now press play, then servers") }
+        }
         if let Some(link) = extras.load.as_deref().filter(|_| engine.can("load")).and_then(worlds::link) {
             extra.push(("HAVEN_LOAD", link));
         }
@@ -430,7 +461,6 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             }
         }
         // (awake, it answers while the rest is made ready, and nobody waits. Asleep, it needs up to a minute)
-        let mut by_hand = false;
         if let Some(door) = door {
             let way = door.recv_timeout(Duration::from_secs(4)).unwrap_or_else(|_| {
                 say(&app, "Waking up the realm...");
@@ -442,17 +472,21 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             match way["code"].as_str() {
                 Some(code) if engine.own && own::takes_invites(engine.app()) => extra.push(("HAVEN_INVITE", code.into())),
                 None if way["mine"] == true => return Err("Minecraft needs your realm's invite to go right in. Press Make an invite on your realm's page, then press Play again.".into()),
-                _ => by_hand = true, // (Minecraft opens its menu, and the loading screen says where the realm is)
+                _ => by_hand = Some("now press play, then realms"), // (Minecraft opens its menu, and the loading screen says where the realm is)
             }
         }
         // (the game counts as open when its own process says so; should those words ever change, after 45 seconds of quiet)
         let (mut open, since) = (false, Instant::now());
+        // (whatever goes wrong from here on: afterwards the game counts as closed again, or the launcher's window could not be closed any more)
+        let _shut = Shut(app.clone());
+        games::begins();
+        let began = std::time::SystemTime::now();
         if extras.room {
             room(true);
         }
         let to = |name: &str| extra.iter().any(|(k, _)| *k == name);
-        let to = if to("HAVEN_LOAD") { curtain::To::World } else if to("HAVEN_INVITE") || to("HAVEN_JOIN") { curtain::To::Far } else { curtain::To::Menu };
-        let cover = extras.cover.map(|name| cover::Cover::ready(&app, to, if by_hand { "now press play, then realms".into() } else { name }));
+        let to = if to("HAVEN_LOAD") { curtain::To::World } else if to("HAVEN_INVITE") || to("HAVEN_JOIN") || to("HAVEN_SERVER") { curtain::To::Far } else { curtain::To::Menu };
+        let cover = extras.cover.map(|name| cover::Cover::ready(&app, to, by_hand.map_or(name, Into::into)));
         // (the game always tells its frames, one line a second: so the debug display can come on at any time)
         let more = [(true, "--latency-trace"), (extras.apple, "--metal-hud"), (extras.buffer, "--triple-buffering")];
         let more: Vec<&str> = more.iter().filter(|(on, _)| *on).map(|(_, word)| *word).collect();
@@ -504,7 +538,18 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         }
         // (the page that asked may be gone by now: the next one is told)
         let ended = ended.map_err(|e| if open { closed(e, tight) } else { explain(e) });
-        *LAST.lock().unwrap() = json!({ "wrong": ended.as_ref().err().filter(|_| open), "long": if open { since.elapsed().as_secs() } else { 0 } });
+        let long = if open { since.elapsed().as_secs() } else { 0 };
+        if open {
+            games::over(&games::file(), long, ended.is_err());
+            // (what this game wrote itself: its settings, should they ever break, and whose folder it is)
+            if let Some(file) = Engine::place().ok().and_then(|p| inside::file(&p)).filter(|f| f.metadata().and_then(|m| m.modified()).is_ok_and(|t| t >= began)) {
+                worlds::learn(&file);
+                if ended.is_ok() {
+                    inside::remember(&file);
+                }
+            }
+        }
+        *LAST.held() = json!({ "wrong": ended.as_ref().err().filter(|_| open), "long": long });
         ended
     })
     .await
@@ -532,13 +577,15 @@ fn closed(wrong: String, tight: bool) -> String {
 #[tauri::command]
 fn how_it_ran() -> Value {
     let mut told = ran::told(&ran_file());
-    let last = LAST.lock().unwrap().take();
+    let last = LAST.held().take();
     (told["wrong"], told["long"]) = (last["wrong"].clone(), last["long"].clone());
+    (told["played"], told["fell"]) = (games::played(&games::file()), json!(games::fell(&games::file())));
     told
 }
 
 #[tauri::command]
 async fn stop() -> Answer<()> {
+    games::asked_to_end();
     off_main(|| Engine::or_say()?.ask(&["stop-game"]).map(|_| ())).await
 }
 
@@ -793,6 +840,8 @@ async fn bring_in(file: Option<PathBuf>, dev: bool) -> Answer<Vec<String>> {
                 if meter::running() {
                     return Err("Close Minecraft first.".into());
                 }
+                // (the engine does one long thing at a time: a download that began meanwhile would fail)
+                let _turn = Turn::take()?;
                 Engine::or_say()?.set(&["import-content", "--files", &file.to_string_lossy()])?;
                 Ok(vec![file.file_stem().unwrap_or_default().to_string_lossy().into_owned()])
             }
@@ -800,6 +849,38 @@ async fn bring_in(file: Option<PathBuf>, dev: bool) -> Answer<Vec<String>> {
         }
     })
     .await
+}
+
+/// files somebody opened with the launcher, until the page takes them: while the game runs they wait here, for the page may be gone
+static HANDED: Mutex<Vec<PathBuf>> = Mutex::new(vec![]);
+/// the launcher has its window. (macOS hands the file over before that, if the file is what opened the launcher: a second window must not be made then)
+static READY: AtomicBool = AtomicBool::new(false);
+fn takes(file: &Path) -> bool {
+    file.is_file() && file.extension().is_some_and(|x| ["mcworld", "mctemplate", "mcpack", "mcaddon"].iter().any(|e| x.eq_ignore_ascii_case(e)))
+}
+#[tauri::command]
+async fn handed(take: bool) -> Answer<Value> {
+    off_main(move || {
+        let (open, busy) = (meter::running(), BUSY.load(Ordering::SeqCst));
+        Ok(json!({ "open": open, "busy": busy, "files": files(take && !open && !busy) }))
+    })
+    .await
+}
+fn files(take: bool) -> Vec<PathBuf> {
+    // (a trial brings nothing into anybody's game)
+    #[cfg(debug_assertions)]
+    if std::env::var("HAVEN_TRY").is_ok() {
+        println!("the page asks for the files (take: {take}): {:?}", HANDED.held());
+        return vec![];
+    }
+    let mut all = HANDED.held();
+    if take { std::mem::take(&mut *all) } else { all.clone() }
+}
+fn hand(files: Vec<PathBuf>) -> bool {
+    let mut all = HANDED.held();
+    let new: Vec<PathBuf> = files.into_iter().filter(|f| takes(f) && !all.contains(f)).take(20).collect();
+    all.extend(new.iter().cloned());
+    !new.is_empty()
 }
 
 /// the shader packs. The game reads its list when it starts and writes it when it ends, so it is changed only while the game is closed
@@ -1011,6 +1092,7 @@ fn try_rest(app: AppHandle) {
 }
 
 fn main() {
+    safe::watch();
     let context = tauri::generate_context!();
     #[cfg(debug_assertions)]
     let quiet = std::env::var("HAVEN_TRY").is_ok();
@@ -1042,7 +1124,12 @@ fn main() {
         })
         .setup(|app| {
             menu_bar(app)?;
-            talk::start(app.handle().clone());
+            // (it ended twice before its page was there: then without the chat, and with its window where a new one goes)
+            if safe::opening() {
+                fit::anew();
+            } else {
+                talk::start(app.handle().clone());
+            }
             // (another program may have this shortcut: then the menu is still there)
             let _ = app.global_shortcut().register("Ctrl+Alt+D");
             // (its window is made unseen, see tauri.conf.json: first it goes to its place)
@@ -1064,9 +1151,10 @@ fn main() {
                 Ok(_) => try_rest(app.handle().clone()),
                 Err(_) => {}
             }
+            READY.store(true, Ordering::SeqCst);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![talk::talk_now, talk::talk_say, talk::talk_join, game_open, whole, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![safe::oops, safe::mine_look, safe::mine_keep, checkup::check, checkup::check_fix, handed, servers::servers, servers::server_look, servers::server_add, servers::server_drop, talk::talk_now, talk::talk_say, talk::talk_join, game_open, whole, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {
@@ -1079,6 +1167,7 @@ fn main() {
                 cover::end(app);
             }
             tauri::RunEvent::Exit => {
+                safe::opened();
                 engine::stop_load();
                 display::end();
                 cover::end(app);
@@ -1086,6 +1175,36 @@ fn main() {
                 calm::back();
             }
             tauri::RunEvent::Reopen { .. } => come_back(app),
+            // (a world or a pack was double-clicked, or dropped on the launcher in the Dock. The page may not be there yet: it asks when it is)
+            tauri::RunEvent::Opened { urls } => {
+                #[cfg(debug_assertions)]
+                println!("opened with {} files, ready: {}", urls.len(), READY.load(Ordering::SeqCst));
+                if hand(urls.iter().filter_map(|u| u.to_file_path().ok()).collect()) && READY.load(Ordering::SeqCst) {
+                    come_back(app);
+                    let _ = app.emit("handed", ());
+                }
+            }
             _ => {}
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn opened_files_wait_until_they_can_go_in() {
+        let p = std::env::temp_dir().join(format!("haven-handed-{}", std::process::id()));
+        std::fs::create_dir_all(p.join("folder.mcpack")).unwrap();
+        for name in ["a.mcworld", "B.MCPACK", "c.txt", "d"] {
+            std::fs::write(p.join(name), "x").unwrap();
+        }
+        assert!(hand(["a.mcworld", "c.txt", "d", "gone.mcpack", "folder.mcpack"].map(|n| p.join(n)).to_vec()));
+        assert!(!hand(vec![p.join("a.mcworld")]), "twice the same is once");
+        assert!(hand(vec![p.join("B.MCPACK")]));
+        assert_eq!(files(false).len(), 2);
+        assert_eq!(files(true), [p.join("a.mcworld"), p.join("B.MCPACK")]);
+        assert!(files(true).is_empty());
+        std::fs::remove_dir_all(&p).unwrap();
+    }
 }

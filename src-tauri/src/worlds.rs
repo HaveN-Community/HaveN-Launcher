@@ -1,6 +1,7 @@
 //! The player's own worlds, as Minecraft keeps them: a folder each, with its name, its picture and when it was played last.
 use serde::Serialize;
-use std::path::Path;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 #[derive(Serialize)]
 pub struct World {
@@ -15,6 +16,8 @@ pub struct World {
     /// how many copies of it there are (copies.rs), and whether only they are left
     pub copies: usize,
     pub gone: bool,
+    /// it belongs to another account on this Mac: the one that plays now does not see it in the game
+    pub other: bool,
 }
 
 /// a number out of level.dat: the kind of value, how long its name is, the name, then the number, its smallest part first
@@ -54,29 +57,90 @@ pub fn read_as(folder: &Path, id: &str) -> Option<World> {
         face: face.map(|b| format!("data:image/jpeg;base64,{}", base64::Engine::encode(&base64::engine::general_purpose::STANDARD, b))),
         copies: 0,
         gone: false,
+        other: false,
         id,
     })
 }
 /// where one of them lies: of the account that has it. None: it is not there (any more)
-pub fn find(users: &Path, id: &str) -> Option<std::path::PathBuf> {
+pub fn find(users: &Path, id: &str) -> Option<PathBuf> {
     let of = |u: std::fs::DirEntry| u.path().join("games/com.mojang/minecraftWorlds").join(id);
     std::fs::read_dir(users).ok().filter(|_| fine(id))?.flatten().filter(|u| u.file_name() != "Shared").map(of).find(|w| w.join("level.dat").is_file())
 }
-/// where a new one goes: beside the worlds of the account that played last
-pub fn shelf(users: &Path) -> Option<std::path::PathBuf> {
-    let last = all(users).into_iter().next().and_then(|w| find(users, &w.id)).and_then(|w| w.parent().map(Path::to_path_buf));
-    let one = || std::fs::read_dir(users).ok()?.flatten().filter(|u| u.file_name() != "Shared").map(|u| u.path().join("games/com.mojang")).find(|p| p.is_dir()).map(|p| p.join("minecraftWorlds"));
-    last.or_else(one)
+/// The game keeps a folder for each account, and its name does not say whose it is. So the launcher learns it: whose game just ended, and which folder
+/// was written then. Both stay on this Mac, and are in no report
+#[derive(Default)]
+pub struct Known {
+    homes: BTreeMap<String, String>,
+    who: Option<String>,
+}
+fn homes_file() -> PathBuf {
+    crate::safe::folder().join("homes.json")
+}
+/// what is known, and who is signed in right now
+pub fn known() -> Known {
+    Known { homes: crate::safe::read(&homes_file()).unwrap_or_default(), who: crate::engine::who().map(|w| mark(&w)) } // (nobody signed in, or not known: the one that played last)
+}
+/// (FNV-1a: short, and the same in every version of the launcher)
+fn mark(who: &str) -> String {
+    format!("{:016x}", who.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3)))
+}
+/// a game ended. options: the settings it just wrote, in the folder of whoever played
+pub fn learn(options: &Path) {
+    let folder = options.ancestors().nth(4).and_then(|u| u.file_name()).map(|n| n.to_string_lossy().into_owned());
+    if let (Some(folder), Some(who)) = (folder.filter(|f| f != "Shared"), crate::engine::who()) {
+        let mut homes: BTreeMap<String, String> = crate::safe::read(&homes_file()).unwrap_or_default();
+        if learned(&mut homes, folder, mark(&who)) {
+            let _ = crate::safe::keep(&homes_file(), &serde_json::json!(homes));
+        }
+    }
+}
+/// The first time, before any game: with one folder there, it is taken to be that of whoever is signed in. (If that is wrong, their first game puts it right)
+pub fn begin(users: &Path) {
+    let folders: Vec<PathBuf> = std::fs::read_dir(users).into_iter().flatten().flatten().filter(|u| u.file_name() != "Shared" && u.path().join("games/com.mojang").is_dir()).map(|u| u.path()).collect();
+    if let ([one], false) = (folders.as_slice(), homes_file().exists()) {
+        learn(&one.join("games/com.mojang/minecraftpe/options.txt"));
+    }
+}
+fn learned(homes: &mut BTreeMap<String, String>, folder: String, who: String) -> bool {
+    if homes.get(&folder) == Some(&who) {
+        return false;
+    }
+    homes.retain(|_, w| *w != who);
+    homes.insert(folder, who);
+    true
 }
 
-/// the worlds of the account that played last ("Shared" belongs to nobody), the last played first
-pub fn all(users: &Path) -> Vec<World> {
+type Home = (PathBuf, Vec<World>);
+/// Every account's folder with its worlds, the last played first. The first of the two: the one that is signed in. None: it has none yet, and all that
+/// are there belong to others. (Not learned yet: then it is the one that played last, of those that belong to nobody else)
+fn homes(users: &Path, known: &Known) -> (Option<Home>, Vec<Home>) {
     let inside = |p: &Path| std::fs::read_dir(p).into_iter().flatten().flatten().map(|e| e.path()).collect::<Vec<_>>();
-    let mut every: Vec<Vec<World>> = inside(users).iter().filter(|u| !u.ends_with("Shared")).map(|u| inside(&u.join("games/com.mojang/minecraftWorlds")).iter().filter_map(|w| read(w)).collect()).collect();
-    for w in &mut every {
-        w.sort_by_key(|w| std::cmp::Reverse(w.played));
-    }
-    every.into_iter().max_by_key(|w| w.first().map_or(0, |w| w.played)).unwrap_or_default()
+    let mut every: Vec<Home> = inside(users).into_iter().map(|u| u.join("games/com.mojang")).filter(|p| p.is_dir() && !p.starts_with(users.join("Shared"))).map(|p| {
+        let mut worlds: Vec<World> = inside(&p.join("minecraftWorlds")).iter().filter_map(|w| read(w)).collect();
+        worlds.sort_by_key(|w| std::cmp::Reverse(w.played));
+        (p, worlds)
+    }).collect();
+    every.sort_by_key(|(_, w)| std::cmp::Reverse(w.first().map_or(0, |w| w.played)));
+    let of = |p: &Path| p.strip_prefix(users).ok().and_then(|p| p.iter().next()).and_then(|n| known.homes.get(n.to_string_lossy().as_ref()));
+    let mine = match &known.who {
+        Some(who) => every.iter().position(|(p, _)| of(p) == Some(who)).or_else(|| every.iter().position(|(p, _)| of(p).is_none())),
+        None => (!every.is_empty()).then_some(0),
+    };
+    (mine.map(|k| every.remove(k)), every)
+}
+/// where a new one goes: beside the worlds of whoever is signed in. None: the game has no folder for them yet
+pub fn shelf(users: &Path, known: &Known) -> Option<PathBuf> {
+    homes(users, known).0.map(|(p, _)| p.join("minecraftWorlds"))
+}
+/// the worlds of whoever is signed in ("Shared" belongs to nobody), the last played first
+pub fn all(users: &Path, known: &Known) -> Vec<World> {
+    homes(users, known).0.map(|(_, w)| w).unwrap_or_default()
+}
+/// those of the other accounts: whoever signs in with another one thinks their worlds are lost
+pub fn others(users: &Path, known: &Known) -> Vec<World> {
+    let (mine, others) = homes(users, known);
+    let mine = mine.map(|(_, w)| w).unwrap_or_default();
+    others.into_iter().flat_map(|(_, w)| w).filter(|w| !mine.iter().any(|m| m.id == w.id)).map(|w| World { other: true, ..w }).collect()
 }
 
 #[cfg(test)]
@@ -102,9 +166,28 @@ mod tests {
         make("1", ".import-x", "Half", 999, 0);
         // (one that came in as a file: the engine names its folder after the file)
         make("1", "My World (2).v1-0a1b2c3d4e5f", "From a file", 150, 0);
-        let (all, there, no, shelf) = (all(&p), find(&p, "aB+c="), find(&p, "../1"), shelf(&p));
+        let none = Known::default();
+        let names = |w: &[World]| w.iter().map(|w| w.name.clone()).collect::<Vec<_>>();
+        let (all, other, there, no, shelf) = (all(&p, &none), others(&p, &none), find(&p, "aB+c="), find(&p, "../1"), shelf(&p, &none));
+        // (the second account is signed in, though the first one played last)
+        let mut homes = BTreeMap::new();
+        let as_ = |homes: &BTreeMap<String, String>, who: &str| Known { homes: homes.clone(), who: Some(who.into()) };
+        assert_eq!(names(&super::all(&p, &as_(&homes, "b"))).len(), 3, "nothing learned yet: the one that played last");
+        assert!(learned(&mut homes, "1".into(), "a".into()) && !learned(&mut homes, "1".into(), "a".into()));
+        assert_eq!(names(&super::all(&p, &as_(&homes, "b"))), ["Other account"], "the only one that belongs to nobody else");
+        assert_eq!(names(&others(&p, &as_(&homes, "b"))).len(), 3);
+        assert_eq!(super::shelf(&p, &as_(&homes, "b")), Some(p.join("2/games/com.mojang/minecraftWorlds")));
+        assert!(learned(&mut homes, "2".into(), "b".into()));
+        assert_eq!((names(&super::all(&p, &as_(&homes, "a"))).len(), names(&super::all(&p, &as_(&homes, "b"))).len()), (3, 1));
+        // (a third one has nothing here yet: all of them belong to others, and nothing goes into their folders)
+        assert_eq!((super::all(&p, &as_(&homes, "c")).len(), others(&p, &as_(&homes, "c")).len(), super::shelf(&p, &as_(&homes, "c"))), (0, 4, None));
+        // (an account has one folder: should the game make it a new one, the old one is free again)
+        assert!(learned(&mut homes, "3".into(), "a".into()));
+        assert_eq!(homes.len(), 2);
         let _ = std::fs::remove_dir_all(&p);
         assert_eq!(all.iter().map(|w| (w.name.as_str(), w.mode, w.played)).collect::<Vec<_>>(), [("New", 1, 200_000), ("From a file", 0, 150_000), ("Old", 0, 100_000)]);
+        assert_eq!(other.iter().map(|w| (w.name.as_str(), w.other)).collect::<Vec<_>>(), [("Other account", true)]);
+        assert!(all.iter().all(|w| !w.other));
         assert_eq!((there, no), (Some(p.join("1/games/com.mojang/minecraftWorlds/aB+c=")), None));
         assert_eq!(shelf, Some(p.join("1/games/com.mojang/minecraftWorlds")));
         assert_eq!(link("aB+c=").as_deref(), Some("minecraft://?load=aB%2Bc="));
@@ -117,7 +200,7 @@ mod tests {
     #[ignore = "needs worlds"]
     fn real_worlds() {
         let since = std::time::Instant::now();
-        let all = all(&crate::engine::Engine::place().unwrap().ancestors().nth(3).unwrap().to_path_buf());
+        let all = all(&crate::engine::Engine::place().unwrap().ancestors().nth(3).unwrap().to_path_buf(), &known());
         println!("{} worlds in {:?}", all.len(), since.elapsed());
         for w in &all {
             println!("mode {} played {} picture {} link {}", w.mode, w.played, w.face.is_some(), link(&w.id).is_some());

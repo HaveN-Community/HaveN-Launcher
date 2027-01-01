@@ -21,6 +21,10 @@ How the launcher works inside. Just want to play? Go back to the [front page](..
 - **Pictures:** everything taken in the game with F2, to look at, copy or throw into the Mac's trash
 - **It renews itself:** at most every 20 hours the launcher reads `latest.json` of the newest release on GitHub. Nothing about the player goes with it. The new version is checked (size, checksum, signature, version), and changes place with the old one in one step when the player presses it. The one from before is kept and comes back by itself if the new one does not open
 - **Repair, safe settings, room on the disk:** looks at every file of Minecraft and gets the same version again if some are broken; settings that run anywhere, for a game that closes by itself; old versions and left-over files, with their size
+- **Check-up:** looks at nine things one after the other (the Mac, the engine, Minecraft's files, the sign-in, the internet, Minecraft's settings, the worlds, the shader pack, the last games) and offers one button for what it can repair. It changes nothing by itself
+- **Your own servers:** a list the player writes. Each is asked how many play there, in the old way (UDP) and the new one (`/v1/join`) at once. Play goes in with Minecraft's own connect link, and the server is written into the game's own list too, should the link lead nowhere
+- **Worlds of another account** on the same Mac are shown with the copies of worlds, and a copy of one can be brought over. Worlds and packs that are double-clicked in Finder go into Minecraft; while it runs, they wait
+- **It keeps itself whole:** its small files are written whole or not at all, each with the one from before beside it; programs that are asked something have a deadline; a page that breaks says so and the others go on; after two openings that ended too soon the third one is quiet, without the chat
 - **It fits the window:** everything is drawn bigger or smaller with the window, and by hand under settings, launcher
 - **A look before you play:** says so when low power mode, a full memory, a full disk or an empty battery will make the game slow
 - **Problem report:** a file about the last start in Downloads, without names, accounts, addresses or codes. It is sent nowhere
@@ -68,6 +72,9 @@ python3 -m http.server 8461 --directory ui
 | `src-tauri/src/worlds.rs`, `copies.rs` | the player's own worlds, to jump back in, and their copies |
 | `src-tauri/src/photos.rs`, `disk.rs` | the pictures from the game, the room on the disk |
 | `src-tauri/src/update.rs`, `update.sh` | how the launcher renews itself. `bash docs/make/latest.sh <zip>` writes the file it reads |
+| `src-tauri/src/safe.rs`, `ui/safe.js` | what keeps the launcher whole: files, locks, deadlines, the quiet opening, pages that break |
+| `src-tauri/src/checkup.rs`, `ui/check.js` | the check-up, files opened from Finder, and how long one played (`games.rs`) |
+| `src-tauri/src/servers.rs`, `ui/servers.js` | the player's own servers |
 | `src-tauri/src/cover.rs`, `curtain.rs`, `ui/cover.*` | our loading screen over the game, and when it comes and goes |
 | `src-tauri/src/cinnabar.rs` | Cinnabar, switched off for now (`CINNABAR` in `ui/app.js`) |
 | `src-tauri/src/ready.rs`, `report.rs` | the look before playing, the problem report |
@@ -88,6 +95,8 @@ python3 -m http.server 8461 --directory ui
 | `docs/pictures/`, `docs/make/` | the pictures of the front page, and how to take them again: `bash docs/make/make.sh` |
 
 To try a part for a few seconds without anything on your screen, with what it does written in the terminal: `cd src-tauri && HAVEN_TRY=display cargo run` (or `cover`, or `rest` for the pages and the window that rests while the game runs). To look at the debug display's drawings: `HAVEN_FACES=/some/folder cargo test pictures -- --ignored`. Its letters come from `docs/make/letters.py`
+
+To look at every page in every state at five sizes: `python3 -m http.server 8475` in the folder of the launcher, open `http://localhost:8475/docs/make/sweep.html`, and in its console `await sweep()`. It tells script errors, cut words, buttons on top of each other, missing pictures and more, in about four minutes. Change no files while it runs. `await press()` presses every button of every page once; `await press(undefined, "fail")` and `await press(undefined, "null")` do it while every question goes wrong or gets no answer.
 
 **When the realm opens:** put its code into `ui/content/realm.json` (`"code"`), and its number (`"id"`), so that the launcher knows which of a player's realms it is.
 **When a chapter opens:** put its text into `season.json` and `book.json`.

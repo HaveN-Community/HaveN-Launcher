@@ -57,7 +57,7 @@ const chat = (() => {
   });
   form.addEventListener("click", async (e) => {
     const what = e.target.closest("[data-talk]")?.dataset.talk;
-    if (what === "copy") { await navigator.clipboard.writeText(code); return tell_("Copied! In our Discord type /chat, then paste it."); }
+    if (what === "copy") return copied(code, "Copied! In our Discord type /chat, then paste it.", tell_);
     if (what !== "join") return;
     const got = await ask("talk_join").catch(() => ({ wrong: "That did not work." }));
     if (got?.code) { code = got.code; draw_(); } else tell_(got?.wrong ?? "That did not work.");

@@ -1,7 +1,7 @@
 // The settings' benchmark part: what a minute of play measured (bench.rs), in words a player understands, and beside it the runs from before.
 // Everything here is only shown. The numbers come from the launcher, which writes down what the game's own engine tells each second.
 
-const lookBench = async () => { state.bench = await ask("bench").catch(() => ({ runs: [], starts: [], last: null })); if (state.page === "settings" && state.part === "benchmark" && !state.find) show("settings", true); };
+const lookBench = async () => { state.bench = (await ask("bench").catch(() => null)) ?? { runs: [], starts: [], last: null }; if (state.page === "settings" && state.part === "benchmark" && !state.find) show("settings", true); };
 /** what a benchmark remembers about the settings, by the names of their rows */
 const NOTED = ["graphics", "distance", "rate", "vsync", "sync", "scale", "sharp", "edges", "vsize", "vfar", "shadows", "fog", "mirror", "lamps", "vclouds", "half", "own", "draw", "quick"];
 const noteDown = () => Object.fromEntries([...NOTED.map((id) => [id, value(ROWS[id])])].filter(([, v]) => v !== undefined && v !== null));
@@ -76,8 +76,7 @@ function started(all = []) {
 async function copyBench() {
   const runs = [...(state.bench?.runs ?? [])].reverse(), m = state.start?.mac, r = runs[Math.min(state.run, runs.length - 1)];
   if (!r) return tell("There is no benchmark yet.");
-  await navigator.clipboard.writeText([`HaveN Launcher ${state.start.version}, benchmark of ${Math.round(r.seconds)} seconds`, `${m.chip}, ${m.memory} GB, ${hz()} Hz`, `${r.fps} fps, ${r.low} fps when slow, longest stop ${seconds_(r.worst)}, ${r.over100} short stops, ${r.over500} freezes`, ranWith(r.with)].join("\n"));
-  tell("Copied! You can paste it into a message.");
+  return copied([`HaveN Launcher ${state.start.version}, benchmark of ${Math.round(r.seconds)} seconds`, `${m.chip}, ${m.memory} GB, ${hz()} Hz`, `${r.fps} fps, ${r.low} fps when slow, longest stop ${seconds_(r.worst)}, ${r.over100} short stops, ${r.over500} freezes`, ranWith(r.with)].join("\n"), "Copied! You can paste it into a message.");
 }
 async function dropBench(b) {
   if (!b.dataset.sure) { b.dataset.sure = 1; return void tell("Press it once more, and all benchmarks are forgotten."); }

@@ -81,7 +81,7 @@ That is it. Have fun!
 | **Friends**<br>See who is online and who is playing<br><img src="docs/pictures/friends.jpg" alt="Friends"> | **Settings**<br>One click finds the best choice for your Mac<br><img src="docs/pictures/settings.jpg" alt="Settings"> |
 | **Realms**<br>HaveN Clash and your own realms<br><img src="docs/pictures/realm.jpg" alt="Realms"> | **Season 1**<br>The story and the people of the island<br><img src="docs/pictures/story.jpg" alt="Season 1"> |
 
-Also in there: a dressing room for your skins and capes, shader packs with a warning when one is too strong for your Mac, a benchmark, a search in the settings, copies of your worlds that you can bring back, your pictures from the game, a repair button for Minecraft, and a debug display for the game.
+Also in there: a dressing room for your skins and capes, shader packs with a warning when one is too strong for your Mac, a benchmark, a search in the settings, copies of your worlds that you can bring back, your pictures from the game, a list of your own servers with how many play there, a check-up that looks at everything and repairs it, and a debug display for the game. Double-click a world or a pack, and it goes into Minecraft.
 
 The HaveN Clash realm is not open yet. The launcher says so when it is.
 
@@ -91,10 +91,10 @@ The HaveN Clash realm is not open yet. The launcher says so when it is.
 |---|---|
 | Your Mac says the app was not opened | Do [step 4](#4-press-open-anyway) |
 | There is no Open Anyway button | Open the launcher once more, press Done, and look again. The button goes away after about an hour |
-| Minecraft does not start | In the launcher's settings, under **more**, press **repair Minecraft** |
+| Minecraft does not start | In the launcher's settings, open **check-up** and press **Check everything**. What is broken gets a button that repairs it |
 | Minecraft is slow | In the launcher's settings, press **Best for my Mac** |
 | Minecraft closes by itself | In the launcher's settings, open **more** and press **safe settings**. If that does not help, press **repair Minecraft** |
-| A world is broken or gone | In the launcher's settings, under **start**, open **bring a world back** and click the world. **Bring back** makes a new world out of a copy |
+| A world is broken or gone | In the launcher's settings, under **start**, open **bring a world back** and click the world. **Bring back** makes a new world out of a copy. Worlds of another account on your Mac are there too |
 | Something else | [Tell us here](https://github.com/HaveN-Community/HaveN-Launcher/issues). Everybody can read it, so leave out passwords and codes |
 
 **New version?** From 0.8.0 on, the launcher gets it by itself: press **New launcher** at the side when it shows up. Before that, download it the same way and replace the old one. Your worlds stay.

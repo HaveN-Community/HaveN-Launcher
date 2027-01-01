@@ -40,11 +40,11 @@ impl Start {
         }
         all.push(steps);
         let from = all.len().saturating_sub(KEPT);
-        let _ = std::fs::write(file, json!(all[from..]).to_string());
+        let _ = crate::safe::keep(file, &json!(all[from..]));
     }
 }
 fn list(file: &Path) -> Vec<Value> {
-    std::fs::read(file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    crate::safe::read(file).unwrap_or_default()
 }
 /// for the report
 pub fn told(file: &Path) -> Value {
@@ -77,7 +77,9 @@ mod tests {
         }
         assert_eq!(list(&file).len(), KEPT);
         std::fs::write(&file, "broken").unwrap();
+        assert_eq!(list(&file).len(), KEPT, "what it held before");
+        std::fs::write(crate::safe::before(&file), "broken").unwrap();
         assert_eq!(told(&file), json!([]));
-        std::fs::remove_file(&file).unwrap();
+        crate::safe::forget(&file);
     }
 }

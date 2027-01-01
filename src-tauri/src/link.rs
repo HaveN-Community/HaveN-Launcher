@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tungstenite::handshake::server::{ErrorResponse, Request, Response};
 use tungstenite::{accept_hdr, Error, Message};
+use crate::safe::Held;
 
 pub const PORT: u16 = 19135;
 type Tell = Arc<dyn Fn(Value) + Send + Sync>;
@@ -45,7 +46,7 @@ fn talk(stream: TcpStream, line: &Mutex<Option<Sender<String>>>, tell: &Tell) {
     let Ok(mut socket) = accept_hdr(stream, only_the_game) else { return };
     let _ = socket.get_ref().set_read_timeout(Some(Duration::from_millis(150)));
     let (send, mine) = channel::<String>();
-    *line.lock().unwrap() = Some(send);
+    *line.held() = Some(send);
     tell(json!({ "on": true }));
     loop {
         if mine.try_iter().any(|command| socket.send(Message::text(ask(&command))).is_err()) {
@@ -63,18 +64,18 @@ fn talk(stream: TcpStream, line: &Mutex<Option<Sender<String>>>, tell: &Tell) {
             Err(_) => break,
         }
     }
-    *line.lock().unwrap() = None;
+    *line.held() = None;
     tell(json!({ "on": false }));
 }
 
 impl Link {
     pub fn on(&self) -> bool {
-        self.line.lock().unwrap().is_some()
+        self.line.held().is_some()
     }
 
     /// starts to listen, once; stays for as long as the launcher is open
     pub fn listen(&self, port: u16, tell: impl Fn(Value) + Send + Sync + 'static) -> Result<(), String> {
-        let mut open = self.open.lock().unwrap();
+        let mut open = self.open.held();
         if *open {
             return Ok(());
         }
@@ -93,7 +94,7 @@ impl Link {
 
     /// `all`: the packs' looks too; the world is entered anew for it
     pub fn reload(&self, all: bool) -> Result<(), String> {
-        let line = self.line.lock().unwrap();
+        let line = self.line.held();
         line.as_ref().and_then(|l| l.send(if all { "reload all" } else { "reload" }.into()).ok()).ok_or(format!("Minecraft is not connected. Type /connect localhost:{PORT} in its chat."))
     }
 }

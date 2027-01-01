@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicPtr, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use crate::safe::Held;
 
 pub const NAME: &str = "cover";
 /// what it says now: the page asks for it when it opens
@@ -30,7 +31,7 @@ impl Cover {
     pub fn ready(app: &AppHandle, to: To, name: String) -> Cover {
         let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
         close(app);
-        *NOW.lock().unwrap() = json!({ "name": name.chars().take(60).collect::<String>(), "far": 20, "says": "Opening Minecraft...", "menu": to == To::Menu });
+        *NOW.held() = json!({ "name": name.chars().take(60).collect::<String>(), "far": 20, "says": "Opening Minecraft...", "menu": to == To::Menu });
         let made = WebviewWindowBuilder::new(app, NAME, WebviewUrl::App("cover.html".into())).title("HaveN is loading").inner_size(960.0, 600.0).decorations(false).resizable(false).focused(false).visible(false).accept_first_mouse(true).shadow(false).background_color(tauri::window::Color(5, 5, 8, 255)).build();
         if let Ok(w) = made {
             let _ = app.run_on_main_thread(move || over_everything(&w));
@@ -128,14 +129,14 @@ fn over_everything(window: &tauri::WebviewWindow) {
 
 fn show(app: &AppHandle, step: Step) {
     match step {
-        Step::Cover => stand(app, *LAST.lock().unwrap()),
+        Step::Cover => stand(app, *LAST.held()),
         Step::At(place) => {
-            *LAST.lock().unwrap() = Some(place);
+            *LAST.held() = Some(place);
             stand(app, Some(place));
         }
         Step::Far(far, says) => {
             let now = {
-                let mut now = NOW.lock().unwrap();
+                let mut now = NOW.held();
                 (now["far"], now["says"]) = (json!(far), json!(says));
                 now.clone()
             };
@@ -200,7 +201,7 @@ fn close(app: &AppHandle) {
 
 #[tauri::command]
 pub fn cover_now() -> Value {
-    NOW.lock().unwrap().clone()
+    NOW.held().clone()
 }
 /// the player wants to see the game now
 #[tauri::command]
@@ -216,7 +217,7 @@ pub fn try_it(app: AppHandle) {
     use std::io::Write;
     std::thread::spawn(move || {
         let far = [-9000.0, -9000.0, 1200.0, 750.0];
-        *LAST.lock().unwrap() = Some(far);
+        *LAST.held() = Some(far);
         let log = std::env::temp_dir().join(format!("haven-cover-{}.log", std::process::id()));
         let say = |l: &str| writeln!(std::fs::OpenOptions::new().append(true).open(&log).unwrap(), "{l}").unwrap();
         let there = || app.get_webview_window(NAME).map(|w| (w.is_visible().unwrap_or(false), w.outer_position().map(|p| p.x).ok(), w.inner_size().map(|s| (s.width, s.height)).ok()));

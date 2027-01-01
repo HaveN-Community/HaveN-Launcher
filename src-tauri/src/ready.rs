@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::process::Command;
 
 fn read(program: &str, args: &[&str]) -> String {
-    Command::new(program).args(args).output().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default()
+    crate::safe::output(Command::new(program).args(args), std::time::Duration::from_secs(20)).map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default()
 }
 const GB: u64 = 1 << 30;
 

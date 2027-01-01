@@ -64,11 +64,10 @@ fn folder() -> PathBuf {
     crate::home().join("Library/Application Support/HaveN Launcher")
 }
 fn kept() -> Kept {
-    std::fs::read(folder().join("update.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    crate::safe::read(&folder().join("update.json")).unwrap_or_default()
 }
 fn keep(k: &Kept) {
-    let _ = std::fs::create_dir_all(folder());
-    let _ = std::fs::write(folder().join("update.json"), json!(k).to_string());
+    let _ = crate::safe::keep(&folder().join("update.json"), &json!(k));
 }
 fn ask() -> Option<News> {
     let list = format!("{PAGE}/download/latest.json");

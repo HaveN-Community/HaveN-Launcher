@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter};
+use crate::safe::Held;
 
 /// the number of HaveN's application at Discord: public, as in every invite of its bot. Empty: Discord is not asked at all
 const APPLICATION: &str = include_str!("discord-application.txt");
@@ -140,7 +141,7 @@ fn now() -> u64 {
 
 /// what the player wants right now (a copy: nobody has to wait for the lock while Discord is slow)
 fn wished() -> Option<Wish> {
-    WISH.lock().unwrap().clone().filter(|w| w.on)
+    WISH.held().clone().filter(|w| w.on)
 }
 /// keeps Discord told until it is not wanted any more. `open`: is Minecraft open?
 fn run(application: &str, places: &[PathBuf], open: impl Fn() -> bool, tell: impl Fn(&'static str)) {
@@ -194,13 +195,13 @@ pub fn activity(app: AppHandle, wish: Wish) -> String {
     // (a try of the launcher is nothing that friends should see)
     #[cfg(debug_assertions)]
     let on = on && std::env::var("HAVEN_TRY").is_err();
-    *WISH.lock().unwrap() = Some(Wish { on, ..wish });
+    *WISH.held() = Some(Wish { on, ..wish });
     if on && !RUNS.swap(true, Ordering::SeqCst) {
         std::thread::spawn(move || {
             crate::calm::aside();
             loop {
                 run(APPLICATION.trim(), &places(), || crate::OPEN.load(Ordering::SeqCst), |state| {
-                    if std::mem::replace(&mut *STATE.lock().unwrap(), state) != state {
+                    if std::mem::replace(&mut *STATE.held(), state) != state {
                         let _ = app.emit("activity", state);
                     }
                 });
@@ -212,7 +213,7 @@ pub fn activity(app: AppHandle, wish: Wish) -> String {
             }
         });
     }
-    if on { STATE.lock().unwrap().to_string() } else { "off".into() }
+    if on { STATE.held().to_string() } else { "off".into() }
 }
 
 #[cfg(test)]

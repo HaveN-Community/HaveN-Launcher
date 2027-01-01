@@ -162,7 +162,7 @@ pub fn with(before: &Map<String, Value>, after: &Map<String, Value>, set: &Value
 /// remembers the last game, and the last one with vibrant visuals
 pub fn keep(file: &Path, seen: &Seen, with: With, pack: Option<String>) {
     let Some(ran) = seen.sum(with) else { return };
-    let mut all = std::fs::read_to_string(file).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).filter(Value::is_object).unwrap_or_else(|| json!({}));
+    let mut all = crate::safe::read::<Value>(file).filter(Value::is_object).unwrap_or_else(|| json!({}));
     if ran.with.graphics == 2 {
         all["vibrant"] = json!(ran);
         // (and for each shader pack, so that the player sees how it really ran and not only what its files look like)
@@ -172,7 +172,7 @@ pub fn keep(file: &Path, seen: &Seen, with: With, pack: Option<String>) {
         }
     }
     all["last"] = json!(ran);
-    let _ = std::fs::write(file, all.to_string());
+    let _ = crate::safe::keep(file, &all);
 }
 
 /// the next try for vibrant visuals. slow: it did not run well, and there is something left to do about it
@@ -288,7 +288,7 @@ mod tests {
         assert_eq!((all["last"]["fps"].as_u64(), all["vibrant"]["fps"].as_u64(), all["next"]["vsize"].as_i64(), all["next"]["slow"].as_bool()), (Some(60), Some(40), Some(50), Some(true)));
         std::fs::write(&file, "broken").unwrap();
         assert_eq!(told(&file)["next"]["vsize"], 66);
-        std::fs::remove_file(&file).unwrap();
+        crate::safe::forget(&file);
     }
 
     #[test]

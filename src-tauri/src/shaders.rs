@@ -15,6 +15,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::SystemTime;
+use crate::safe::Held;
 
 type Answer<T> = Result<T, String>;
 const SHEET: u64 = 16384 * 16384;
@@ -184,11 +185,11 @@ fn subpacks(m: &Value) -> Vec<(String, String)> {
 static KNOWN: Mutex<Vec<(PathBuf, Option<String>, SystemTime, Weight)>> = Mutex::new(Vec::new());
 fn weighed(pack: &Path, sub: Option<&str>) -> Weight {
     let when = pack.join("manifest.json").metadata().and_then(|m| m.modified()).unwrap_or(SystemTime::UNIX_EPOCH);
-    if let Some(k) = KNOWN.lock().unwrap().iter().find(|k| k.0 == pack && k.1.as_deref() == sub && k.2 == when) {
+    if let Some(k) = KNOWN.held().iter().find(|k| k.0 == pack && k.1.as_deref() == sub && k.2 == when) {
         return k.3.clone();
     }
     let w = weigh(pack, sub);
-    let mut known = KNOWN.lock().unwrap();
+    let mut known = KNOWN.held();
     known.retain(|k| !(k.0 == pack && k.1.as_deref() == sub));
     known.push((pack.to_path_buf(), sub.map(String::from), when, w.clone()));
     w
@@ -347,7 +348,7 @@ pub fn mend(place: &Path, name: &str, sub: Option<&str>) -> Answer<usize> {
         off.push(".off");
         std::fs::rename(f, off).map_err(|_| "I couldn't mend this pack.".to_string())?;
     }
-    KNOWN.lock().unwrap().retain(|k| k.0 != p);
+    KNOWN.held().retain(|k| k.0 != p);
     Ok(bad.len())
 }
 /// takes one out of the game's folder; it is kept with the replaced packs

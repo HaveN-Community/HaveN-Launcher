@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
+use crate::safe::Held;
 
 /// whether it is to be seen right now. When it is not, nothing is asked
 static SHOWN: AtomicBool = AtomicBool::new(false);
@@ -72,12 +73,12 @@ pub fn start(app: AppHandle) {
                 std::thread::sleep(Duration::from_millis(400));
                 continue;
             }
-            let had = NOW.lock().unwrap()["rev"].as_u64().unwrap_or(0);
+            let had = NOW.held()["rev"].as_u64().unwrap_or(0);
             match call(&format!("/chat?rev={had}"), None, 40).filter(|v| v["rev"].is_u64()) {
                 Some(v) => {
                     wrong = 0;
                     if v["rev"].as_u64() != Some(had) {
-                        *NOW.lock().unwrap() = v.clone();
+                        *NOW.held() = v.clone();
                         let _ = app.emit("talk", v);
                     } else {
                         // (it should have waited; if not, it is not asked in a hurry)
@@ -98,7 +99,7 @@ pub fn talk_now(on: Option<bool>) -> Value {
     if let Some(on) = on {
         SHOWN.store(on, Ordering::SeqCst);
     }
-    let now = NOW.lock().unwrap().clone();
+    let now = NOW.held().clone();
     if place().is_none() { json!({ "on": false }) } else { now }
 }
 #[tauri::command(async)]

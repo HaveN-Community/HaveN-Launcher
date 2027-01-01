@@ -1,4 +1,12 @@
 {
+  "0.10.0": [
+    ["heart", "check-up", "One button looks at your Mac, Minecraft, your sign-in and your worlds. What is broken gets a button that repairs it. Settings, Check-up."],
+    ["castle", "your servers", "Write down the servers you like. See how many play there, and go right in. Realms, Servers."],
+    ["cube", "double-click", "Double-click a world or a pack in Finder, and it goes into Minecraft."],
+    ["person", "lost worlds", "Worlds of another account on your Mac show up in World copies. Bring them over with one click."],
+    ["glass", "play time", "See how long you played today and in seven days. Settings, My Mac."],
+    ["lock", "stronger inside", "The launcher keeps a second copy of what it knows. If something breaks, it still opens and tells you what to do."]
+  ],
   "0.9.18": [
     ["sun", "settings stay saved", "Vibrant visuals and other Minecraft settings could land in the wrong place. Now they always reach your game."],
     ["chat", "a new chat picture", "The global chat has its own little world now, and players in the realm have a light blue tag."],

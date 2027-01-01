@@ -126,7 +126,8 @@ async function ourCapes() {
 let opening = null;
 const openRoom = () => (opening ??= lookWardrobe().finally(() => (opening = null)));
 async function lookWardrobe(pick) {
-  const [all, haven] = await Promise.all([ask("wardrobe").catch((e) => ({ failed: String(e), skins: [], capes: [], worn: null, kind: "none" })), ourCapes().catch(() => [])]);
+  const nothing = (why) => ({ failed: why, skins: [], capes: [], worn: null, kind: "none" });
+  const [all, haven] = await Promise.all([ask("wardrobe").then((v) => v ?? nothing("I got no answer. Please try again.")).catch((e) => nothing(String(e))), ourCapes().catch(() => [])]);
   for (const s of all.skins) {
     const i = await pictureOf(s.png).catch(() => null);
     if (!i) { s.gone = true; continue; }
@@ -255,4 +256,4 @@ document.addEventListener("pointermove", (e) => { if (!held || !doll) return; do
 for (const end of ["pointerup", "pointercancel"]) document.addEventListener(end, () => (held = null));
 document.addEventListener("keydown", (e) => { if (e.target.id !== "doll" || !doll || !/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); turnTo(doll.yaw + (e.key === "ArrowLeft" ? -0.6 : 0.6)); });
 document.addEventListener("input", (e) => { if (e.target.id !== "skin-name" || !state.trying) return; const was = altered(); state.trying.name = e.target.value; if (was !== altered()) show("wardrobe", true); });
-addEventListener("resize", () => state.page === "wardrobe" && doll?.draw());
+addEventListener("resize", () => doll && state.page === "wardrobe" && doll.draw());

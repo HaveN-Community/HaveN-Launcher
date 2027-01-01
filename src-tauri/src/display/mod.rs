@@ -14,6 +14,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
+use crate::safe::Held;
 
 static ON: AtomicBool = AtomicBool::new(false);
 static APP: OnceLock<AppHandle> = OnceLock::new();
@@ -47,7 +48,7 @@ static SIZE: Mutex<(f64, f64)> = Mutex::new((336.0, 500.0));
 static PUT: Mutex<(f64, f64)> = Mutex::new((0.0, 0.0));
 
 fn sized(p: &Place) -> (f64, f64) {
-    let (s, by) = (*SIZE.lock().unwrap(), p.big as f64 / 100.0);
+    let (s, by) = (*SIZE.held(), p.big as f64 / 100.0);
     (s.0 * by, s.1 * by)
 }
 fn shown(p: &Place) -> Value {
@@ -77,18 +78,17 @@ fn read(v: &Value) -> Place {
     p
 }
 fn place() -> Place {
-    let mut now = STANDS.lock().unwrap();
-    now.get_or_insert_with(|| read(&std::fs::read(place_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default())).clone()
+    let mut now = STANDS.held();
+    now.get_or_insert_with(|| read(&crate::safe::read(&place_file()).unwrap_or_default())).clone()
 }
 fn stand(new: &Place) {
-    *STANDS.lock().unwrap() = Some(new.clone());
+    *STANDS.held() = Some(new.clone());
 }
 fn keep(p: &Place) {
     let file = place_file();
-    let _ = file.parent().map(std::fs::create_dir_all);
     let mut all = shown(p);
     (all["corner"], all["x"], all["y"]) = (json!(p.corner), json!(p.spot.map(|s| s.0)), json!(p.spot.map(|s| s.1)));
-    let _ = std::fs::write(file, all.to_string());
+    let _ = crate::safe::keep(&file, &all);
 }
 /// the spot it was dragged to, if enough of it is still on one of the screens (x, y, width, height); else its corner of the first
 fn spot(p: &Place, screens: &[(f64, f64, f64, f64)]) -> Option<(f64, f64)> {
@@ -121,25 +121,25 @@ fn refresh(app: &AppHandle, anew: bool) {
         return;
     }
     let mut now = place();
-    let face = face::draw(&now, TOLD.lock().unwrap().get_or_insert_with(Told::default));
+    let face = face::draw(&now, TOLD.held().get_or_insert_with(Told::default));
     let size = (face.canvas.wide as f64 * 2.0, face.canvas.high as f64 * 2.0);
-    let same = std::mem::replace(&mut *SIZE.lock().unwrap(), size) == size && !anew;
+    let same = std::mem::replace(&mut *SIZE.held(), size) == size && !anew;
     let screens = if same { vec![] } else { screens(app) };
     let _ = app.run_on_main_thread(move || {
         if !ON.load(Ordering::SeqCst) || NOTE.load(Ordering::SeqCst) {
             return;
         }
         if let Some((at, _)) = panel::stands() {
-            let put = *PUT.lock().unwrap();
+            let put = *PUT.held();
             if !anew && (at.0 - put.0).abs() + (at.1 - put.1).abs() > 2.0 {
                 now = Place { spot: Some(at), ..place() };
                 stand(&now);
-                *PUT.lock().unwrap() = at;
+                *PUT.held() = at;
             }
         }
         let to = spot(&now, &screens);
         if let Some(to) = to {
-            *PUT.lock().unwrap() = to;
+            *PUT.held() = to;
         }
         panel::show(face, to, sized(&now), now.solid as f64 / 100.0);
     });
@@ -160,12 +160,12 @@ pub fn note(app: &AppHandle, what: Option<(&str, Option<&str>, &str)>) {
     let now = place();
     let face = face::note(&now, name, big, small);
     let size = (face.canvas.wide as f64 * 2.0, face.canvas.high as f64 * 2.0);
-    let same = std::mem::replace(&mut *SIZE.lock().unwrap(), size) == size && NOTE.load(Ordering::SeqCst);
+    let same = std::mem::replace(&mut *SIZE.held(), size) == size && NOTE.load(Ordering::SeqCst);
     let to = if same { None } else { spot(&now, &screens(app)) };
     NOTE.store(true, Ordering::SeqCst);
     let _ = app.run_on_main_thread(move || {
         if let Some(to) = to {
-            *PUT.lock().unwrap() = to;
+            *PUT.held() = to;
         }
         panel::show(face, to, sized(&now), 1.0);
     });
@@ -266,7 +266,7 @@ fn turn(app: &AppHandle, on: bool) {
     std::thread::spawn(move || {
         crate::calm::aside();
         let mac = crate::mac::this_mac().0;
-        *TOLD.lock().unwrap() = Some(Told::new(format!("{}, {} gb, {} hz", mac.chip.to_lowercase(), mac.memory, mac.hz)));
+        *TOLD.held() = Some(Told::new(format!("{}, {} gb, {} hz", mac.chip.to_lowercase(), mac.memory, mac.hz)));
         let mut meter = meter::Meter::new(home().join("Library/Application Support/BedrockOnMacOS/logs/launches"));
         let mut kept = place();
         meter.look();
@@ -276,7 +276,7 @@ fn turn(app: &AppHandle, on: bool) {
                 std::thread::sleep(Duration::from_millis(250));
             }
             let seen = meter.look();
-            if let Some(t) = TOLD.lock().unwrap().as_mut() {
+            if let Some(t) = TOLD.held().as_mut() {
                 t.push(seen);
             }
             refresh(&app, false);

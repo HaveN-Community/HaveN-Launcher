@@ -16,7 +16,7 @@ const ROUND: u64 = 5;
 /// a copy without this change is not used
 const NEEDED: &str = "no extra backups";
 /// what it can do then, the file, the words there now, and ours
-const CHANGES: [(&str, &str, &str, &str); 7] = [
+const CHANGES: [(&str, &str, &str, &str); 8] = [
     // it keeps a backup of its settings whenever another version starts, and throws the oldest away. The same version from
     // another folder is no other version: without this the copy and Blockintosh would push the player's real backups out
     (
@@ -68,24 +68,39 @@ const CHANGES: [(&str, &str, &str, &str); 7] = [
         "haven_load):\n    command.append(haven_load)\n",
         "haven_load):\n    command.append(haven_load)\n# added by HaveN Launcher, 2026-12-31: into a realm with its invite, which the game can take at its start\nhaven_invite = env.get('HAVEN_INVITE', '')\nif not editor_uri and not haven_realm and not haven_join and not haven_load and haven_re.fullmatch(r'[A-Za-z0-9_-]{6,32}', haven_invite):\n    command.append('minecraft://acceptRealmInvite?inviteID=' + haven_invite)\n",
     ),
+    // one of the servers the player wrote down (servers.rs), with the link Microsoft describes. It stands behind the change above, and needs it
+    (
+        SERVER,
+        "wine-handoff.py",
+        "    command.append('minecraft://acceptRealmInvite?inviteID=' + haven_invite)\n",
+        "    command.append('minecraft://acceptRealmInvite?inviteID=' + haven_invite)\n# added by HaveN Launcher, 2026-12-31: to a server the player wrote down\nhaven_server = env.get('HAVEN_SERVER', '')\nif not editor_uri and not haven_realm and not haven_join and not haven_load and not haven_invite and haven_re.fullmatch(r'minecraft://connect\\?serverUrl=[a-z0-9.-]{1,253}&serverPort=[0-9]{1,5}', haven_server):\n    command.append(haven_server)\n",
+    ),
 ];
 const INVITE: &str = "invite";
 
-/// A copy made by an older launcher gets this one change where it is: a whole new copy would be a download of 900 MB for players without Blockintosh
-pub fn takes_invites(place: &Path) -> bool {
-    if can(place, INVITE) {
+const SERVER: &str = "server";
+
+/// A copy made by an older launcher gets a new change where it is: a whole new copy would be a download of 900 MB for players without Blockintosh
+fn takes(place: &Path, what: &str) -> bool {
+    if can(place, what) {
         return true;
     }
-    let (_, file, now, ours) = CHANGES.into_iter().find(|c| c.0 == INVITE).unwrap();
+    let Some((_, file, now, ours)) = CHANGES.into_iter().find(|c| c.0 == what) else { return false };
     let file = place.join("Contents/Resources/backend/scripts").join(file);
     let Ok(text) = std::fs::read_to_string(&file) else { return false };
-    if !text.contains(ours) && (text.matches(now).count() != 1 || std::fs::write(&file, text.replace(now, ours)).is_err()) {
+    if !text.contains(ours) && (text.matches(now).count() != 1 || crate::safe::write(&file, text.replace(now, ours).as_bytes()).is_err()) {
         return false;
     }
     let mut all = told(place);
     let Some(list) = all["can"].as_array_mut() else { return false };
-    list.push(INVITE.into());
-    std::fs::write(place.join("engine.json"), all.to_string()).is_ok()
+    list.push(what.into());
+    crate::safe::keep(&place.join("engine.json"), &all).is_ok()
+}
+pub fn takes_invites(place: &Path) -> bool {
+    takes(place, INVITE)
+}
+pub fn takes_servers(place: &Path) -> bool {
+    takes(place, INVITE) && takes(place, SERVER)
 }
 
 /// the official release for players without Blockintosh, and the checksum its makers published with it
@@ -114,12 +129,11 @@ pub fn wanted() -> bool {
     std::fs::read_to_string(folder().join("engine-of")).map_or(true, |t| t.trim() != "blockintosh")
 }
 pub fn want(own: bool) -> Result<(), String> {
-    let _ = std::fs::create_dir_all(folder());
-    std::fs::write(folder().join("engine-of"), if own { "own" } else { "blockintosh" }).map_err(|_| "I couldn't save that.".into())
+    crate::safe::write(&folder().join("engine-of"), if own { b"own" } else { b"blockintosh" }).map_err(|_| "I couldn't save that.".into())
 }
 
 fn told(place: &Path) -> Value {
-    std::fs::read(place.join("engine.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    crate::safe::read(&place.join("engine.json")).unwrap_or_default()
 }
 /// what this copy can do more than the original
 pub fn can(place: &Path, what: &str) -> bool {
@@ -165,6 +179,8 @@ pub fn renew() -> Result<bool, String> {
     if !due(from.app(), &place()) || crate::meter::running() {
         return Ok(false);
     }
+    // (a second launcher, perhaps of another version, does the same right now: then it is made once)
+    let Some(_alone) = crate::safe::alone(&folder().join("engine.lock")) else { return Ok(false) };
     make(from.app(), &place())?;
     std::thread::spawn(move || {
         crate::calm::aside();
@@ -176,6 +192,15 @@ pub fn renew() -> Result<bool, String> {
     Ok(true)
 }
 
+/// the copy is made once more, whatever is the matter with it. Only for players with Blockintosh: the others get it from the internet again
+pub fn anew() -> Result<(), String> {
+    let from = Engine::installed().filter(|e| e.supported()).ok_or("There is nothing here to make it from.")?;
+    let _alone = crate::safe::alone(&folder().join("engine.lock")).ok_or("Another launcher is working on it right now.")?;
+    make(from.app(), &place())?;
+    prove(from.app(), &place());
+    want(true)
+}
+
 /// tries what was changed, after the window is there: whatever does not run goes back to what it was
 fn prove(app: &Path, place: &Path) {
     let part = "Contents/Resources/backend";
@@ -183,7 +208,7 @@ fn prove(app: &Path, place: &Path) {
         if !crate::cures::runs(&place.join(part), cure) {
             crate::cures::undo(&place.join(part), &app.join(part), cure);
             let left: Vec<String> = told(place)["can"].as_array().into_iter().flatten().filter_map(|c| c.as_str()).filter(|c| *c != cure.what).map(Into::into).collect();
-            let _ = std::fs::write(place.join("engine.json"), json!({ "round": ROUND, "can": left }).to_string());
+            let _ = crate::safe::keep(&place.join("engine.json"), &json!({ "round": ROUND, "can": left }));
         }
     }
 }
@@ -261,7 +286,7 @@ pub fn load(r: &Release, to: &Path, tell: &mut impl FnMut(u64)) -> Result<(), St
     if part.exists() && whole(&part) {
         return done(); // (the launcher was closed in the very moment it had all of it)
     }
-    let mut load = Command::new("/usr/bin/curl").args(["-fsSL", "--retry", "3", "-C", "-", "-o"]).arg(&part).arg(&r.link).spawn().map_err(|_| "I couldn't start the download.".to_string())?;
+    let mut load = Command::new("/usr/bin/curl").args(["-q", "-fsSL", "--retry", "3", "--connect-timeout", "20", "--speed-limit", "200", "--speed-time", "60", "--proto", "=https,file", "--proto-redir", "=https", "-C", "-", "-o"]).arg(&part).arg(&r.link).spawn().map_err(|_| "I couldn't start the download.".to_string())?;
     let went = loop {
         tell(std::fs::metadata(&part).map_or(0, |m| m.len()));
         match load.try_wait() {
@@ -401,18 +426,26 @@ mod tests {
         make(&app, &place).unwrap();
         let script = place.join("Contents/Resources/backend/scripts/wine-handoff.py");
         let whole = std::fs::read_to_string(&script).unwrap();
-        let change = CHANGES.iter().find(|c| c.0 == INVITE).unwrap();
-        let old = whole.replace(change.3, change.2);
-        assert!(can(&place, INVITE) && whole != old);
+        let of = |what: &str| CHANGES.iter().find(|c| c.0 == what).unwrap();
+        let middle = whole.replace(of(SERVER).3, of(SERVER).2);
+        let old = middle.replace(of(INVITE).3, of(INVITE).2);
+        assert!(can(&place, INVITE) && can(&place, SERVER) && whole != middle && middle != old);
         std::fs::write(&script, &old).unwrap();
         std::fs::write(place.join("engine.json"), json!({ "round": ROUND, "can": ["realm", "load"] }).to_string()).unwrap();
         assert!(takes_invites(&place) && takes_invites(&place));
+        assert_eq!(std::fs::read_to_string(&script).unwrap(), middle);
+        assert!(!can(&place, SERVER) && takes_servers(&place) && takes_servers(&place));
+        assert_eq!(std::fs::read_to_string(&script).unwrap(), whole);
+        // (one that knew neither learns both at once)
+        std::fs::write(&script, &old).unwrap();
+        std::fs::write(place.join("engine.json"), json!({ "round": ROUND, "can": ["realm", "load"] }).to_string()).unwrap();
+        assert!(takes_servers(&place) && can(&place, INVITE) && can(&place, "realm"));
         assert_eq!(std::fs::read_to_string(&script).unwrap(), whole);
         assert!(can(&place, INVITE) && can(&place, "realm") && !due(&app, &place));
         // (an engine with other words in there stays as it is)
         std::fs::write(&script, "other words\n").unwrap();
         std::fs::write(place.join("engine.json"), json!({ "round": ROUND, "can": ["realm"] }).to_string()).unwrap();
-        assert!(!takes_invites(&place) && !can(&place, INVITE));
+        assert!(!takes_invites(&place) && !takes_servers(&place) && !can(&place, INVITE));
         assert_eq!(std::fs::read_to_string(&script).unwrap(), "other words\n");
     }
 

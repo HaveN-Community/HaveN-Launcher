@@ -209,9 +209,24 @@ pub fn file(world: &Path, name: &str, into: &Path) -> Answer<PathBuf> {
     if out.exists() { Ok(out) } else { Err("I couldn't write the file. Is your disk full?".into()) }
 }
 
+/// every world of everybody on this Mac: how many there are, and which the game can't open (its name, and how many copies there are)
+pub fn checked(users: &Path, to: &Path) -> (usize, Vec<(String, usize)>) {
+    // (a folder with neither a name nor its main file is what is left of something, and no world)
+    let all: Vec<PathBuf> = every(users).into_iter().filter(|w| w.join("level.dat").exists() || w.join("levelname.txt").exists() && w.join("db").is_dir()).collect();
+    let broken = all.iter().filter(|w| !whole(w)).map(|w| {
+        let id = w.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let name = std::fs::read_to_string(w.join("levelname.txt")).unwrap_or_default();
+        (if name.trim().is_empty() { "without a name".into() } else { name.trim().chars().take(40).collect() }, self::all(&to.join(id)).len())
+    }).collect();
+    (all.len(), broken)
+}
+
+const NO_HOME: &str = "Minecraft has no folder for your worlds yet. Start it once, then try again.";
+
 /// worlds that are only there as copies any more: thrown away in the game, perhaps by mistake
 pub fn gone(users: &Path, to: &Path) -> Vec<worlds::World> {
-    let there: Vec<_> = every(users).iter().filter_map(|w| w.file_name().map(|n| n.to_os_string())).collect();
+    // (one without its main file can't be shown by itself: then its copies are)
+    let there: Vec<_> = every(users).iter().filter(|w| w.join("level.dat").is_file()).filter_map(|w| w.file_name().map(|n| n.to_os_string())).collect();
     let mut gone: Vec<_> = inside(to).iter().filter(|of| !there.iter().any(|t| of.file_name() == Some(t))).filter_map(|of| {
         let last = all(of);
         let w = worlds::read_as(&of.join(&last.first()?.id), of.file_name()?.to_str()?)?;
@@ -239,7 +254,7 @@ fn own(id: &str) -> Answer<PathBuf> {
 pub async fn keep_worlds() -> Answer<usize> {
     off_main(|| if meter::running() { Ok(0) } else { Ok(after_game(&engine::users()?, &folder(), now())) }).await
 }
-/// "copy" makes one that stays, "back" makes a new world of a copy, "file" writes the world as a file, "show" opens its folder, "drop" puts a
+/// "copy" makes one that stays, "back" makes a new world of a copy, "over" brings one from another account, "file" writes the world as a file, "show" opens its folder, "drop" puts a
 /// copy into the Trash. `day`: a word for the new world's name. Gives back a name, when there is one
 #[tauri::command]
 pub async fn world_do(id: String, what: String, copy: Option<String>, day: Option<String>) -> Answer<String> {
@@ -254,7 +269,12 @@ pub async fn world_do(id: String, what: String, copy: Option<String>, day: Optio
             "copy" => take(&worlds::find(&users, &id).ok_or_else(gone)?, &of, true, now()).map(|new| if new { "new".into() } else { String::new() }),
             "back" => {
                 let day: String = day.unwrap_or_default().chars().filter(|c| c.is_alphanumeric() || " .".contains(*c)).take(16).collect();
-                back(&one()?, &worlds::shelf(&users).ok_or("Minecraft has no folder for worlds yet. Start it once.")?, now(), day.trim()).map(|(_, name)| name)
+                back(&one()?, &worlds::shelf(&users, &worlds::known()).ok_or(NO_HOME)?, now(), day.trim()).map(|(_, name)| name)
+            }
+            // (of another account on this Mac: a copy of it goes to the worlds of whoever is signed in, and that one stays where it is)
+            "over" => {
+                let to = worlds::shelf(&users, &worlds::known()).ok_or(NO_HOME)?;
+                back(&worlds::find(&users, &id).ok_or_else(gone)?, &to, now(), "brought over").map(|(_, name)| name)
             }
             "file" => {
                 let world = worlds::find(&users, &id).ok_or_else(gone)?;

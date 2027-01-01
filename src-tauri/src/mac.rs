@@ -185,14 +185,13 @@ pub fn system() -> String {
 /// what Apple calls this Mac. Only a program of the system tells it, and it never changes: so that is asked once and kept
 fn name() -> String {
     let (model, file) = (sensors::system_word(c"hw.model"), crate::home().join("Library/Application Support/HaveN Launcher/mac.json"));
-    let kept: Value = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let kept: Value = crate::safe::read(&file).unwrap_or_default();
     if let Some(n) = kept["name"].as_str().filter(|_| kept["model"] == model.as_str()) {
         return n.into();
     }
     let told = Command::new("/usr/sbin/system_profiler").args(["-json", "SPHardwareDataType"]).output().ok().and_then(|o| serde_json::from_slice::<Value>(&o.stdout).ok()).unwrap_or_default();
     let name = told["SPHardwareDataType"][0]["machine_name"].as_str().unwrap_or("Mac").to_string();
-    let _ = file.parent().map(std::fs::create_dir_all);
-    let _ = std::fs::write(file, json!({ "model": model, "name": name }).to_string());
+    let _ = crate::safe::keep(&file, &json!({ "model": model, "name": name }));
     name
 }
 

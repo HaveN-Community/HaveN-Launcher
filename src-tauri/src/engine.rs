@@ -12,9 +12,13 @@ use std::process::{Command, Stdio};
 use std::sync::mpsc::RecvTimeoutError;
 use std::sync::Mutex;
 use std::time::Duration;
+use crate::safe::{output, Held};
 
 /// the version this launcher was written against; older ones do not have the one sign-in for Store and Xbox
 const OLDEST: (u32, u32) = (0, 7);
+const MINUTE: Duration = Duration::from_secs(60);
+/// no answer may take longer. (Most come in half a second; macOS may ask the player for the password of their keychain in between)
+const LONG: Duration = Duration::from_secs(600);
 const PLACES: [&str; 2] = ["/Applications", "Applications"];
 
 pub struct Engine {
@@ -153,13 +157,15 @@ impl Engine {
     /// turns all the engine's scripts into code once, so that the first start after an update is as quick as the next ones
     pub fn warm(&self) {
         if self.own {
-            let _ = self.python().args(["-m", "compileall", "-q"]).arg(self.app.join("Contents/Resources/backend/scripts")).output();
+            let _ = output(self.python().args(["-m", "compileall", "-q"]).arg(self.app.join("Contents/Resources/backend/scripts")), MINUTE * 5);
         }
     }
 
     /// a question with one answer
     pub fn ask(&self, args: &[&str]) -> Result<Value, String> {
-        let out = self.command(args).output().map_err(|_| "Blockintosh did not start.".to_string())?;
+        // (only this one works something out for the graphics, and that once for each Minecraft)
+        let most = if args.first() == Some(&"arke-prepare") { MINUTE * 15 } else { LONG };
+        let out = output(&mut self.command(args), most)?;
         let text = String::from_utf8_lossy(&out.stdout);
         if !out.status.success() {
             return Err(last_error(&text).or_else(|| plain(&String::from_utf8_lossy(&out.stderr))).map(|w| kind(&w)).unwrap_or("Blockintosh could not do that.".into()));
@@ -169,7 +175,9 @@ impl Engine {
 
     /// something to change; its words do not matter, only whether it worked
     pub fn set(&self, args: &[&str]) -> Result<(), String> {
-        let out = self.command(args).output().map_err(|_| "Blockintosh did not start.".to_string())?;
+        // (a big world that comes in, or an old Minecraft of 2 GB that goes, is allowed to take its time)
+        let most = if ["import-content", "delete-build"].iter().any(|w| args.first() == Some(w)) { MINUTE * 60 } else { LONG };
+        let out = output(&mut self.command(args), most)?;
         if out.status.success() {
             return Ok(());
         }
@@ -196,7 +204,7 @@ impl Engine {
             }
             tell(e)
         })?;
-        let mut got: Vec<String> = std::fs::read(got()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let mut got: Vec<String> = crate::safe::read(&got()).unwrap_or_default();
         got.extend(new.filter(|n| !has(&before, n)));
         if let Ok(now) = self.ask(&["status"]) {
             got.retain(|g| has(&now["installed"], g));
@@ -206,7 +214,7 @@ impl Engine {
                 }
             }
         }
-        let _ = std::fs::write(self::got(), json!(got).to_string());
+        let _ = crate::safe::keep(&self::got(), &json!(got));
         Ok(())
     }
 
@@ -253,7 +261,7 @@ with (DATA / 'operation.lock').open('a') as lock:
         a.assign_store_scope(profile, mine['storeScope'])
 ";
         let mut c = self.python();
-        let out = c.args(["-c", MEND, "--profile", &self.profile()]).output().map_err(|_| "Blockintosh did not start.".to_string())?;
+        let out = output(c.args(["-c", MEND, "--profile", &self.profile()]), LONG)?;
         out.status.success().then_some(()).ok_or("Blockintosh could not change that.".into())
     }
 
@@ -264,11 +272,12 @@ with (DATA / 'operation.lock').open('a') as lock:
             all = self.ask(&["status"])?;
         }
         let mut told = short(&all);
-        *GAME.lock().unwrap() = told["game"].as_str().unwrap_or("").into();
+        *GAME.held() = told["game"].as_str().unwrap_or("").into();
+        *WHO.held() = player(&all);
         told["face"] = json!(all["xbox"]["avatarPath"].as_str().and_then(face));
         if let Some(place) = all["contentPath"].as_str().map(shared) {
             told["inside"] = crate::inside::file(&place).and_then(|f| std::fs::read_to_string(f).ok()).map(|t| crate::inside::read(&t)).into();
-            *PLACE.lock().unwrap() = Some(place);
+            *PLACE.held() = Some(place);
         }
         Ok(told)
     }
@@ -282,11 +291,11 @@ with (DATA / 'operation.lock').open('a') as lock:
 
     /// the realm page's questions (realms.py). Only an answer comes back, never the pass it was asked with
     pub fn realms(&self, what: &str, args: &[String]) -> Result<Value, String> {
-        let mut version = GAME.lock().unwrap().clone();
+        let mut version = GAME.held().clone();
         if version.is_empty() {
             version = self.ask(&["status"]).ok().and_then(|all| newest(&all["installed"]).and_then(|b| b["version"].as_str()).map(String::from)).unwrap_or("0.0.0".into());
         }
-        let out = self.python().args(["-c", include_str!("realms.py"), &self.profile(), &version, what]).args(args).output().map_err(|_| "Blockintosh did not start.".to_string())?;
+        let out = output(self.python().args(["-c", include_str!("realms.py"), &self.profile(), &version, what]).args(args), LONG)?;
         let mut said: Value = serde_json::from_slice(&out.stdout).map_err(|_| "I can't see your realms right now.".to_string())?;
         match said["wrong"].as_str() {
             Some(w) => Err(w.to_string()),
@@ -296,7 +305,7 @@ with (DATA / 'operation.lock').open('a') as lock:
 
     /// the friends' open worlds (friends.py). Nothing, when Xbox does not say: the friends themselves are there all the same
     pub fn worlds(&self) -> Vec<Value> {
-        let out = self.python().args(["-c", include_str!("friends.py"), &self.profile(), "worlds"]).output();
+        let out = output(self.python().args(["-c", include_str!("friends.py"), &self.profile(), "worlds"]), MINUTE);
         let said: Value = out.ok().and_then(|o| serde_json::from_slice(&o.stdout).ok()).unwrap_or_default();
         let all = said["worlds"].as_array().cloned().unwrap_or_default();
         all.iter().for_each(remember);
@@ -315,7 +324,7 @@ except RuntimeError as e:
 else:
     print('whole')
 ";
-        let out = self.python().args(["-c", LOOK, game]).output().map_err(|_| "Blockintosh did not start.".to_string())?;
+        let out = output(self.python().args(["-c", LOOK, game]), LONG)?;
         match String::from_utf8_lossy(&out.stdout).trim() {
             "whole" => Ok(Some(true)),
             "broken" => Ok(Some(false)),
@@ -348,11 +357,18 @@ else:
 
     /// Minecraft's com.mojang folder, as Blockintosh told it
     pub fn place() -> Result<PathBuf, String> {
-        if let Some(p) = PLACE.lock().unwrap().clone() {
+        if let Some(p) = PLACE.held().clone() {
             return Ok(p);
         }
-        let place = Engine::or_say()?.ask(&["status"])?["contentPath"].as_str().map(shared).ok_or("Minecraft has no folder yet. Start it once.")?;
-        *PLACE.lock().unwrap() = Some(place.clone());
+        Engine::place_yet()?.ok_or("Minecraft has no folder yet. Start it once.".into())
+    }
+    /// the same. None: the engine is fine, but Minecraft was never started
+    pub fn place_yet() -> Result<Option<PathBuf>, String> {
+        if let Some(p) = PLACE.held().clone() {
+            return Ok(Some(p));
+        }
+        let place = Engine::or_say()?.ask(&["status"])?["contentPath"].as_str().map(shared);
+        *PLACE.held() = place.clone();
         Ok(place)
     }
 }
@@ -365,19 +381,27 @@ pub fn users() -> Result<PathBuf, String> {
 static LINKS: Mutex<std::collections::BTreeMap<String, String>> = Mutex::new(std::collections::BTreeMap::new());
 fn remember(world: &Value) {
     if let (Some(key), Some(link)) = (world["key"].as_str(), world["link"].as_str()) {
-        LINKS.lock().unwrap().insert(key.into(), link.into());
+        LINKS.held().insert(key.into(), link.into());
     }
 }
 pub fn link_of(key: &str) -> Option<String> {
-    LINKS.lock().unwrap().get(key).cloned()
+    LINKS.held().get(key).cloned()
 }
 /// the version of the player's Minecraft: Realms wants to know it
 static GAME: Mutex<String> = Mutex::new(String::new());
+/// the Xbox account that is signed in: asked with every look at the session. (The engine's own name for it is a new one after each sign-in, so it is no use here)
+fn player(all: &Value) -> Option<String> {
+    all["xbox"]["xuid"].as_str().filter(|x| all["xbox"]["linked"] == true && !x.is_empty()).map(String::from)
+}
+static WHO: Mutex<Option<String>> = Mutex::new(None);
+pub fn who() -> Option<String> {
+    WHO.held().clone()
+}
 /// what is on its way right now, as a process group: only a download is ever here, never the game
 static LOADING: Mutex<Option<u32>> = Mutex::new(None);
 /// ends a running download: its helper programs too, else they would get gigabytes for nobody. What it had is thrown away
 pub fn stop_load() -> bool {
-    LOADING.lock().unwrap().take().is_some_and(|group| Command::new("/bin/kill").args(["-INT", "--", &format!("-{group}")]).output().is_ok_and(|o| o.status.success()))
+    LOADING.held().take().is_some_and(|group| Command::new("/bin/kill").args(["-INT", "--", &format!("-{group}")]).output().is_ok_and(|o| o.status.success()))
 }
 
 /// runs it and passes on what it says. `load`: a download, which `stop_load` can end, and for which the Mac stays awake
@@ -387,7 +411,7 @@ fn listen(mut c: Command, load: bool, mut tell: impl FnMut(Value)) -> Result<(),
     }
     let mut child = c.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|_| "Blockintosh did not start.".to_string())?;
     if load {
-        *LOADING.lock().unwrap() = Some(child.id());
+        *LOADING.held() = Some(child.id());
         let _ = Command::new("/usr/bin/caffeinate").args(["-i", "-w", &child.id().to_string()]).spawn();
     }
     // (both are read all the time: a pipe nobody reads fills up, and the game would wait for it)
@@ -436,7 +460,7 @@ fn listen(mut c: Command, load: bool, mut tell: impl FnMut(Value)) -> Result<(),
         if ended.is_none() {
             ended = child.try_wait().map_err(|_| "Blockintosh stopped.".to_string())?;
             if load && ended.is_some() {
-                LOADING.lock().unwrap().take(); // (its number may belong to another program from now on)
+                LOADING.held().take(); // (its number may belong to another program from now on)
             }
         }
     }
@@ -665,6 +689,9 @@ mod tests {
 
     #[test]
     fn a_session_carries_no_ids() {
+        // (whose worlds they are goes by the Xbox account, never by the engine's own id of a sign-in)
+        assert_eq!(player(&json!({"effectiveAccount": "a", "xbox": {"xuid": "123", "linked": true}})), player(&json!({"effectiveAccount": "b", "xbox": {"xuid": "123", "linked": true}})));
+        assert_eq!((player(&json!({"effectiveAccount": "a", "xbox": {"xuid": "123", "linked": false}})), player(&json!({"xbox": {"linked": true}}))), (None, None));
         let s = short(&json!({"xbox": {"gamertag": "Player", "xuid": "123", "linked": true}, "store": {"saved": true}, "installed": [], "running": false})).to_string();
         assert!(s.contains("Player") && !s.contains("123"));
     }
@@ -701,6 +728,7 @@ mod tests {
         let engine = Engine::or_say().unwrap();
         let me = engine.session().unwrap();
         println!("version {} | signed in {} | store {} | name {} | game {} | running {}", engine.version, me["signedIn"], me["store"], me["name"].is_string(), me["game"], me["running"]);
+        println!("it is known who plays: {}", who().is_some());
         println!("newer than that: {:?}", engine.newer().unwrap());
         println!("all files there: {:?}", engine.whole().unwrap());
         println!("fps {} | vsync {} | sharp {} | scale {}", me["fps"], me["vsync"], me["sharp"], me["scale"]);

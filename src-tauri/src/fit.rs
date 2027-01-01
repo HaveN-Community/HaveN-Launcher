@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, WebviewWindow};
+use crate::safe::Held;
 
 /// the size the pages are made for
 const PAGE: Point = Point(1180.0, 740.0);
@@ -75,13 +76,12 @@ fn file() -> PathBuf {
 }
 static KEPT: Mutex<Option<Kept>> = Mutex::new(None);
 fn kept() -> Kept {
-    *KEPT.lock().unwrap().get_or_insert_with(|| std::fs::read(file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default())
+    *KEPT.held().get_or_insert_with(|| crate::safe::read(&file()).unwrap_or_default())
 }
 fn keep(new: Kept) {
     if kept() != new {
-        *KEPT.lock().unwrap() = Some(new);
-        let _ = file().parent().map(std::fs::create_dir_all);
-        let _ = std::fs::write(file(), json!(new).to_string());
+        *KEPT.held() = Some(new);
+        let _ = crate::safe::keep(&file(), &json!(new));
     }
 }
 
@@ -105,6 +105,10 @@ fn with<T>(w: &WebviewWindow, work: impl FnOnce(&AnyObject) -> T) -> Option<T> {
 }
 
 /// before it is seen: to its place, and drawn as big as it has to be. (On the main thread, as all that follows)
+/// where it was is forgotten, and how big
+pub fn anew() {
+    keep(Kept::default());
+}
 pub fn settle(w: &WebviewWindow) {
     let rooms = rooms();
     if let Some((room, dots)) = rooms.first() {
@@ -125,7 +129,7 @@ pub fn grow(w: &WebviewWindow) -> f64 {
     }).unwrap_or(1.0);
     // (a new window has the size 1 again: it is another one each time)
     let this = with(w, |n| format!("{n:p}")).unwrap_or_default();
-    let mut now = NOW.lock().unwrap();
+    let mut now = NOW.held();
     if now.as_ref().is_none_or(|(of, at)| *of != this || *at != z) && w.set_zoom(z).is_ok() {
         *now = Some((this, z));
     }
