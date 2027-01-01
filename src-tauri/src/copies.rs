@@ -372,7 +372,7 @@ mod tests {
         let worlds = w.parent().unwrap();
         let (id, name) = back(&r.copies().join("abc=/1000"), worlds, 5000, "31 Dec").unwrap();
         assert_eq!(name, "Home (31 Dec)");
-        assert!(worlds::fine(&id) && worlds::link(&id).is_some());
+        assert!(worlds::fine(&id));
         let new = worlds::read_as(&worlds.join(&id), &id).unwrap();
         assert_eq!((new.name.as_str(), new.played, new.mode), ("Home (31 Dec)", 5_000_000, 1));
         // (its level.dat says the same, and is as long as it says)

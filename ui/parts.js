@@ -57,6 +57,7 @@ const PARTS = [
     SLIDE("inside", "fov", "eye", "how wide you see", "called fov too", [30, 110, 1], (v) => v),
     SLIDE("inside", "bright", "bulb", "brightness", "for dark caves", [0, 1]),
     S("inside", "gui", "resize", "size of menus", "in the game", [0, -1, -2], plain({ 0: "biggest", "-1": "smaller", "-2": "smallest" })),
+    S("mine", "menus", "castle", "haven menus", "minecraft's newest pages too", null, null, { needs: () => (state.start?.engine.menus ? "the haven vanilla pack" : "HaveN's engine"), if: () => state.start?.engine.menus && state.start.pack }),
     SLIDE("inside", "hud", "ghost", "buttons and hearts", "how solid they are", [0, 1]),
     S("inside", "nodoll", "person", "hide the little you", "the figure top left"),
     S("inside", "nohand", "ghost", "hide your hand", "for films and pictures"),
@@ -191,7 +192,7 @@ const picks = () => `<div class="picks" data-help="out">${Object.entries(LINES).
 /** what else a player may type for a setting: the words of other games, of the technique, and of what is wrong */
 const ALSO = {
   checkup: "broken crash crashes repair fix mend help error problem slow does not start sign in rosetta doctor test health",
-  fov: "field of view fov zoom wide", bright: "gamma dark night brightness", gui: "gui scale hud big small", hud: "hud opacity hotbar transparent", nodoll: "paper doll figure", nohand: "hand hide f1", hurt: "damage bobbing tilt shake sick", shake: "camera shake sick", wobble: "distortion nausea portal sick", dark: "warden darkness", noflash: "flash end light epilepsy", glint: "enchantment glint shimmer",
+  fov: "field of view fov zoom wide", bright: "gamma dark night brightness", gui: "gui scale hud big small", menus: "ore ui play friends settings theme skin look global pack vanilla", hud: "hud opacity hotbar transparent", nodoll: "paper doll figure", nohand: "hand hide f1", hurt: "damage bobbing tilt shake sick", shake: "camera shake sick", wobble: "distortion nausea portal sick", dark: "warden darkness", noflash: "flash end light epilepsy", glint: "enchantment glint shimmer",
   loud: "volume master audio sound quiet mute", music: "volume audio sound", blocks: "volume audio sound", monsters: "volume audio hostile", animals: "volume audio friendly", players: "volume audio", weather: "volume audio rain", caves: "volume audio ambient environment", jukebox: "volume audio record disc", captions: "subtitles deaf hear", aloud: "text to speech voice blind",
   mouse: "sensitivity mouse speed", invert: "invert y mouse", jump: "auto jump", sneak: "toggle crouch shift", leave: "pause focus lost alt tab", chatback: "chat background opacity", trusted: "skins trusted steve",
   bench: "benchmark run test fps measure", benchcopy: "benchmark share", benchdrop: "benchmark delete clear", glow: "bloom", chatlook: "chat messages bubbles style design", chatsize: "chat font text letters zoom", chatnew: "chat badge unread count", ink: "theme colour color sidebar purple", letters: "font text read dyslexia pixel", style: "sidebar theme look design old smooth ore ui", view: "background picture home wallpaper",

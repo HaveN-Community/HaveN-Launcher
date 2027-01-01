@@ -4,7 +4,8 @@ final class Shot: NSObject {
   let view: WKWebView, window: NSWindow, name: String, done: () -> Void
   init(_ name: String, _ done: @escaping () -> Void) {
     let size = NSRect(x: 0, y: 0, width: 1600, height: 1000)
-    view = WKWebView(frame: size); window = NSWindow(contentRect: size, styleMask: .borderless, backing: .buffered, defer: false)
+    let fresh = WKWebViewConfiguration(); fresh.websiteDataStore = .nonPersistent()                        // (it kept an old style sheet and showed a page that was long changed)
+    view = WKWebView(frame: size, configuration: fresh); window = NSWindow(contentRect: size, styleMask: .borderless, backing: .buffered, defer: false)
     self.name = name; self.done = done; super.init()
     window.contentView = view; window.setFrameOrigin(NSPoint(x: -9000, y: -9000))
     view.load(URLRequest(url: URL(string: "http://localhost:8473/docs/make/desktop.html#\(name)")!, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData)); look(60)

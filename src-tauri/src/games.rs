@@ -43,6 +43,9 @@ static ASKED: AtomicBool = AtomicBool::new(false);
 pub fn asked_to_end() {
     ASKED.store(true, Ordering::SeqCst);
 }
+pub fn asked() -> bool {
+    ASKED.load(Ordering::SeqCst)
+}
 /// (a new game: what was pressed before it does not count for it)
 pub fn begins() {
     ASKED.store(false, Ordering::SeqCst);

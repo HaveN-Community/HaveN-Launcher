@@ -136,7 +136,8 @@ const HELP = [
   [/files are broken|did not start/, "repair minecraft", "mend"],
   [/^Too many devices/, "show the list", "devices"],
   [/^Your disk/, "see what takes room", "room"],
-  [/closed by itself|no memory left/, "use safe settings", "safe"],
+  [/saved sign-in/, "sign in again", "signin"],
+  [/closed by itself|closed with an error|no memory left/, "use safe settings", "safe"],
 ];
 /** the settings that count for how Minecraft runs, as they are saved now */
 const nowSet = () => Object.fromEntries(Object.values(ROWS).filter((r) => ["me", "inside"].includes(r.at) || ["quick", "sync"].includes(r.id)).map((r) => [r.id, saved(r)]).filter(([, v]) => v !== undefined && v !== null));

@@ -16,7 +16,7 @@ const ROUND: u64 = 5;
 /// a copy without this change is not used
 const NEEDED: &str = "no extra backups";
 /// what it can do then, the file, the words there now, and ours
-const CHANGES: [(&str, &str, &str, &str); 8] = [
+const CHANGES: [(&str, &str, &str, &str); 10] = [
     // it keeps a backup of its settings whenever another version starts, and throws the oldest away. The same version from
     // another folder is no other version: without this the copy and Blockintosh would push the player's real backups out
     (
@@ -75,10 +75,29 @@ const CHANGES: [(&str, &str, &str, &str); 8] = [
         "    command.append('minecraft://acceptRealmInvite?inviteID=' + haven_invite)\n",
         "    command.append('minecraft://acceptRealmInvite?inviteID=' + haven_invite)\n# added by HaveN Launcher, 2026-12-31: to a server the player wrote down\nhaven_server = env.get('HAVEN_SERVER', '')\nif not editor_uri and not haven_realm and not haven_join and not haven_load and not haven_invite and haven_re.fullmatch(r'minecraft://connect\\?serverUrl=[a-z0-9.-]{1,253}&serverPort=[0-9]{1,5}', haven_server):\n    command.append(haven_server)\n",
     ),
+    // straight to its Play page, for one of the player's own worlds (menus.rs, world.js): Minecraft 26.71 takes no link to a world any more. It stands
+    // behind the change above, and needs it
+    (
+        PLAY,
+        "wine-handoff.py",
+        "haven_server):\n    command.append(haven_server)\n",
+        "haven_server):\n    command.append(haven_server)\n# added by HaveN Launcher, 2027-01-01: to the page with the worlds\nif env.get('HAVEN_PLAY') == '1' and not any([editor_uri, haven_realm, haven_join, haven_load, haven_invite, haven_server]):\n    command.append('minecraft://openServersTab')\n",
+    ),
+    // the newer menus in HaveN's look (menus.rs): our copies of a few files lie beside the game's own ones for this one start
+    (
+        MENUS,
+        "wine-handoff.py",
+        "link_assets(game, stage)\n",
+        "# added by HaveN Launcher, 2027-01-01: the newer menus in HaveN's look. They lie beside the game's own files for this one start; the game's folder stays as it is\nhaven_menus = Path(os.environ.get('HAVEN_MENUS') or '/var/empty')\nif haven_menus.is_dir() and haven_menus.name == game.name:\n    for haven_file in sorted(haven_menus.rglob('*')):\n        haven_place = stage / haven_file.relative_to(haven_menus)\n        if haven_file.is_file() and not haven_place.exists():\n            haven_place.parent.mkdir(parents=True, exist_ok=True)\n            haven_place.symlink_to(haven_file)\nlink_assets(game, stage)\n",
+    ),
 ];
 const INVITE: &str = "invite";
 
 const SERVER: &str = "server";
+
+const MENUS: &str = "menus";
+
+const PLAY: &str = "play";
 
 /// A copy made by an older launcher gets a new change where it is: a whole new copy would be a download of 900 MB for players without Blockintosh
 fn takes(place: &Path, what: &str) -> bool {
@@ -101,6 +120,12 @@ pub fn takes_invites(place: &Path) -> bool {
 }
 pub fn takes_servers(place: &Path) -> bool {
     takes(place, INVITE) && takes(place, SERVER)
+}
+pub fn takes_play(place: &Path) -> bool {
+    takes_servers(place) && takes(place, PLAY)
+}
+pub fn takes_menus(place: &Path) -> bool {
+    takes(place, MENUS)
 }
 
 /// the official release for players without Blockintosh, and the checksum its makers published with it
@@ -427,25 +452,34 @@ mod tests {
         let script = place.join("Contents/Resources/backend/scripts/wine-handoff.py");
         let whole = std::fs::read_to_string(&script).unwrap();
         let of = |what: &str| CHANGES.iter().find(|c| c.0 == what).unwrap();
-        let middle = whole.replace(of(SERVER).3, of(SERVER).2);
+        let before = whole.replace(of(PLAY).3, of(PLAY).2);
+        let middle = before.replace(of(SERVER).3, of(SERVER).2);
         let old = middle.replace(of(INVITE).3, of(INVITE).2);
-        assert!(can(&place, INVITE) && can(&place, SERVER) && whole != middle && middle != old);
+        assert!(can(&place, INVITE) && can(&place, SERVER) && can(&place, PLAY) && whole != before && before != middle && middle != old);
         std::fs::write(&script, &old).unwrap();
         std::fs::write(place.join("engine.json"), json!({ "round": ROUND, "can": ["realm", "load"] }).to_string()).unwrap();
         assert!(takes_invites(&place) && takes_invites(&place));
         assert_eq!(std::fs::read_to_string(&script).unwrap(), middle);
         assert!(!can(&place, SERVER) && takes_servers(&place) && takes_servers(&place));
+        assert_eq!(std::fs::read_to_string(&script).unwrap(), before);
+        assert!(!can(&place, PLAY) && takes_play(&place) && takes_play(&place));
         assert_eq!(std::fs::read_to_string(&script).unwrap(), whole);
         // (one that knew neither learns both at once)
         std::fs::write(&script, &old).unwrap();
         std::fs::write(place.join("engine.json"), json!({ "round": ROUND, "can": ["realm", "load"] }).to_string()).unwrap();
-        assert!(takes_servers(&place) && can(&place, INVITE) && can(&place, "realm"));
+        assert!(takes_play(&place) && can(&place, SERVER) && can(&place, INVITE) && can(&place, "realm"));
         assert_eq!(std::fs::read_to_string(&script).unwrap(), whole);
         assert!(can(&place, INVITE) && can(&place, "realm") && !due(&app, &place));
+        // (and the menus, which stand in another place of it)
+        let bare = whole.replace(of(MENUS).3, of(MENUS).2);
+        std::fs::write(&script, &bare).unwrap();
+        std::fs::write(place.join("engine.json"), json!({ "round": ROUND, "can": ["realm", "load", INVITE, SERVER, PLAY] }).to_string()).unwrap();
+        assert!(bare != whole && !can(&place, MENUS) && takes_menus(&place) && takes_menus(&place) && can(&place, MENUS));
+        assert_eq!(std::fs::read_to_string(&script).unwrap(), whole);
         // (an engine with other words in there stays as it is)
         std::fs::write(&script, "other words\n").unwrap();
         std::fs::write(place.join("engine.json"), json!({ "round": ROUND, "can": ["realm"] }).to_string()).unwrap();
-        assert!(!takes_invites(&place) && !takes_servers(&place) && !can(&place, INVITE));
+        assert!(!takes_invites(&place) && !takes_servers(&place) && !takes_play(&place) && !takes_menus(&place) && !can(&place, INVITE));
         assert_eq!(std::fs::read_to_string(&script).unwrap(), "other words\n");
     }
 

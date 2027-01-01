@@ -30,6 +30,10 @@ impl Start {
         self.seen[k] = Some((seconds * 10.0).round() / 10.0);
         k >= 2
     }
+    /// it got as far as this step, or further
+    pub fn reached(&self, name: &str) -> bool {
+        STEPS.iter().position(|(n, _)| *n == name).is_some_and(|k| self.seen[k..].iter().any(Option::is_some))
+    }
     /// the newest is the last one; the same start takes its own place again
     pub fn keep(&self, file: &Path) {
         let mut all = list(file);

@@ -4,7 +4,7 @@
    How big everything is drawn comes from the window's size (src/fit.rs), so these numbers are for a page of about 1080 to 1400 by 610 to 860. */
 @font-face{font-family:HaveN;src:url(art/haven.ttf)}
 :root{--p:3px;--side:232px;--window:#c6c6c6;--ink:#404040;--dark:#1c1d21;--dark2:#24262b;--head:#33353c;--soft:#a8acb8;
-  --brand:#b45cff,#7d8ff2 30%,#58c8ff 65%,#e8f6ff;--ice:#1c3a66,#9fdcff,#1c3a66;color-scheme:dark}
+  --brand:#b45cff,#7d8ff2 30%,#58c8ff 65%,#e8f6ff;--ice:#1c3a66,#9fdcff,#1c3a66;--ice-dim:#11233d,#5f8499,#11233d;--ice-low:#08111f,#30424d,#08111f;color-scheme:dark}
 *{box-sizing:border-box;margin:0;font-weight:400;font-synthesis:none}
 html,body{height:100%;overflow:hidden}
 img,svg,canvas,a{-webkit-user-drag:none}
@@ -38,7 +38,7 @@ h1,h2,h3{font-size:inherit;line-height:inherit}
 .btn:not(:disabled):active{padding-bottom:0;box-shadow:inset 0 calc(-1*var(--p)) var(--foot),inset 0 calc(2*var(--p)) var(--line),inset 0 calc(3*var(--p)) var(--rim),inset var(--p) 0 var(--rim)}
 .btn:disabled{--line:#2b2b2b;--rim:#a8a8a8;--face:#757575;--foot:#505050;color:#dcdcdc}
 .btn .icon,.btn .sign{width:18px;height:20px}
-.plate{max-width:290px;padding:2px 9px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#474c6b;border:var(--p) solid #d8dbdf;border-bottom-color:#787092}
+.plate{max-width:290px;padding:2px 9px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#474c6b;border:var(--p) solid #d8dbdf;border-bottom-color:#787092}.plates{display:flex;gap:12px;min-width:0;max-width:100%}.plates .plate{min-width:0}.plates .device{flex:none}
 .face{flex:none;width:38px;height:38px;background:#5d6070;display:grid;place-items:center;box-shadow:0 0 0 var(--p) #0e0f12;overflow:hidden}.face img{width:100%;height:100%}
 .lamp{display:inline-block;flex:none;width:10px;height:10px;margin-right:8px;background:#6d7280;box-shadow:inset -3px -3px #0004,2px 2px #0e0f12}.lamp.on{background:#86d858}
 /* the realm's bar, in ten parts */
@@ -142,23 +142,23 @@ button.news:hover{background:var(--low)}
 .views{position:absolute;inset:0}
 .views img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.views .new{animation:come 1.2s both}@keyframes come{from{opacity:0}}
 .bar{position:absolute;left:0;right:0;background:#050508}
-.bar::after{content:"";position:absolute;left:0;right:0;height:var(--p);background:linear-gradient(90deg,var(--ice))}
+.bar::after{content:"";position:absolute;left:0;right:0;height:calc(var(--p)*2);background:linear-gradient(90deg,var(--ice)) 0 100%/100% 50% no-repeat,linear-gradient(90deg,var(--ice-dim)) 0 0/100% 50% no-repeat}.bar.low::after{background-position:0 0,0 100%}
 .bar.top{top:0;height:92px}.bar.top::after{bottom:0}.bar.low{bottom:0;height:86px}.bar.low::after{top:0}
 .title{position:absolute;top:24px;left:50%;width:min(38%,400px);translate:-50% 0;pointer-events:none}
 /* at the top left where one plays, at the right who plays: a picture and two lines each, the same on both sides */
 .badge{position:absolute;top:15px;display:grid;grid-auto-flow:column;align-items:center;gap:12px;max-width:calc(50% - min(19%,200px) - 26px);height:58px}.badge.r{right:20px;text-align:right}
 .badge>span:not(.slot,.face){display:grid;gap:4px;min-width:0}.badge b{font-size:20px;line-height:24px;white-space:nowrap}.badge .soft{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.badge .slot{width:58px;height:58px;padding:7px}.badge .slot img{width:100%;height:100%;min-width:0;min-height:0}.badge .face{width:52px;height:52px;margin:3px}.badge .plate{justify-self:end;max-width:100%}
+.badge .slot{width:58px;height:58px;padding:7px}.badge .slot img{width:100%;height:100%;min-width:0;min-height:0}.badge .face{width:52px;height:52px;margin:3px}.badge .plates{justify-self:end}
 .badge:hover .soft{color:#fff}.badge:hover .slot,.badge:hover .face{box-shadow:0 0 0 var(--p) #fff}
 .badge-in{position:absolute;top:20px;right:20px}
 /* the panel with the big button: at the left what is going on, or where one can go right on */
 /* the big panel, and the realm's little one on its left shoulder */
 .stack{position:absolute;left:50%;bottom:22px;translate:-50% 0;width:min(700px,calc(100% - 40px));display:grid;gap:8px}
-.now{justify-self:start;display:grid;grid-template-columns:44px auto auto;gap:13px;align-items:center;max-width:100%;padding:8px 16px 8px 9px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1;text-align:left;white-space:nowrap}
-.now .slot{width:44px;height:44px;padding:5px}.now .slot img{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}.now .what{display:grid;gap:2px}.now b{font-size:20px;line-height:22px}.now:not(:disabled):hover{background:#1b2436}
+.now{justify-self:start;display:grid;grid-template-columns:44px auto auto;gap:13px;align-items:center;max-width:100%;padding:8px 16px 8px 9px;--in:#050508;background:linear-gradient(var(--in),var(--in)) center/calc(100% - var(--p)*2) calc(100% - var(--p)*2) no-repeat,linear-gradient(90deg,var(--ice-low));background-clip:padding-box;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1;text-align:left;white-space:nowrap}
+.now .slot{width:44px;height:44px;padding:5px}.now .slot img{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}.now .what{display:grid;gap:2px}.now b{font-size:20px;line-height:22px}.now:not(:disabled):hover{--in:#1b2436}
 .season{display:flex;justify-content:space-between;gap:14px}.season .here{color:#86d858}
 .go-in{margin-left:10px;color:var(--soft)}.go-in.yes{color:#86d858}.now:hover .go-in.yes{color:#b6f58c}
-.box{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 24px;align-items:center;padding:16px 20px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1}
+.box{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 24px;align-items:center;padding:16px 20px;--in:#050508;background:linear-gradient(var(--in),var(--in)) center/calc(100% - var(--p)*2) calc(100% - var(--p)*2) no-repeat,linear-gradient(90deg,var(--ice-low));background-clip:padding-box;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1}
 .box h1{display:flex;align-items:center;gap:12px;font-size:20px;line-height:26px}
 .box .says{min-width:0}.box .says>p{margin-top:6px;color:var(--soft);text-wrap:pretty}
 .play{min-width:232px;height:82px;font-size:32px;line-height:32px;text-shadow:4px 4px 0 #26361f;padding:0 26px var(--p)}
@@ -182,7 +182,7 @@ button.news:hover{background:var(--low)}
 .choices{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:8px;color:var(--soft)}
 .choice{position:relative;white-space:nowrap}.choice .chosen,.choice .only{color:#86d858}
 .chosen:hover,.choice:focus-within .chosen{text-decoration:underline;text-underline-offset:4px}
-.others{position:absolute;z-index:3;left:0;bottom:100%;display:none;min-width:200px;padding:6px;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1}
+.others{position:absolute;z-index:3;left:0;bottom:100%;display:none;min-width:200px;padding:6px;--in:#050508;background:linear-gradient(var(--in),var(--in)) center/calc(100% - var(--p)*2) calc(100% - var(--p)*2) no-repeat,linear-gradient(90deg,var(--ice-low));background-clip:padding-box;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1}
 .choice:hover .others,.choice:focus-within .others{display:grid}
 .others button{display:flex;align-items:center;gap:10px;padding:7px 10px;color:#fff}.others .sign,.others i{flex:none;width:16px;height:18px}
 .others button[aria-pressed=true]{color:#86d858}.others button:not(:disabled):hover{background:#3a3e48}.others button:disabled{color:#7d818c}
@@ -203,7 +203,7 @@ button.news:hover{background:var(--low)}
   linear-gradient(var(--window) 0 0) 50% 50%/calc(100% - 2*var(--p)) calc(100% - 2*var(--p)),linear-gradient(var(--window) 0 0) 50% 50%/calc(100% - 2*var(--p)) calc(100% - 4*var(--p));background-repeat:no-repeat}
 .win>header{flex:none;display:flex;justify-content:space-between;align-items:center;gap:16px;height:38px;margin-bottom:9px}
 .win h1{font-size:24px;line-height:28px;white-space:nowrap;color:var(--ink);text-shadow:none}
-.win>header h1,.win>header .plate{pointer-events:none}
+.win>header h1,.win>header .plates{pointer-events:none}
 .tools{display:flex;align-items:center;gap:6px;min-width:0}.tools>.face{width:30px;height:30px;margin:0 3px 0 5px}.tools .btn{min-height:36px;padding:0 14px var(--p)}
 .fill{flex:1;min-width:0;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8b8b8b #373737}
 .panel{position:relative;background:var(--dark);border:var(--p) solid;border-color:#373737 #fff #fff #373737}
@@ -365,12 +365,12 @@ span.low{color:#f0524a}.medium{color:#f7a82e}.high{color:#86d858}
 .hint-box{position:fixed;z-index:8;left:0;top:0;width:430px;max-width:calc(100vw - 16px);padding:13px 17px 12px;pointer-events:none;background:#0b0c12;border:var(--p) solid;border-image:linear-gradient(#9fdcff,#1c3a66) 1;visibility:hidden}.hint-box.on{visibility:visible}
 .hint-box b{color:#9fdcff}.hint-box p{margin-top:5px;text-wrap:pretty}.hint-box .speed{display:grid;grid-template-columns:auto 1fr;gap:12px;margin-top:10px;padding-top:9px;border-top:var(--p) solid #2b2d38}.hint-box .speed span{color:#a8acb8}
 .speed.fast{color:#86d858}.speed.slow{color:#ff7a70}.speed.mix{color:#f7c24e}.speed.none{color:#c6cad6}
-.toast{position:fixed;z-index:9;left:calc(50% + var(--side)/2);top:22px;translate:-50% -140px;max-width:min(560px,calc(100vw - var(--side) - 40px));padding:12px 18px;text-align:center;text-wrap:balance;background:#050508;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1;transition:translate .2s,visibility .2s}.toast:not(.on){visibility:hidden}
+.toast{position:fixed;z-index:9;left:calc(50% + var(--side)/2);top:22px;translate:-50% -140px;max-width:min(560px,calc(100vw - var(--side) - 40px));padding:12px 18px;text-align:center;text-wrap:balance;--in:#050508;background:linear-gradient(var(--in),var(--in)) center/calc(100% - var(--p)*2) calc(100% - var(--p)*2) no-repeat,linear-gradient(90deg,var(--ice-low));background-clip:padding-box;border:var(--p) solid;border-image:linear-gradient(90deg,var(--ice)) 1;transition:translate .2s,visibility .2s}.toast:not(.on){visibility:hidden}
 .toast.on{translate:-50% 0;cursor:pointer}
 /* (in a window a message comes from below: at the top it would cover the save button) */
 main:has(.win)~.toast{top:auto;bottom:34px;translate:-50% 140px}main:has(.win)~.toast.on{translate:-50% 0}
 /* (and here it would cover the title) */
-main:has(.box)~.toast{top:200px;translate:-50% -16px}main:has(.box)~.toast.on{translate:-50% 0}.whole .toast{top:auto;bottom:112px;translate:-50% 16px}.whole .toast.on{translate:-50% 0}
+main:has(.box)~.toast{top:238px;translate:-50% -16px}main:has(.box)~.toast.on{translate:-50% 0}.whole .toast{top:auto;bottom:112px;translate:-50% 16px}.whole .toast.on{translate:-50% 0}
 
 /* ---------------------------------------------------------------- the copies of one's worlds, and the way into the game: the whole window, between the loading screen's black bars */
 .whole{--side:0px;grid-template-columns:minmax(0,1fr)}.whole .side{display:none}.whole .title{top:13px;z-index:2;width:min(24%,230px)}.back.clear{opacity:1}
@@ -392,11 +392,11 @@ main:has(.box)~.toast{top:200px;translate:-50% -16px}main:has(.box)~.toast.on{tr
 /* the rows go by their own width: the side can be slim or wide */
 #rows{container-type:inline-size}
 @container (max-width:672px){.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set:not(.own)>.soft{display:none}}
-:where(.to1240){.wider{display:none}}
+:where(.to1240){.wider{display:none}body:not(.whole) .title{width:min(34%,400px)}.badge.r{max-width:calc(33% - 26px)}.badge .plates{gap:7px}.badge .plate{padding:2px 6px 4px}}
 :where(.to1110){body:not(.whole) .title{width:30%}.badge{max-width:calc(35% - 20px)}.two.dash{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
 :where(.to1090){.wide{display:none}.badge b{font-size:16px}.badge{gap:9px}.badge.r{right:14px}.badge .slot{width:48px;height:48px;padding:5px}.badge .face{width:44px;height:44px}.last{justify-content:space-between;gap:4px 14px}.last .soft{display:none}.set{gap:11px;padding:5px 12px}.set:not(.own){grid-template-columns:24px minmax(0,1fr) auto}.set.own{grid-template-columns:24px 168px minmax(0,1fr)}.find{gap:8px;padding:0 4px 0 11px}.find button{width:24px}.set>.soft{display:none}.set>span:not(.end){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.win h1{font-size:20px}.play{min-width:200px}.menu{grid-template-columns:minmax(0,1fr) minmax(0,392px)}.menu .shelf{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.menu.alone{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:80px minmax(0,1fr) auto;gap:16px;padding:12px 18px}.hero-mark{width:80px}.hero-go{min-width:170px}}
 :where(.to980){.foot .btn,.places .btn{padding-left:4px;padding-right:4px}.plan{padding:12px 10px}.plan h2{font-size:24px;line-height:28px}.plan b{font-size:20px}.count b{font-size:40px;line-height:44px}.win{inset:26px 14px 14px;padding:12px 15px 15px}.box{padding:14px 16px}.heed{margin:12px -16px -14px}body:not(.whole) .title{width:29%}.badge.r{max-width:33%}}
-@media (max-height:680px){.cat{height:22px}.find{height:40px}.left{gap:6px}[data-style=old] .side{--s:32px;--row:40px}[data-style=ore] .part{gap:6px}[data-style=ore] .tabs{gap:10px}.side{--s:32px;--row:40px;padding-top:44px}.mark{width:64px;margin-bottom:10px}.slim .mark{width:46px}.tabs{gap:12px}.part{gap:3px}.go .slot{padding:4px}.below{margin-top:8px}.bar.top{height:80px}.badge{top:10px}.title{top:15px;width:min(34%,340px)}.badge-in{top:14px}.bar.low{height:72px}.stack{bottom:16px}main:has(.box)~.toast{top:166px}.one>.low-line{display:none}.win{inset:24px 16px 14px}.under{margin-top:8px}.foot .btn{min-height:48px}}
+@media (max-height:680px){.cat{height:22px}.find{height:40px}.left{gap:6px}[data-style=old] .side{--s:32px;--row:40px}[data-style=ore] .part{gap:6px}[data-style=ore] .tabs{gap:10px}.side{--s:32px;--row:40px;padding-top:44px}.mark{width:64px;margin-bottom:10px}.slim .mark{width:46px}.tabs{gap:12px}.part{gap:3px}.go .slot{padding:4px}.below{margin-top:8px}.bar.top{height:80px}.badge{top:10px}.title{top:15px;width:min(34%,340px)}.badge-in{top:14px}.bar.low{height:72px}.stack{bottom:16px}main:has(.box)~.toast{top:198px}.one>.low-line{display:none}.win{inset:24px 16px 14px}.under{margin-top:8px}.foot .btn{min-height:48px}}
 @media (max-height:600px){.cat{height:20px}.slim .side .cat{height:13px}[data-style=old] .side{--s:26px;--row:33px}[data-style=old] .tabs{gap:3px}.side{--s:28px;--row:34px;padding-top:40px}.mark{width:46px;margin-bottom:8px}.tabs{gap:10px}}
 /* whoever asked macOS for more contrast gets it here too */
 @media (prefers-contrast:more){:root{--soft:#d5d8e0}.set>.soft,.news .soft,.steps li{color:#d5d8e0}.go{color:#fff}.back{opacity:.25}.under{color:#16171b}}

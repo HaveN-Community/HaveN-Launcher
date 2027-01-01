@@ -19,6 +19,7 @@ mod inside;
 mod invites;
 mod link;
 mod mac;
+mod menus;
 mod meter;
 mod net;
 mod news;
@@ -121,7 +122,7 @@ async fn start() -> Answer<Value> {
         // (its own engine: made once, in about two seconds, and again after an update of Blockintosh. Without it, Blockintosh's)
         let _ = own::renew();
         let (mac, power) = mac::this_mac();
-        Ok(json!({ "mac": mac, "plans": mac::plans(&power), "engine": Engine::told(), "cinnabar": cinnabar::find().is_some(), "version": env!("CARGO_PKG_VERSION"), "quiet": safe::quiet() }))
+        Ok(json!({ "mac": mac, "plans": mac::plans(&power), "engine": Engine::told(), "cinnabar": cinnabar::find().is_some(), "version": env!("CARGO_PKG_VERSION"), "quiet": safe::quiet(), "pack": shader_place().is_ok_and(|(_, list)| menus::fits(&list)) }))
     })
     .await
 }
@@ -366,6 +367,10 @@ struct Extras {
     copies: bool,
     /// no sound while the player is in another app (only the own engine)
     hush: bool,
+    /// how HaveN's realm is right now, as the page shows it. Nothing: not known
+    ours: Option<String>,
+    /// Minecraft's newer menus in HaveN's look, if the pack HaveN Vanilla is on (only the own engine)
+    menus: bool,
     /// for a benchmark: the settings as the page names them, and how long one takes (seconds)
     with: Option<Map<String, Value>>,
     bench: Option<u64>,
@@ -449,9 +454,6 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             let link = servers::way_in(id, options.as_deref()).ok_or("This server is not in your list any more.")?;
             if engine.own && own::takes_servers(engine.app()) { extra.push(("HAVEN_SERVER", link)) } else { by_hand = Some("now press play, then servers") }
         }
-        if let Some(link) = extras.load.as_deref().filter(|_| engine.can("load")).and_then(worlds::link) {
-            extra.push(("HAVEN_LOAD", link));
-        }
         if let Some(link) = extras.world.filter(|_| engine.can("join")).and_then(|key| engine::link_of(&key)) {
             extra.push(("HAVEN_JOIN", link));
         }
@@ -460,6 +462,20 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             if extras.hush {
                 extra.push(("HAVEN_HUSH", "1".into()));
             }
+        }
+        // (the newer menus, and the way into the player's own world: Minecraft opens at its Play page, and a script of ours presses the world there)
+        let mine = engine::users().map(|users| worlds::all(&users, &worlds::known())).unwrap_or_default();
+        let realm = extras.ours.as_deref().filter(|s| ["open now", "closed right now"].contains(s)).unwrap_or_default();
+        let pages = menus::With { again: mine.first().map(|w| (w.id.as_str(), w.name.as_str())), worlds: mine.len(), realm, pack: has_menus(&engine), menus: extras.menus, world: extras.load.as_deref().filter(|_| engine.own && own::takes_play(engine.app())) };
+        let laid = (engine.own && own::takes_menus(engine.app()) && (pages.pack || pages.world.is_some())).then(|| menus::start(&menus_folder(), Path::new(&game), pages)).flatten();
+        let (menus, all) = (laid.as_ref().map(|(place, _)| place), pages.pack && pages.menus);
+        if let Some(menus) = menus {
+            extra.push(("HAVEN_MENUS", menus.to_string_lossy().into()));
+        }
+        if laid.as_ref().is_some_and(|(_, leads)| *leads) {
+            extra.push(("HAVEN_PLAY", "1".into()));
+        } else if extras.load.is_some() {
+            by_hand = Some("now press play, then your world");
         }
         // (awake, it answers while the rest is made ready, and nobody waits. Asleep, it needs up to a minute)
         if let Some(door) = door {
@@ -486,7 +502,7 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             room(true);
         }
         let to = |name: &str| extra.iter().any(|(k, _)| *k == name);
-        let to = if to("HAVEN_LOAD") { curtain::To::World } else if to("HAVEN_INVITE") || to("HAVEN_JOIN") || to("HAVEN_SERVER") { curtain::To::Far } else { curtain::To::Menu };
+        let to = if to("HAVEN_PLAY") { curtain::To::World } else if to("HAVEN_INVITE") || to("HAVEN_JOIN") || to("HAVEN_SERVER") { curtain::To::Far } else { curtain::To::Menu };
         let cover = extras.cover.map(|name| cover::Cover::ready(&app, to, by_hand.map_or(name, Into::into)));
         // (the game always tells its frames, one line a second: so the debug display can come on at any time)
         let more = [(true, "--latency-trace"), (extras.apple, "--metal-hud"), (extras.buffer, "--triple-buffering")];
@@ -507,6 +523,9 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             }
             if e["line"].as_str().is_some_and(|l| start.line(l)) {
                 start.keep(&starts_file());
+                if let Some(menus) = menus.filter(|_| start.reached("world")) {
+                    menus::went(menus);
+                }
             }
             if let Some(log) = e["line"].as_str().and_then(|l| l.strip_prefix("Persistent launch log: ")) {
                 if let Some(cover) = &cover {
@@ -517,6 +536,7 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             pass_on(&app, &e);
         });
         OPEN.store(false, Ordering::SeqCst);
+        menus.into_iter().for_each(|m| menus::went(m));
         let _ = app.global_shortcut().unregister(bench::KEY);
         drop(cover);
         let seen = watch.map(ran::Watch::end);
@@ -532,13 +552,25 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
                 copies::after_game(&users, &copies::folder(), copies::now());
             }
         }
+        // (should a game ever fall before its menu with what we laid beside it: the next start goes without. A sentence of the engine that says what is wrong
+        // has nothing to do with that, and the player needs to read it)
+        let menu = start.reached("menu");
+        let fell = menus.is_some() && !menu && !games::asked() && since.elapsed().as_secs() < 120 && ended.as_ref().is_err_and(|e| e.contains("returned exit status"));
+        if fell {
+            menus::rest(&menus_folder(), Path::new(&game), all);
+        } else if menus.is_some() && menu {
+            menus::well(&menus_folder());
+        }
+        if fell && !open {
+            return Err(ANOTHER_WAY.into());
+        }
         // (should the own engine ever not start the game: the next try is with Blockintosh's, if that is there)
         if ended.as_ref().is_err_and(|e| !open && !["Microsoft", "Blockintosh is busy"].iter().any(|w| e.starts_with(w))) && engine.own && Engine::installed().is_some() {
             let _ = own::want(false);
-            return Err("Minecraft did not start. Press Play again: then I try it another way.".into());
+            return Err(ANOTHER_WAY.into());
         }
         // (the page that asked may be gone by now: the next one is told)
-        let ended = ended.map_err(|e| if open { closed(e, tight) } else { explain(e) });
+        let ended = ended.map_err(|e| if fell { ANOTHER_WAY.into() } else if open { closed(e, tight) } else { explain(e) });
         let long = if open { since.elapsed().as_secs() } else { 0 };
         if open {
             games::over(&games::file(), long, ended.is_err());
@@ -556,6 +588,14 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
     .await
 }
 
+const ANOTHER_WAY: &str = "Minecraft did not start. Press Play again: then I try it another way.";
+fn menus_folder() -> PathBuf {
+    home().join("Library/Application Support/HaveN Launcher/menus")
+}
+/// the newer menus go with the pack HaveN Vanilla, and only our own engine can show them
+fn has_menus(engine: &Engine) -> bool {
+    engine.own && shader_place().is_ok_and(|(_, list)| menus::fits(&list))
+}
 fn starts_file() -> PathBuf {
     home().join("Library/Application Support/HaveN Launcher/starts.json")
 }
@@ -570,6 +610,9 @@ fn closed(wrong: String, tight: bool) -> String {
         "Your Mac had no memory left, so Minecraft closed. Close other apps before you play.".into()
     } else if wrong.starts_with("Blockintosh stopped") {
         "Minecraft closed by itself. That happens now and then: just start it again.".into()
+    } else if wrong.contains("returned exit status") {
+        // (it can also fall over its own feet while the player closes it: "by itself" would be wrong then)
+        "Minecraft closed with an error. That happens now and then: just start it again.".into()
     } else {
         wrong
     }

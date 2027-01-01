@@ -1,0 +1,50 @@
+/* HaveN Launcher: the font for Minecraft's newer menus, and a clean page while it goes from one page to the next */
+@font-face{font-family:HaveN;src:url(ui://hbui/haven/haven.ttf)}
+.haven-wait #root{opacity:0}
+/* the launcher's frame (frame.js). 0.2rem is one unit of the pack's own menus. The pages are drawn at three quarters of Minecraft's size, as the pack's are (menus.rs, smaller) */
+.haven-ground{background-color:transparent!important}
+.haven-window{position:absolute!important;left:25.2rem!important;right:1.6rem!important;top:1.6rem!important;bottom:1.6rem!important;width:auto!important;height:auto!important;display:flex;flex-direction:column;background-color:#c6c6c6;border:0.3rem solid;border-color:#ffffff #555555 #555555 #ffffff;box-shadow:0 0 0 0.2rem #15161a}
+.haven-pane{position:relative!important;flex:1 1 0;min-height:0;height:auto!important;width:auto!important;margin:0 1.6rem 1.6rem 1.6rem;background-color:#1c1d21;border:0.3rem solid;border-color:#373737 #ffffff #ffffff #373737;overflow:hidden}
+.haven-gone{display:none!important}
+.haven-flat{height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;opacity:0}
+.haven-side{position:absolute;left:0;top:0;bottom:0;width:23.6rem;z-index:5;display:flex;flex-direction:column;align-items:center;background-image:linear-gradient(#431f7f,#190e33);font-family:HaveN,sans-serif;font-size:1.8rem;line-height:2.2rem;color:#e2daf6;text-align:left;text-transform:lowercase;text-shadow:0.2rem 0.2rem 0 #1a0d35}
+.haven-edge{position:absolute;right:0;top:0;bottom:0;width:0.4rem;background-image:linear-gradient(#b45cff,#7d8ff2 30%,#58c8ff 65%,#e8f6ff)}
+.haven-mark{width:6.8rem;height:6.2rem;margin-top:1.2rem;margin-bottom:1rem;background-size:contain;background-repeat:no-repeat;background-position:center}
+.haven-rows,.haven-foot{display:flex;flex-direction:column;width:21.2rem}
+.haven-foot{position:absolute;bottom:1.2rem}
+.haven-go{position:relative;display:flex;flex-direction:row;align-items:center;height:4.4rem;box-sizing:border-box;border-top:0.3rem solid transparent;border-bottom:0.3rem solid transparent;cursor:pointer}
+.haven-go:hover{background-color:rgba(255,255,255,0.08);color:#ffffff}
+.haven-slot{display:flex;align-items:center;justify-content:center;width:3.4rem;height:3.4rem;margin-left:0.6rem;box-sizing:border-box;background-color:#8b8b8b;border:0.3rem solid;border-color:#373737 #ffffff #ffffff #373737}
+.haven-go:hover .haven-slot{border-color:#ffffff}
+.haven-pic{width:2.6rem;height:2.6rem;background-size:contain;background-repeat:no-repeat;background-position:center}
+.haven-name{margin-left:1.2rem;white-space:nowrap}
+.haven-here{background-color:#557f45;border-top-color:#97b983;border-bottom-color:#335632;color:#ffffff}
+.haven-here:hover{background-color:#557f45}
+.haven-here .haven-slot{background-color:#5d8546;border-color:#ffffff}
+.haven-shelf{height:2.6rem;line-height:2.6rem;margin-left:0.8rem;color:#b9abda}
+.haven-alone .haven-rows>.haven-go:not(.haven-back),.haven-alone .haven-shelf{display:none}
+.haven-arrow{width:0;height:0;border-top:0.9rem solid transparent;border-bottom:0.9rem solid transparent;border-right:1.2rem solid #ffffff}
+#root{text-transform:lowercase}
+.haven-line{position:absolute!important;left:0;right:0;top:0;height:5.6rem!important;display:flex;flex-direction:row;align-items:center;justify-content:flex-end}
+.haven-title{position:absolute;left:1.8rem;top:1.4rem;height:3rem;line-height:3rem;font-family:HaveN,sans-serif;font-size:3rem;color:#404040;white-space:nowrap}
+.haven-slim .haven-side{width:7rem}
+.haven-slim .haven-window{left:7.8rem!important;right:0.8rem!important;top:0.8rem!important;bottom:0.8rem!important}
+.haven-slim .haven-pane{margin:0 0.8rem 0.8rem 0.8rem}
+.haven-slim .haven-rows,.haven-slim .haven-foot{width:4.6rem}
+.haven-slim .haven-slot{margin-left:0.6rem}
+.haven-slim .haven-name{display:none}
+.haven-slim .haven-shelf{height:0.8rem;color:transparent;overflow:hidden}
+.haven-slim .haven-mark{width:5.4rem;height:5rem;margin-top:0.8rem;margin-bottom:0.6rem}
+.haven-realms{display:flex;flex-direction:column;margin:0 1.6rem 1.6rem 1.6rem;flex:0 0 auto}
+.haven-slim .haven-realms{margin:0 0.8rem 0.8rem 0.8rem}
+.haven-realm{display:flex;flex-direction:row;align-items:center;height:7.2rem;background-color:#050508;border:0.27rem solid;border-color:#9fdcff #1c3a66 #9fdcff #1c3a66;cursor:pointer;font-family:HaveN,sans-serif;font-size:2rem;line-height:2.4rem;text-align:left;text-shadow:0.2rem 0.2rem 0 #3f3f3f}
+.haven-realm:hover{background-color:#1b2436}
+.haven-realm .haven-slot{width:5.2rem;height:5.2rem;margin-left:1.2rem}
+.haven-realm .haven-pic{width:4rem;height:4rem}
+.haven-realm:hover .haven-slot{border-color:#ffffff}
+.haven-words{flex:1 1 0;min-width:0;margin-left:1.6rem}
+.haven-what{color:#9fdcff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.haven-soft{color:#a8acb8;white-space:nowrap}
+.haven-play{display:flex;align-items:center;justify-content:center;width:16rem;height:4.8rem;margin-right:1.2rem;box-sizing:border-box;background-color:#557f45;color:#ffffff;border:0.27rem solid;border-color:#97b983 #97b983 #335632 #97b983}
+.haven-realm:hover .haven-play{background-color:#69995a}
+.haven-through{position:static!important;height:auto!important}

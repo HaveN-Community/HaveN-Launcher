@@ -33,13 +33,6 @@ fn number<const N: usize>(all: &[u8], kind: u8, name: &str) -> Option<[u8; N]> {
 pub fn fine(id: &str) -> bool {
     !id.is_empty() && id.len() <= 160 && !id.starts_with('.') && !id.chars().any(|c| c.is_control() || "/\\:".contains(c))
 }
-/// the link that opens it, as Microsoft describes it for makers (minecraft://?load=...). Every other sign than letters and numbers is
-/// written as its number: a plus would be read as a space there
-pub fn link(id: &str) -> Option<String> {
-    let safe: String = id.bytes().map(|b| if b.is_ascii_alphanumeric() || b"=-_".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
-    (fine(id) && safe.len() <= 300).then(|| format!("minecraft://?load={safe}"))
-}
-
 fn read(folder: &Path) -> Option<World> {
     read_as(folder, folder.file_name()?.to_str()?)
 }
@@ -147,7 +140,7 @@ pub fn others(users: &Path, known: &Known) -> Vec<World> {
 mod tests {
     use super::*;
     #[test]
-    fn a_world_is_read_and_linked() {
+    fn a_world_is_read_and_named() {
         let p = std::env::temp_dir().join(format!("haven-worlds-{}", std::process::id()));
         let make = |user: &str, id: &str, name: &str, when: i64, mode: i32| {
             let d = p.join(user).join("games/com.mojang/minecraftWorlds").join(id);
@@ -190,10 +183,8 @@ mod tests {
         assert!(all.iter().all(|w| !w.other));
         assert_eq!((there, no), (Some(p.join("1/games/com.mojang/minecraftWorlds/aB+c=")), None));
         assert_eq!(shelf, Some(p.join("1/games/com.mojang/minecraftWorlds")));
-        assert_eq!(link("aB+c=").as_deref(), Some("minecraft://?load=aB%2Bc="));
-        assert_eq!(link("My World (2).v1-0a").as_deref(), Some("minecraft://?load=My%20World%20%282%29%2Ev1-0a"));
-        assert_eq!(link("h\u{f6}hle").as_deref(), Some("minecraft://?load=h%C3%B6hle"));
-        assert_eq!((link("../x"), link("a/b"), link("")), (None, None, None));
+        assert!(["aB+c=", "My World (2).v1-0a", "h\u{f6}hle"].into_iter().all(fine));
+        assert!(!["../x", "a/b", "a\\b", ""].into_iter().any(fine));
     }
     /// the worlds on this Mac: cargo test real_worlds -- --ignored --nocapture
     #[test]
@@ -203,7 +194,7 @@ mod tests {
         let all = all(&crate::engine::Engine::place().unwrap().ancestors().nth(3).unwrap().to_path_buf(), &known());
         println!("{} worlds in {:?}", all.len(), since.elapsed());
         for w in &all {
-            println!("mode {} played {} picture {} link {}", w.mode, w.played, w.face.is_some(), link(&w.id).is_some());
+            println!("mode {} played {} picture {} way in {}", w.mode, w.played, w.face.is_some(), fine(&w.id));
         }
         assert!(!all.is_empty());
     }

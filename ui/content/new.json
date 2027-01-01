@@ -1,4 +1,10 @@
 {
+  "0.10.2": [
+    ["cube", "jump back in", "Your own worlds open right away again. Minecraft had stopped listening to the old way."],
+    ["castle", "a new title", "The launcher has a new HaveN title, and a small name plate beside your name."],
+    ["cog", "mended", "Signing in, the HaveN Clash panel and many small things work better."],
+    ["castle", "ready for haven vanilla", "Our pack for Minecraft's menus comes later. The launcher already knows it: then Minecraft's newest pages look like HaveN too, and open HaveN realms stand on top of your worlds."]
+  ],
   "0.10.1": [
     ["cube", "all versions", "Click the number under Play. You see the previews that come next, live, and every version there was. Old ones are locked: realms only work with the newest one."],
     ["person", "who is online", "The HaveN Clash panel on the Play page shows how many play right now, and how many fit in."]

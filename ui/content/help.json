@@ -548,5 +548,30 @@
   "text": "This pack has new pictures, but no light of its own. While it is on for all worlds, Minecraft does not offer vibrant visuals.",
   "speed": "no change",
   "kind": "none"
+ },
+ "menus": {
+  "text": "Minecraft's newest pages, like Play, Friends and Inbox, look like HaveN too. It needs the HaveN Vanilla pack.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "hush": {
+  "text": "Minecraft is silent while you are in another app. You hear it again when you come back.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "chatlook": {
+  "text": "How the messages in our chat stand: with much room, in bubbles, or line by line like in the game.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "chatsize": {
+  "text": "How big the letters in our chat are.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "chatnew": {
+  "text": "A small number on the chat button shows how many messages you have not read.",
+  "speed": "no change",
+  "kind": "none"
  }
 }
