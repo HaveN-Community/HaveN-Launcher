@@ -25,7 +25,7 @@ How the launcher works inside. Just want to play? Go back to the [front page](..
 - **A look before you play:** says so when low power mode, a full memory, a full disk or an empty battery will make the game slow
 - **Problem report:** a file about the last start in Downloads, without names, accounts, addresses or codes. It is sent nowhere
 - **Room for other apps:** while you are in another app, Minecraft gets the Mac's full speed only half of the time
-- **Rosetta or FEX:** the two ways Blockintosh can run the game, as a switch in the settings. The launcher keeps its own choice and does not change that of Blockintosh's window. **Apple or Mullion:** the two ways the picture is drawn
+- **Rosetta:** the game always runs with it, whatever Blockintosh's window has chosen. That choice stays as it is. **Apple or Mullion:** the two ways the picture is drawn
 - **Debug display:** a small window over the game, in full screen too, with fps, a graph of every second, memory, heat, and what slows the game down. Pick what it shows, how big and how see-through it is. Drag it anywhere; Control + Option + D or the H in the menu bar turns it on and off, also in the game
 - **Developer mode:** com.mojang and your packs with one click, import, export, and reload in the game. For the reload, the world needs cheats, and you type `/connect localhost:19135` once in its chat. The launcher listens only on this Mac
 

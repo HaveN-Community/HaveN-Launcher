@@ -179,11 +179,6 @@
   "speed": "about the same",
   "kind": "none"
  },
- "fex": {
-  "text": "Minecraft is made for another kind of computer. This part translates it for your Mac. Rosetta is from Apple and works well. FEX is newer and needs macOS 27.",
-  "speed": "different on each mac. try both",
-  "kind": "mix"
- },
  "draw": {
   "text": "The part that draws the picture. Apple is the safe one. Mullion is new and not finished, so some things can look wrong.",
   "speed": "apple is best for now",

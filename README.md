@@ -91,7 +91,7 @@ The HaveN Clash realm is not open yet. The launcher says so when it is.
 |---|---|
 | Your Mac says the app was not opened | Do [step 4](#4-press-open-anyway) |
 | There is no Open Anyway button | Open the launcher once more, press Done, and look again. The button goes away after about an hour |
-| Minecraft does not start | In the launcher's settings, set **run with** to **rosetta** |
+| Minecraft does not start | In the launcher's settings, under **more**, press **repair Minecraft** |
 | Minecraft is slow | In the launcher's settings, press **Best for my Mac** |
 | Minecraft closes by itself | In the launcher's settings, open **more** and press **safe settings**. If that does not help, press **repair Minecraft** |
 | A world is broken or gone | Press **Play**, then the small list on the world's picture. **Bring back** makes a new world out of a copy |

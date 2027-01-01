@@ -108,9 +108,8 @@ const PARTS = [
     S("net", "net", "lens", "internet check", "6 seconds", null, () => plain()(state.net ?? "press to check"), { if: () => true }),
   ]], ["how minecraft runs", [
     S("engine", "own", "cog", "engine", "HaveN's can do more", [false, true], plain({ false: "blockintosh", true: "HaveN" }), { if: () => state.start?.engine.found && state.start.engine.other }),
-    S("me", "fex", "chip", "run with", "fex is newer", [false, true], (on) => plain({ false: "rosetta", true: "fex" })(on) + (on && parseInt(state.start?.mac.system) < 27 ? `<span class="needs">macos 27 required</span>` : "")),
     S("me", "draw", "brush", "who draws", "mullion is not finished", ["apple", "mullion"], plain()),
-    S("mine", "quick", "glass", "faster waiting", "off if it freezes", null, null, { if: () => state.start?.engine.quick && !state.me?.fex }),
+    S("mine", "quick", "glass", "faster waiting", "off if it freezes", null, null, { if: () => state.start?.engine.quick }),
     S("me", "older", "back", "older metal", "if it flickers"),
   ]]]],
   ["benchmark", "glass", [["your next one", [
@@ -191,7 +190,7 @@ const ALSO = {
   bench: "benchmark run test fps measure", benchcopy: "benchmark share", benchdrop: "benchmark delete clear", glow: "bloom", ink: "theme colour color sidebar purple", letters: "font text read dyslexia pixel", style: "sidebar theme look design old smooth ore ui", view: "background picture home wallpaper",
   shaders: "shader pack texture packs rtx ray tracing pbr deferred import add strong", all: "low medium high preset quality lag slow", graphics: "simple fancy vibrant shaders lag slow", distance: "render chunks far fog lag slow", rate: "fps frames limit cap hz smooth lag", vsync: "tearing torn screen v-sync", sync: "delay latency input lag mouse", scale: "metalfx fsr upscaling resolution lag slow",
   edge: "sharpness blurry soft", sharp: "resolution hidpi 4k blurry", edges: "anti aliasing msaa aa stairs", light: "shadows ambient occlusion", sky: "sun moon stars", sway: "bobbing sick", preset: "quality", vsize: "resolution upscaling blurry", vsoft: "upscaling", vfar: "render chunks", fog: "volumetric rays sun",
-  mirror: "water shiny", lamps: "torch point lights", half: "resolution", room: "background other apps", rest: "memory ram", cool: "hot heat fan battery loud", net: "wifi ping lag packets lost connection realm", own: "blockintosh wine", fex: "rosetta", draw: "renderer d3dmetal metal mullion", quick: "msync stutter freeze stuck lag",
+  mirror: "water shiny", lamps: "torch point lights", half: "resolution", room: "background other apps", rest: "memory ram", cool: "hot heat fan battery loud", net: "wifi ping lag packets lost connection realm", own: "blockintosh wine", draw: "renderer d3dmetal metal mullion", quick: "msync stutter freeze stuck lag",
   older: "metal flicker purple black", fresh: "stuck start crash loading cache", meter: "fps counter hud numbers overlay", much: "fps counter", corner: "position place", solid: "transparent", apple: "hud metal", size: "zoom text letters big small font", side: "menu sidebar slim", still: "animation motion", menu: "start worlds", direct: "auto join start", cover: "picture start",
   copies: "backup back up save restore lost world", newest: "update version", updates: "update version new", discord: "status friends activity", say: "status discord text", saygame: "status discord text", pic: "status discord", mend: "fix broken files crash reinstall", good: "undo back reset old", safe: "crash reset default closes", report: "help bug crash log error",
   file: "import mcworld mcpack addon zip", version: "update new launcher about", before: "old downgrade", whatnew: "changes update", dev: "addon make pack reload", account: "sign in out log xbox microsoft store name password", disk: "storage space room free full delete old versions gb",

@@ -1,4 +1,7 @@
 {
+  "0.9.3": [
+    ["chip", "one way to run", "Minecraft always runs with Rosetta from Apple now. There is nothing to choose any more."]
+  ],
   "0.9.2": [
     ["sparkle", "shader packs, checked before you play", "Missing pictures are found and mended with one click."],
     ["glass", "how a shader really ran", "After a game you see its frames, and if it was smooth or stuttered."],

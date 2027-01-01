@@ -137,7 +137,7 @@ const HELP = [
   [/closed by itself|no memory left/, "use safe settings", "safe"],
 ];
 /** the settings that count for how Minecraft runs, as they are saved now */
-const nowSet = () => Object.fromEntries(Object.values(ROWS).filter((r) => (["me", "inside"].includes(r.at) && r.id !== "fex") || ["quick", "sync"].includes(r.id)).map((r) => [r.id, saved(r)]).filter(([, v]) => v !== undefined && v !== null));
+const nowSet = () => Object.fromEntries(Object.values(ROWS).filter((r) => ["me", "inside"].includes(r.at) || ["quick", "sync"].includes(r.id)).map((r) => [r.id, saved(r)]).filter(([, v]) => v !== undefined && v !== null));
 /** a game that ran for two minutes and ended well: these settings are known to work */
 const remember = () => { if (state.ran?.long >= 120 && !state.ran.wrong && state.me?.inside) localStorage.good = JSON.stringify(nowSet()); };
 function changedSince() {

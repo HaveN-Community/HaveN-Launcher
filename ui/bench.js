@@ -3,7 +3,7 @@
 
 const lookBench = async () => { state.bench = await ask("bench").catch(() => ({ runs: [], starts: [], last: null })); if (state.page === "settings" && state.part === "benchmark" && !state.find) show("settings", true); };
 /** what a benchmark remembers about the settings, by the names of their rows */
-const NOTED = ["graphics", "distance", "rate", "vsync", "sync", "scale", "sharp", "edges", "vsize", "vfar", "shadows", "fog", "mirror", "lamps", "vclouds", "half", "own", "fex", "draw", "quick"];
+const NOTED = ["graphics", "distance", "rate", "vsync", "sync", "scale", "sharp", "edges", "vsize", "vfar", "shadows", "fog", "mirror", "lamps", "vclouds", "half", "own", "draw", "quick"];
 const noteDown = () => Object.fromEntries([...NOTED.map((id) => [id, value(ROWS[id])])].filter(([, v]) => v !== undefined && v !== null));
 
 const LOOK = ["simple", "fancy", "vibrant"];

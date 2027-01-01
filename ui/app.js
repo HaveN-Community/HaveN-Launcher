@@ -851,7 +851,7 @@ function flush() {
 async function save() {
   if (!unsaved()) return;
   if (state.busy) return tell("One moment, I'm still busy with the last thing.");
-  const { own, fex, ...rest } = state.draft;
+  const { own, ...rest } = state.draft;
   if (own !== undefined && state.game) return tell("Close Minecraft first: another engine can't be put in while it runs.");
   state.draft = {};
   trouble = false;
@@ -859,8 +859,7 @@ async function save() {
   await flush();
   const other = async (what, args) => ask(what, args).catch((e) => { trouble = true; tell(String(e)); });
   if (own !== undefined) await other("engine_of", { own });
-  if (fex !== undefined) await other("run_with", { fex });
-  if (own !== undefined || fex !== undefined) await refresh();
+  if (own !== undefined) await refresh();
   if ("room" in rest) ask("room", { on: state.mine.room && state.game });
   if (!trouble) tell(state.game ? "Saved. It counts from your next start." : "Saved.");
 }
@@ -886,7 +885,7 @@ function put(values, now = state.page !== "settings") {
   timer = setTimeout(flush, 700);
 }
 /** what stops the short stands: in real games on one Mac 9 to 18 of 100 seconds had one with these two, most games without them 26 to 61. Not where they can't be chosen */
-const FAST = () => ({ ...(state.start.engine.quick && !state.me.fex ? { quick: true } : {}), ...(state.me.older ? { older: false } : {}) });
+const FAST = () => ({ ...(state.start.engine.quick ? { quick: true } : {}), ...(state.me.older ? { older: false } : {}) });
 /** what of Minecraft's own settings a plan may change: only those this version has */
 const has = (values) => Object.fromEntries(Object.entries(values).filter(([id]) => ROWS[id].at !== "inside" || state.me.inside?.[id] !== undefined));
 const done = (text) => tell(unsaved() ? `${text} Press save changes.` : state.page === "settings" ? `${text} You have it already.` : text);

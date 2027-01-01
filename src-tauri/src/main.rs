@@ -377,14 +377,12 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
             if !on.is_empty() { w.insert("pack".into(), on.join(", ").into()); }
         }
         bench::ready(noted, extras.bench);
-        // (the same four values Blockintosh's own window sends: fewer frames in the background and when the Mac is hot)
-        let mut extra = vec![("BOM_METAL_BACKGROUND_FPS", "30".to_string()), ("BOM_BACKGROUND_FPS", "30".to_string()), ("BOM_METAL_THERMAL_FPS", if extras.cool { "45" } else { "0" }.to_string())];
         // (the game's own icon and name in the Dock: this Wine turns AVX on for Rosetta by starting itself once more, as plain
         // "wine", and so loses Blockintosh's Minecraft program around it. With the same value already set it does not have to.
         // Blockintosh's next version, with Wine 10, starts that program again instead; then this changes nothing)
-        if !engine::fex() {
-            extra.push(("ROSETTA_ADVERTISE_AVX", "1".to_string()));
-        }
+        let mut extra = vec![("ROSETTA_ADVERTISE_AVX", "1".to_string())];
+        // (the same four values Blockintosh's own window sends: fewer frames in the background and when the Mac is hot)
+        extra.extend([("BOM_METAL_BACKGROUND_FPS", "30".to_string()), ("BOM_BACKGROUND_FPS", "30".to_string()), ("BOM_METAL_THERMAL_FPS", if extras.cool { "45" } else { "0" }.to_string())]);
         if extras.quick && engine.can("quick") {
             extra.push(("HAVEN_MSYNC", "1".to_string()));
         }
@@ -511,14 +509,12 @@ async fn save(wish: mac::Wish) -> Answer<()> {
         if let Some(sharp) = wish.sharp {
             engine.set(&["display-setting", "--hidpi", on(sharp)])?;
         }
-        if let Some(draw) = wish.draw.as_deref().filter(|_| !engine::fex()) {
+        if let Some(draw) = wish.draw.as_deref() {
             let apple = if mac::system().split('.').next().and_then(|n| n.parse().ok()).unwrap_or(0) >= 27 { "d3dmetal" } else { "d3dmetal-gptk3" };
             engine.set(&["graphics-backend", "--backend", if draw == "mullion" { "dxmt" } else { apple }])?;
         }
         // (each way to draw keeps its own upscaling)
-        let upscaling: &[&str] = if engine::fex() {
-            &["fex-metalfx-setting"]
-        } else if (wish.scale.is_some() || wish.edge.is_some()) && engine.ask(&["status"])?["graphicsBackend"] == "dxmt" {
+        let upscaling: &[&str] = if (wish.scale.is_some() || wish.edge.is_some()) && engine.ask(&["status"])?["graphicsBackend"] == "dxmt" {
             &["fex-metalfx-setting", "--lane", "mullion"]
         } else {
             &["gptk-metalfx-setting"]
@@ -538,12 +534,6 @@ async fn save(wish: mac::Wish) -> Answer<()> {
         Ok(())
     })
     .await
-}
-
-/// Rosetta or FEX
-#[tauri::command]
-async fn run_with(fex: bool) -> Answer<()> {
-    off_main(move || engine::choose(fex)).await
 }
 
 /// the same for Minecraft's own settings. "open": it runs, and would write its own over them when it closes
@@ -1017,7 +1007,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![game_open, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, run_with, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![game_open, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {

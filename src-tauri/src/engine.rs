@@ -47,37 +47,8 @@ fn number(text: &str) -> (u32, u32) {
     (parts.next().unwrap_or(0), parts.next().unwrap_or(0))
 }
 
-/// Blockintosh runs the game in two ways: Apple's Rosetta, or FEX. This launcher keeps its own choice and leaves that of
-/// Blockintosh's window alone; without one, Blockintosh's counts
-const FEX: &str = "metalsharp-fex";
+/// the game always runs with Apple's Rosetta, whatever Blockintosh's own window has chosen
 const ROSETTA: &str = "mcsoda-x64";
-fn chosen() -> PathBuf {
-    PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Library/Application Support/HaveN Launcher/runs-with")
-}
-fn runtime() -> String {
-    let ours = std::fs::read_to_string(chosen()).ok().map(|t| t.trim().to_string()).filter(|t| t == FEX || t == ROSETTA);
-    ours.or_else(|| choice("engine")).unwrap_or(ROSETTA.into())
-}
-pub fn fex() -> bool {
-    runtime() == FEX
-}
-/// FEX only if Blockintosh says that it is ready on this Mac
-pub fn choose(fex: bool) -> Result<(), String> {
-    if crate::meter::running() {
-        return Err("Close Minecraft first.".into());
-    }
-    if fex {
-        let e = Engine::or_say()?;
-        let mut c = e.python();
-        c.args(["scripts/launcher_service.py", "--profile", &e.profile(), "--runtime", FEX, "runtime-check", "--graphics-backend", "fex-mullion"]);
-        if !c.output().is_ok_and(|o| o.status.success()) {
-            return Err("Your Mac or your Blockintosh can't run FEX yet. Nothing was changed.".into());
-        }
-    }
-    let file = chosen();
-    let _ = file.parent().map(std::fs::create_dir_all);
-    std::fs::write(file, if fex { FEX } else { ROSETTA }).map_err(|_| "I couldn't save that.".into())
-}
 
 /// one of Blockintosh's own choices (the player makes them in its window), or nothing
 fn choice(key: &str) -> Option<String> {
@@ -142,7 +113,7 @@ impl Engine {
     fn command(&self, args: &[&str]) -> Command {
         let mut c = self.python();
         c.arg(self.app.join("Contents/Resources/backend/scripts/launcher_service.py"));
-        c.args(["--profile", &self.profile(), "--runtime", &runtime()]).args(args);
+        c.args(["--profile", &self.profile(), "--runtime", ROSETTA]).args(args);
         c
     }
 
@@ -512,6 +483,8 @@ fn kind(words: &str) -> String {
         "Too many devices use your Microsoft account. Take an old one off the list, then press Play again.".into()
     } else if has(&["missing or incomplete game files", "installation verification failed"]) {
         "Some of Minecraft's files are broken. Press Repair: your worlds stay as they are.".into()
+    } else if has(&["Rosetta 2 is required"]) {
+        "Minecraft needs Rosetta from Apple. Open Terminal, type softwareupdate --install-rosetta and press Enter. Then press Play again.".into()
     } else if has(&["not enough free space"]) {
         "Your disk is full. Make some room and try again.".into()
     } else if has(&["Another launcher operation"]) {
@@ -532,15 +505,15 @@ fn short(all: &Value) -> Value {
     let build = newest(&all["installed"]);
     // (each way has its own upscaling; Metal 3 is only for Apple's)
     let backend = all["graphicsBackend"].as_str().unwrap_or("");
-    let (fex, mullion) = (backend.starts_with("fex"), backend == "dxmt");
-    let lane = if fex { "fex" } else if mullion { "mullion" } else { "gptk" };
+    let mullion = backend == "dxmt";
+    let lane = if mullion { "mullion" } else { "gptk" };
     json!({
         "name": all["xbox"]["gamertag"],
         "signedIn": all["xbox"]["linked"].as_bool().unwrap_or(false),
         "store": all["store"]["saved"].as_bool().unwrap_or(false),
         "game": build.map(|b| b["version"].clone()),
         "running": all["running"].as_bool().unwrap_or(false),
-        "fps": all["graphics"]["fps"], "vsync": all["graphics"]["vsync"], "sharp": all["highDPI"], "scale": all[format!("{lane}MetalFXScale")], "edge": all[format!("{lane}MetalFXSharpness")], "draw": if fex { Value::Null } else { json!(if mullion { "mullion" } else { "apple" }) }, "older": if fex || mullion { &Value::Null } else { &all["metal3Fallback"] }, "fex": fex, "fresh": all["treatmentCacheWorkaround"]["release"].as_bool().unwrap_or(false), "backend": all["graphicsBackend"],
+        "fps": all["graphics"]["fps"], "vsync": all["graphics"]["vsync"], "sharp": all["highDPI"], "scale": all[format!("{lane}MetalFXScale")], "edge": all[format!("{lane}MetalFXSharpness")], "draw": if mullion { "mullion" } else { "apple" }, "older": if mullion { &Value::Null } else { &all["metal3Fallback"] }, "fresh": all["treatmentCacheWorkaround"]["release"].as_bool().unwrap_or(false), "backend": all["graphicsBackend"],
     })
 }
 
@@ -559,7 +532,7 @@ fn ahead(known: &Value, installed: &Value) -> Option<String> {
 
 /// the folders this launcher got itself: only those does it ever throw away
 fn got() -> PathBuf {
-    chosen().with_file_name("got.json")
+    PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Library/Application Support/HaveN Launcher/got.json")
 }
 /// those of them that are older than the newest two
 fn old(installed: &Value, got: &[String]) -> Vec<String> {
@@ -664,6 +637,7 @@ mod tests {
         assert!(!kind("xbl_preauth: device.auth POST failed").contains("xbl"));
         assert!(kind("The Microsoft Store operation could not complete. Retry unified sign-in if needed.").contains("once more"));
         assert_eq!(kind("Close Minecraft first."), "Close Minecraft first.");
+        assert!(kind("Rosetta 2 is required to run Minecraft on this Apple-silicon Mac.").starts_with("Minecraft needs Rosetta"));
         let said = |text: &str| kind(&plain(text).unwrap());
         assert!(said("Too many devices are linked to this Microsoft account, so Microsoft will not license the game to this Mac. Remove a device you no longer use at https://account.microsoft.com/devices/content, then try again.").starts_with("Too many devices use"));
         assert_eq!(said("RuntimeError: Minecraft download stopped because there is not enough free space in /Users/x/games. Free 3 GB."), "Your disk is full. Make some room and try again.");
