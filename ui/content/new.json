@@ -1,4 +1,9 @@
 {
+  "0.11.2": [
+    ["gem", "a new icon", "The launcher has its own icon now, in the dock and on Discord. Do you like another one more? Settings, Launcher."],
+    ["sparkle", "more pictures for discord", "HaveN, HaveN Clash, Realms and the resource pack are there to pick too."],
+    ["eye", "just like on discord", "The preview in the settings looks like the real card now, and no hat gets cut off any more."]
+  ],
   "0.11.1": [
     ["layers", "haven resource pack", "That is the new name of HaveN Vanilla. It has a new icon too. Your pack stays on."],
     ["gem", "just HaveN clash", "The picture of HaveN Clash for the dock has no extra plate any more."]

@@ -182,11 +182,16 @@ const slimmed = () => talks() || (state.mine.side === "auto" ? innerWidth < 1040
 const empty = (art, title, line, more = "", low = "") => `<div class="empty ${low}">${/^:/.test(art) ? icon(art.slice(1)) : `<img src="art/${art}.png" alt="">`}<h2>${words(title)}</h2>${line ? `<p>${words(line)}</p>` : ""}${more}</div>`;
 
 
-const FACES = { logo: "h", portal: "portal", ship: "sky_ship", core: "core", generator: "generator", skerry: "skerry", ping: "ping" };
-const faces = () => `<div class="picks faces" data-help="pic">${Object.entries(FACES).map(([id, art]) => `<button class="slot ${id === state.mine.pic ? "green" : ""}" data-face="${id}" aria-pressed="${id === state.mine.pic}" aria-label="${id}"><img src="art/${art}.png" alt=""></button>`).join("")}</div>`;
+const FACES = { logo: "icon_launcher", haven: "icon_haven", clash: "icon_clash", realms: "icon_realms", pack: "icon_pack", portal: "portal", ship: "sky_ship", core: "core", generator: "generator", skerry: "skerry", ping: "ping" };
+const faces = () => `<div class="picks faces" data-help="pic">${Object.entries(FACES).map(([id, art]) => `<button class="slot ${id === state.mine.pic ? "green" : ""}" data-face="${id}" aria-pressed="${id === state.mine.pic}" aria-label="${{ logo: "HaveN launcher", realms: "realms", haven: "HaveN", clash: "HaveN clash", pack: "resource pack" }[id] ?? id}"><img src="art/${art}.png" alt=""></button>`).join("")}</div>`;
 /** how friends see it there */
 const SAID = { off: "not shown right now", looking: "discord is not open on this mac", shown: "shown on your discord now", refused: "discord did not take it" };
-const shownThere = () => { const own = (state.game ? state.mine.saygame : state.mine.say).trim(), doing = state.game ? "Playing Minecraft" : "In the launcher"; return `<div class="seen"><img src="art/${FACES[state.mine.pic] ?? "h"}.png" alt=""><div><b>HaveN Launcher</b><span>${safe(own.length > 1 ? own : doing)}</span>${own.length > 1 ? `<span>${doing}</span>` : ""}</div><span class="soft">${lamp(state.discord === "shown")}${SAID[state.discord] ?? ""}</span></div>`; };
+/** since when: as Discord counts it, from the start of the launcher or of the game */
+const since = { game: false, at: performance.timeOrigin };
+const counted = () => { if (since.game !== !!state.game) { since.game = !!state.game; since.at = since.game ? Date.now() : performance.timeOrigin; } const s = Math.max(0, Math.floor((Date.now() - since.at) / 1000)), two = (n) => String(n).padStart(2, "0"); return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; };
+setInterval(() => { const t = document.querySelector(".seen time"); if (t && !document.hidden) t.textContent = counted(); }, 1000);
+/** the card as Discord draws it (the user's picture of it, 1 January 2027: "make the preview look 1:1 to discord"): its sizes, its colours, plain letters as there, and each line on one row */
+const shownThere = () => { const own = (state.game ? state.mine.saygame : state.mine.say).trim(), doing = state.game ? "Playing Minecraft" : "In the launcher", art = FACES[state.mine.pic] ?? FACES.logo; return `<div class="seen"><div class="head"><span>Playing</span><i></i></div><img src="art/${art.startsWith("icon_") ? art : `seen_${art}`}.png" alt=""><div class="lines"><b>HaveN Launcher</b><span>${safe(own.length > 1 ? own : doing)}</span>${own.length > 1 ? `<span>${doing}</span>` : ""}<span class="timed"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7 5a5 5 0 0 0-4.9 4L.6 16.300a3 3 0 0 0 5.300 2.400L8.500 15.500h7l2.600 3.200a3 3 0 0 0 5.300-2.400L21.900 9A5 5 0 0 0 17 5Zm0 3h1.500v1.750h1.750v1.500H8.500V13H7v-1.750H5.250v-1.500H7Zm9.250 0a1.150 1.150 0 1 1 0 2.300 1.150 1.150 0 0 1 0-2.300Zm2 2.700a1.150 1.150 0 1 1 0 2.300 1.150 1.150 0 0 1 0-2.300Z"/></svg><time>${counted()}</time></span></div></div><p class="soft there">${lamp(state.discord === "shown")}${SAID[state.discord] ?? ""}</p>`; };
 /** how the last game ran (ran.rs): three numbers, once there was one of a minute or more */
 const lastGame = () => { const l = state.ran?.last, one = (n, word, good) => `<span><b class="${good ? "high" : "medium"}">${n}</b>${word}</span>`, most_ = l && Math.min(l.with?.most || l.most || 60, l.hz || 60); return l ? `<div class="last" data-help="last" data-name="your last game"><span class="soft">last game</span>${one(l.fps, "fps", l.fps >= most_ * 0.9)}${one(l.low, "when slow", l.low >= most_ * 0.75)}${one(l.stops, l.stops === 1 ? "stop a minute" : "stops a minute", l.stops < 3)}${l.freezes ? one(l.freezes, `freeze${l.freezes === 1 ? "" : "s"}, ${(l.longest / 1000).toFixed(1)} s`, false) : ""}</div>` : ""; };
 const ROWS = Object.fromEntries(PARTS.flatMap(([, , groups]) => groups.flatMap(([, rows]) => rows)).map((r) => [r.id, r]));
@@ -1376,6 +1381,7 @@ hear("tauri://drag-drop", ({ paths }) => { dropping(false); if (paths?.length) {
   if (!VIEWS.includes(state.mine.view)) state.mine.view = "all"; else state.view = VIEWS.indexOf(state.mine.view);
   dress();
   sharpen();
+  if (!DOCKS[state.mine.dock]) state.mine.dock = "classic"; // (one that is not there any more)
   if (state.mine.dock !== "classic") ask("dock_face", { icon: state.mine.dock }).catch(() => {});
   show("home");
   if (state.mine.dev) listen();

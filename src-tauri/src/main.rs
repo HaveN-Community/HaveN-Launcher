@@ -1000,7 +1000,9 @@ async fn pack_off(id: String) -> Answer<()> {
 #[tauri::command]
 fn dock_face(app: AppHandle, icon: String) {
     let png: Option<&'static [u8]> = match icon.as_str() {
-        "bedrock" => Some(include_bytes!("../icons/dock/bedrock.png")),
+        "haven" => Some(include_bytes!("../icons/dock/haven.png")),
+        "realm" => Some(include_bytes!("../icons/dock/realm.png")),
+        "pack" => Some(include_bytes!("../icons/dock/pack.png")),
         "realms" => Some(include_bytes!("../icons/dock/realms.png")),
         _ => None,
     };

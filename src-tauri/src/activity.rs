@@ -16,8 +16,9 @@ use crate::safe::Held;
 /// the number of HaveN's application at Discord: public, as in every invite of its bot. Empty: Discord is not asked at all
 const APPLICATION: &str = include_str!("discord-application.txt");
 const NAME: &str = "HaveN Launcher";
-/// the pictures to choose from. Discord gets them from the launcher's public files
-const PICTURES: [(&str, &str); 7] = [("logo", "src-tauri/icons/128x128%402x.png"), ("portal", "ui/art/portal.png"), ("ship", "ui/art/sky_ship.png"), ("core", "ui/art/core.png"), ("generator", "ui/art/generator.png"), ("skerry", "ui/art/skerry.png"), ("ping", "ui/art/ping.png")];
+/// the pictures to choose from, all of them square: Discord cuts the rest off (seen_: with air round them). Discord gets them from the launcher's public files
+/// (the first one is the usual one: this launcher's own icon. "logo" was its name before there were others, so whoever never chose has it)
+const PICTURES: [(&str, &str); 11] = [("logo", "ui/art/icon_launcher.png"), ("haven", "ui/art/icon_haven.png"), ("clash", "ui/art/icon_clash.png"), ("realms", "ui/art/icon_realms.png"), ("pack", "ui/art/icon_pack.png"), ("portal", "ui/art/seen_portal.png"), ("ship", "ui/art/seen_sky_ship.png"), ("core", "ui/art/seen_core.png"), ("generator", "ui/art/seen_generator.png"), ("skerry", "ui/art/seen_skerry.png"), ("ping", "ui/art/seen_ping.png")];
 const FILES: &str = "https://raw.githubusercontent.com/HaveN-Community/HaveN-Launcher/main/";
 /// Discord takes a new line only every few seconds
 const PAUSE: Duration = Duration::from_secs(4);
@@ -229,14 +230,14 @@ mod tests {
         let game = shown(&w("  building my\n island ", "portal"), 100, Some(200));
         assert_eq!((&game["details"], &game["state"], &game["timestamps"]["start"]), (&json!("building my island"), &json!("Playing Minecraft"), &json!(200)));
         assert!(game["assets"]["large_image"].as_str().unwrap().ends_with("portal.png"));
-        assert!(shown(&w("", "../../secret"), 1, None)["assets"]["large_image"].as_str().unwrap().ends_with("2x.png"), "only its own pictures");
+        assert!(shown(&w("", "../../secret"), 1, None)["assets"]["large_image"].as_str().unwrap().ends_with("icon_launcher.png"), "only its own pictures");
         assert_eq!(line("a"), None);
         assert!(line(&"ä".repeat(500)).unwrap().len() <= 128);
         for b in plain["buttons"].as_array().unwrap() {
             assert!(b["label"].as_str().unwrap().len() <= 32 && b["url"].as_str().unwrap().starts_with("https://"));
         }
         for (_, file) in PICTURES {
-            let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(file.replace("%40", "@"));
+            let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(file);
             assert!(file.is_file(), "{file:?}");
         }
     }
