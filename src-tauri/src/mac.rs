@@ -74,10 +74,11 @@ impl Power {
         if self.hz <= 75 || self.score >= cost * f64::from(self.hz) / 60.0 { 0 } else { 60 }
     }
     /// how big vibrant visuals are drawn at the first try. Their shadows and light cost the same at every size, the rest goes with it.
-    /// (Measured on the smallest Mac: 53 frames a second at half size)
+    /// (The smallest Mac drew 53 frames a second at half size when vsync and a limit both set the pace. The steady way, 1 January 2027: 60 at 75, as even as at 50.
+    /// So nobody begins under 75 any more, as in 0.6.0. Should it be too much somewhere, the next game is smaller: ran.rs)
     fn vibrant(&self) -> i64 {
         let rest = ((self.score - 220.0) / (250.0 * self.points.max(0.5))).max(0.0).sqrt();
-        [100, 75, 66].into_iter().find(|s| rest * 100.0 >= f64::from(*s)).unwrap_or(50).into()
+        if rest >= 1.0 { 100 } else { 75 }
     }
     fn best(&self) -> &'static str {
         if self.score == 0.0 { return "medium" }
@@ -227,13 +228,13 @@ mod tests {
     #[test]
     fn plans_by_mac() {
         let told = |m| (power(m).best(), power(m).good(), power(m).vibrant());
-        assert_eq!(told(NEO), ("medium", 1, 50));
-        assert_eq!(told(OLD_AIR), ("medium", 1, 50));
+        assert_eq!(told(NEO), ("medium", 1, 75));
+        assert_eq!(told(OLD_AIR), ("medium", 1, 75));
         assert_eq!(told(AIR), ("high", 3, 100));
         assert_eq!(told(PRO), ("high", 4, 100));
         assert_eq!(told(MAX), ("high", 4, 100));
         assert_eq!(told(MINI), ("medium", 2, 75));
-        assert_eq!(told(MINI_4K), ("medium", 2, 50));
+        assert_eq!(told(MINI_4K), ("medium", 2, 75));
         assert_eq!(told(STUDIO), ("high", 4, 100));
         assert_eq!(power(("Apple M4", 10, "Mac mini", 8, (1920.0, 1080.0), 2.0, 60)).best(), "medium", "not with little memory");
         assert_eq!(power(("Something else", 3, "", 8, (1920.0, 1080.0), 2.0, 60)).best(), "medium", "a chip nobody knows");

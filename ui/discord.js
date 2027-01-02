@@ -22,7 +22,7 @@ const OURS = {
   },
   events() {
     const all = state.server?.events ?? [];
-    const one = (e) => `<button class="event ${e.live ? "live" : ""}" data-event="${safe(e.link)}"><b>${safe(small(e.name))}</b><span>${e.live ? `<span class="high">live now</span>` : `${dayOf(e.at)}${soon(e.at) ? ` <span class="medium">${soon(e.at)}</span>` : ""}`}</span>${e.where || e.coming ? `<span class="soft">${[e.where && safe(small(e.where)), e.coming ? `${e.coming} want to come` : ""].filter(Boolean).join(", ")}</span>` : ""}</button>`;
+    const one = (e) => `<button class="event ${e.live ? "live" : ""}" data-event="${safe(e.link)}"><b>${safe(small(e.name))}</b><span>${e.live ? `<span class="high">live now</span>` : `${dayOf(e.at)}${soon(e.at) ? ` <span class="medium">${soon(e.at)}</span>` : ""}`}</span>${e.where || e.coming ? `<span class="soft">${[e.where && !/https?:|discord\.(com|gg)/i.test(e.where) && safe(small(e.where)), e.coming ? `${e.coming} want to come` : ""].filter(Boolean).join(", ")}</span>` : ""}</button>`;
     return all.length ? all.map(one).join("") : `<p class="none soft">${state.server === undefined || state.server === null ? "looking..." : "nothing planned right now. new events show up here."}</p>`;
   },
   links() {

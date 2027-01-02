@@ -355,6 +355,8 @@ struct Extras {
     apple: bool,
     /// three frames in line instead of two
     buffer: bool,
+    /// two pictures in line and nothing else that sets a pace (parts.js, calmly)
+    calm: bool,
     /// slower while another app is in front, so that the Mac has room for it
     room: bool,
     /// Wine's faster way to wait (only the own engine)
@@ -569,7 +571,9 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         let seen = watch.map(ran::Watch::end);
         let tight = seen.as_ref().is_some_and(|s| s.tight);
         if let Some(seen) = seen {
-            if let Some(with) = ran::with(&before, &inside(), &now["graphics"], mac::hz()) {
+            // (the steady way: for the engine vsync is off and there is no limit, and yet the screen sets the pace)
+            let paced = json!({ "vsync": true, "fps": mac::hz() });
+            if let Some(with) = ran::with(&before, &inside(), if extras.calm { &paced } else { &now["graphics"] }, mac::hz()) {
                 ran::keep(&ran_file(), &seen, with, pack.filter(|p| shader().as_ref() == Some(p)));
             }
         }
@@ -644,6 +648,11 @@ fn closed(wrong: String, tight: bool) -> String {
     } else {
         wrong
     }
+}
+/// once, when the steady way comes (app.js, steady)
+#[tauri::command]
+fn ran_anew() {
+    ran::anew(&ran_file());
 }
 /// how the last game ran, and what that means for vibrant visuals
 #[tauri::command]
@@ -1371,7 +1380,7 @@ fn main() {
             READY.store(true, Ordering::SeqCst);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![ready::apps, ready::app_close, safe::oops, safe::mine_look, safe::mine_keep, checkup::check, checkup::check_fix, handed, versions::versions, servers::servers, servers::server_look, servers::server_add, servers::server_drop, talk::talk_now, talk::talk_say, talk::talk_touch, talk::discord_look, talk::discord_event, talk::photo_send, dock_face, talk::talk_join, talk::crowd, game_open, whole, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, packs_look, pack_turn, pack_fit, pack_throw, pack_save, pack_pick, java_bring, pack_off, vanilla_look, vanilla_on, vanilla_get, vanilla_file, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![ran_anew, ready::apps, ready::app_close, safe::oops, safe::mine_look, safe::mine_keep, checkup::check, checkup::check_fix, handed, versions::versions, servers::servers, servers::server_look, servers::server_add, servers::server_drop, talk::talk_now, talk::talk_say, talk::talk_touch, talk::discord_look, talk::discord_event, talk::photo_send, dock_face, talk::talk_join, talk::crowd, game_open, whole, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, packs_look, pack_turn, pack_fit, pack_throw, pack_save, pack_pick, java_bring, pack_off, vanilla_look, vanilla_on, vanilla_get, vanilla_file, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {

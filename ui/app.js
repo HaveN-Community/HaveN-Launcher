@@ -12,7 +12,7 @@ const tabOf = (page) => ({ wardrobe: "friends", worlds: "settings", versions: "h
 /** these fill the whole window, as a menu of the game does: no bar at the side */
 const WHOLE = ["going"];
 const BEHIND = { packs: "market", friends: "friends", story: "lantern", book: "evening", learn: "barn", realm: "portal", settings: "roofs", wardrobe: "square", dev: "market", photos: "night", fresh: "square", worlds: "lane", versions: "barn", discord: "night" };
-const state = { page: "home", packs: null, brings: null, health: null, servers: null, versions: null, crowd: null, ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, leave: null, vanilla: null, gets: null, part: "speed", mine: { cool: true, room: true, hush: true, ding: "pop", dingloud: 0.6, rest: true, discord: true, say: "", saygame: "", pic: "logo", small: "", sayline: true, meter: false, corner: "top right", apple: false, sync: "balanced", dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", dock: "classic", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
+const state = { page: "home", packs: null, brings: null, health: null, servers: null, versions: null, crowd: null, ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, leave: null, vanilla: null, gets: null, part: "speed", mine: { cool: true, room: true, hush: true, ding: "pop", dingloud: 0.6, rest: true, discord: true, say: "", saygame: "", pic: "logo", small: "", sayline: true, meter: false, corner: "top right", apple: false, sync: "steady", calm: false, paced: false, dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", dock: "classic", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
 /** the launcher's own switches are remembered here; what the player wished for inside Minecraft waits until the game is closed.
  *  draft: what was changed in the settings and is not saved yet. It is still there after the launcher was closed */
 let second;
@@ -887,7 +887,12 @@ async function refresh() {
   show(state.page, true);
   if (!state.start.engine.found || !state.start.engine.supported) return;
   state.me = (await ask("session").catch((e) => ({ failed: String(e) }))) ?? { failed: "I got no answer. Please try again." };
-  Object.assign(state.me, due); // (chosen meanwhile, and not written yet)
+  // (the steady way is "off" for the engine, and "on" for the player. Should somebody have changed it elsewhere, that counts)
+  if (state.me.fps !== undefined && state.me.fps !== null) { if (state.mine.calm && state.me.vsync === false && !state.me.fps) seenSteady(); else state.mine.calm = false; }
+  const { fps, vsync, ...others } = due;
+  Object.assign(state.me, others, fps === undefined ? {} : { fps, vsync }); // (chosen meanwhile, and not written yet)
+  if (fps === 0 && vsync === false && calmly(0, true, state.mine.sync) && state.mine.full) { state.mine.calm = true; seenSteady(); }
+  steady();
   state.game = !!state.me.running;
   if (!state.me.failed) keepAll({ me: state.me }); // (the next opening shows this at once, and asks meanwhile)
   show(state.page, true);
@@ -901,6 +906,14 @@ async function refresh() {
   if (state.me.signedIn && !faced) { faced = true; const face = await ask("my_face").catch(() => null); if (face && face !== state.me.face) { state.me.face = face; keepAll({ me: state.me }); show(state.page, true); } }
 }
 let faced = false;
+const seenSteady = () => Object.assign(state.me, { vsync: true, fps: ENGINE(0, true, "steady") });
+/** once, for everybody who had an older version: the steady way. Who wants the big number instead switches vsync off again, and it stays so */
+function steady() {
+  if (state.mine.paced || !isSet() || state.game || state.busy) return;
+  state.mine.paced = true;
+  put({ vsync: true, rate: saved(ROWS.rate) ?? 0, sync: "steady" }, true);
+  ask("ran_anew").then(watched_).catch(() => {});
+}
 /** how the last game ran: seen by the Rust side while it was open */
 const watched_ = async () => { state.ran = await ask("how_it_ran").catch(() => null); if (state.ran?.wrong && !state.note) state.note = state.ran.wrong; if (state.page === "home") show("home", true); };
 /** what would make Minecraft slow right now: asked while the home page is open, and never while the game runs */
@@ -1007,7 +1020,7 @@ async function play(to = {}, name = "") {
   await (unsaved() ? save() : flush());
   const { cool, room, rest, apple, quick, hush, direct, realm } = state.mine;
   // (without vsync only two frames in line would still hold Minecraft at the screen's own number: measured, 60 instead of 118)
-  const buffer = value(ROWS.sync) !== "quick" || state.me?.vsync === false;
+  const buffer = !state.mine.calm && (value(ROWS.sync) !== "quick" || state.me?.vsync === false);
   if (state.busy) return tell("One moment, I'm still busy with the last thing.");
   const plain = !to.load && !to.realm && !to.world && !to.server, into = plain && direct && realm ? { realm } : to;
   state.to = name || (into.realm && state.realms.one?.name) || "";
@@ -1015,7 +1028,7 @@ async function play(to = {}, name = "") {
   state.says = "";
   state.missed = false;
   if (state.mine.cover) show("going");
-  const went = await long("play", { extras: { with: noteDown(), bench: state.mine.bench, cool, room, rest, apple, buffer, quick, hush, copies: state.mine.copies, realm: into.realm ?? null, ours: realmSays(), world: into.world ?? null, server: into.server ?? null, load: into.load ?? null, cover: state.mine.cover ? state.to : null } });
+  const went = await long("play", { extras: { with: noteDown(), bench: state.mine.bench, cool, room, rest, apple, buffer, quick, hush, copies: state.mine.copies, realm: into.realm ?? null, ours: realmSays(), world: into.world ?? null, server: into.server ?? null, load: into.load ?? null, cover: state.mine.cover ? state.to : null, calm: !!state.mine.calm } });
   state.to = null;
   if (!went && !signedIn()) state.wants = true;
   if (state.page === "going") show("home");
@@ -1064,9 +1077,9 @@ function put(values, now = state.page !== "settings") {
     else if (["rate", "vsync", "sync"].includes(id)) {
       const vsync = values.vsync ?? state.me.vsync, rate = most(values.rate ?? saved(ROWS.rate) ?? 0, vsync);
       state.mine.sync = values.sync ?? state.mine.sync;
-      const two = { fps: ENGINE(rate, vsync, state.mine.sync), vsync };
       state.mine.full = !rate;
-      Object.assign(state.me, two); Object.assign(due, two);
+      state.mine.calm = calmly(rate, vsync, state.mine.sync);
+      Object.assign(state.me, { fps: ENGINE(rate, vsync, state.mine.sync), vsync }); Object.assign(due, state.mine.calm ? { fps: 0, vsync: false } : { fps: state.me.fps, vsync });
     }
     else if (r.at === "mine") { state.mine[id] = v; if (id === "side" && v === "wide") state.mine.talk = false; }
     else if (r.at === "inside") state.hopes[id] = v;
@@ -1085,7 +1098,7 @@ const done = (text) => tell(unsaved() ? `${text} Press save changes.` : state.pa
 /** what runs best on this Mac, and never heavier than the player has it */
 function best() {
   const p = state.start.plans.find((x) => x.id === state.start.mac.best), lighter = Object.fromEntries(Object.entries(p.inside).map(([k, v]) => [k, Math.min(v, value(ROWS[k]) ?? v)]));
-  return has({ ...wishes(p), ...lighter, ...FAST() });
+  return has({ ...wishes(p), ...lighter, ...FAST(), sync: "steady" });
 }
 /** a click on a setting takes its next value, as in the realm */
 function change(id, b) {
@@ -1103,7 +1116,7 @@ function change(id, b) {
   // (vibrant visuals for this Mac: how big the picture is, and whether fewer but even frames are better, says how the last game with them ran: ran.rs)
   if (id === "visuals") return value(ROWS.graphics) === 2 ? put({ graphics: 1 }) : change("vibrant");
   if (id === "vibrant") {
-    const next = state.ran?.next, even = next?.even && fewer(), all = has({ ...wishes(plan("vibrant")), ...FAST(), sync: "balanced", ...(state.ran?.vibrant ? { vsize: next.vsize } : {}), ...(even ? { rate: even } : {}) });
+    const next = state.ran?.next, even = next?.even && fewer(), all = has({ ...wishes(plan("vibrant")), ...FAST(), sync: "steady", ...(state.ran?.vibrant ? { vsize: next.vsize } : {}), ...(even ? { rate: even } : {}) });
     put({ ...all, ...lighten(shaderOn(), all) });
     // (a shader pack that is on makes it heavier: it may not have been looked at yet)
     if (!state.shaders) lookShaders().then(() => shaderOn() && value(ROWS.graphics) === 2 && put(lighten(shaderOn(), all)));
@@ -1214,7 +1227,7 @@ const ACTS = {
   vanillanew: () => getVanilla(),
   bringin: () => bring(null),
   lookpacks: () => lookPacks(),
-  even() { put({ vsync: true, rate: 0, sync: "balanced" }, true); tell(`Done. Minecraft shows ${hz()} pictures a second now, as many as your screen.`); },
+  even() { put({ vsync: true, rate: 0, sync: "steady" }, true); tell(`Done. Minecraft shows ${hz()} pictures a second now, as many as your screen.`); },
   good() { put(changedSince()); state.note = ""; done("These settings ran well before."); show(state.page, true); },
   safe() {
     // (also what came in from outside: a shader pack that is on, and a skin of one's own)

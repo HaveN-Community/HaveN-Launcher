@@ -186,7 +186,7 @@ pub struct Next {
 }
 pub fn next(last: Option<&Ran>) -> Next {
     let Some(r) = last.filter(|r| r.with.graphics == 2) else {
-        return Next { vsize: 66, even: false, slow: false, says: "Vibrant visuals, as light as they still look good. Play for a while: I watch how it runs and make it fit your Mac.".into() };
+        return Next { vsize: 75, even: false, slow: false, says: "Vibrant visuals, as light as they still look good. Play for a while: I watch how it runs and make it fit your Mac.".into() };
     };
     // (0 is the game's own choice of a size: that is not one of ours, and counts as the full one)
     let size = if r.with.vsize == 0 { 100 } else { r.with.vsize };
@@ -205,6 +205,12 @@ pub fn next(last: Option<&Ran>) -> Next {
         _ if !even => Next { vsize: size, even: true, slow: true, says: format!("It ran at {} frames a second last time. Now it draws fewer frames, but each one comes on time.", r.fps) },
         _ => Next { vsize: size, even, slow: false, says: format!("It ran at {} frames a second. A smaller picture would not help: Minecraft's own work takes the time.", r.fps) },
     }
+}
+/// what was measured with another way of waiting for the screen says nothing about the new one: vibrant visuals begin from the start again (app.js, steady)
+pub fn anew(file: &Path) {
+    let Some(mut all) = crate::safe::read::<Value>(file).filter(Value::is_object) else { return };
+    for k in ["vibrant", "packs"] { all.as_object_mut().map(|a| a.remove(k)); }
+    let _ = crate::safe::keep(file, &all);
 }
 /// for the page: how the last game ran, and the next try
 pub fn told(file: &Path) -> Value {
@@ -227,7 +233,7 @@ mod tests {
 
     #[test]
     fn each_real_game_makes_it_fit_better() {
-        assert_eq!((next(None).vsize, next(None).slow), (66, false));
+        assert_eq!((next(None).vsize, next(None).slow), (75, false));
         assert_eq!(try_after(ran(60, 55, Some(80), 66, 60)), (66, false, false), "it runs: nothing changes");
         assert_eq!(try_after(ran(41, 33, Some(97), 100, 0)), (75, false, true));
         assert_eq!(try_after(ran(41, 33, Some(97), 66, 60)), (50, false, true));
@@ -278,7 +284,7 @@ mod tests {
     #[test]
     fn is_remembered_and_told() {
         let file = std::env::temp_dir().join(format!("haven-ran-{}.json", std::process::id()));
-        assert_eq!(told(&file)["next"]["vsize"], 66, "no file yet");
+        assert_eq!(told(&file)["next"]["vsize"], 75, "no file yet");
         let seen = |fps| Seen { seconds: vec![(fps, 20.0); 90], chip: vec![95.0], ..Default::default() };
         keep(&file, &seen(40.0), With { graphics: 2, vsize: 66, vsync: true, most: 60, hz: 60 }, Some("a/low".into()));
         assert_eq!(told(&file)["packs"]["a/low"]["fps"], 40);
@@ -286,8 +292,13 @@ mod tests {
         assert!(told(&file)["packs"]["b/"].is_null(), "no vibrant visuals, no shader");
         let all = told(&file);
         assert_eq!((all["last"]["fps"].as_u64(), all["vibrant"]["fps"].as_u64(), all["next"]["vsize"].as_i64(), all["next"]["slow"].as_bool()), (Some(60), Some(40), Some(50), Some(true)));
+        // (another way of waiting for the screen: what was seen with the old one is no reason any more, the last game itself stays)
+        anew(&file);
+        let all = told(&file);
+        assert_eq!((all["last"]["fps"].as_u64(), all["vibrant"].is_null(), all["packs"].is_null(), all["next"]["vsize"].as_i64(), all["next"]["slow"].as_bool()), (Some(60), true, true, Some(75), Some(false)));
         std::fs::write(&file, "broken").unwrap();
-        assert_eq!(told(&file)["next"]["vsize"], 66);
+        anew(&file);
+        assert_eq!(told(&file)["next"]["vsize"], 75);
         crate::safe::forget(&file);
     }
 

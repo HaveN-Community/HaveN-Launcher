@@ -25,8 +25,8 @@
   "kind": "mix"
  },
  "sync": {
-  "text": "How pictures wait for your screen. Balanced is good for most. Quick answer: the mouse feels faster. Extra smooth: hides small jumps, but the mouse feels a bit later. Steady: half as many pictures, and each one comes right on time.",
-  "speed": "steady is the calmest for a slow mac. quick answer has the least delay",
+  "text": "How pictures wait for your screen. Steady is the best for most: your screen sets the pace, and every picture comes right on time. Balanced and extra smooth keep more pictures in line. Quick answer keeps two. The last one shows half as many pictures, for a slow Mac.",
+  "speed": "steady stutters the least in our tests",
   "kind": "mix"
  },
  "scale": {

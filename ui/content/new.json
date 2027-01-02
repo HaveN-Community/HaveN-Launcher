@@ -1,4 +1,9 @@
 {
+  "0.11.7": [
+    ["speed", "as smooth as 0.6.0", "Did you go back to 0.6.0 because it ran better? You don't have to any more. Every picture comes right on time again. It is on already: Settings, Speed, VSync style, steady."],
+    ["sun", "vibrant visuals at full speed", "In our test on a small MacBook they ran at 60 fps without a stop, and the picture is sharper too."],
+    ["screen", "do you want the biggest number?", "Switch VSync off in Settings, Speed. You get more fps then, but it is less even."]
+  ],
   "0.11.6": [
     ["chip", "smoother on a small Mac", "Minecraft stutters when your Mac's memory is full. The launcher tells you before you play, and can close the apps that take the most. Settings, My Mac."],
     ["cube", "nothing is left behind", "When a game closed badly, 0.7 GB of it could stay in your memory until you restarted your Mac. The launcher puts that away now."],

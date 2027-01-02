@@ -35,8 +35,9 @@ function look(w, where, told) {
     if (e.matches("button") && !e.closest(".fill,.toc") && r.width && r.height < 18) say("a very small button", e);
   }
   // (the pages at the left and what stands under them share one height: what does not fit would lie on the card under it)
-  const tabs = d.querySelector("#tabs");
-  if (tabs && seen(tabs) && tabs.scrollHeight > tabs.clientHeight + 1) say(`the side bar is ${tabs.scrollHeight - tabs.clientHeight} too high`, tabs);
+  // (its last row counts, and not how far it could be scrolled: the green plate that slides to the next page would count too)
+  const tabs = d.querySelector("#tabs"), much = tabs?.lastElementChild ? Math.round(tabs.lastElementChild.getBoundingClientRect().bottom - tabs.getBoundingClientRect().bottom) : 0;
+  if (tabs && seen(tabs) && much > 1) say(`the side bar is ${much} too high`, tabs);
   // (two buttons may not lie on each other, except where one of them is meant to lie on top)
   const all = [...d.querySelectorAll("main button,main input")].filter((e) => seen(e) && !e.closest(".fill,.toc,.hint-box,.others,label")).map((e) => [e, shown(e)]);
   for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) {

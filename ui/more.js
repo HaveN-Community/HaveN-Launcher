@@ -201,7 +201,7 @@ function helps() {
   return act ? `<p class="heed">Try this: <button data-act="${act}">${name}</button></p>` : `<p class="heed">It happens again and again? <button data-act="checkup">check everything</button></p>`;
 }
 /** what is slow, new or known to cause trouble, all at its calm side */
-const SAFE = () => has({ graphics: Math.min(1, value(ROWS.graphics) ?? 1), distance: Math.min(128, value(ROWS.distance) ?? 128), vsync: true, rate: 0, sync: "balanced", sharp: false, scale: "off", fresh: true, quick: false });
+const SAFE = () => has({ graphics: Math.min(1, value(ROWS.graphics) ?? 1), distance: Math.min(128, value(ROWS.distance) ?? 128), vsync: true, rate: 0, sync: "steady", sharp: false, scale: "off", fresh: true, quick: false });
 async function mend() {
   show("home");
   if (await long("mend")) tell(state.told ? "Minecraft is whole again. Your worlds are as they were." : "All of Minecraft's files are fine.");

@@ -12,13 +12,17 @@ const hz = () => state.start?.mac.hz || 60;
 const evens = () => [4, 3, 2].map((n) => hz() / n).filter((n) => Number.isInteger(n) && n >= 24);
 const most = (fps, vsync) => (!vsync || !fps ? fps : fps >= hz() ? 0 : [...evens(), hz()].reduce((a, b) => (Math.max(b / fps, fps / b) < Math.max(a / fps, fps / a) ? b : a)) % hz());
 const rates = () => [...(value(ROWS.vsync) ? evens() : [30, 60, 90, 120, 240].filter((n) => n <= 2 * hz())), 0];
-/** how pictures wait for the screen. balanced: the engine is told the screen's own number as the limit, so no picture waits long in line (measured in real games
+/** how pictures wait for the screen. steady, the usual one: nothing holds Minecraft back but the screen itself. Two pictures in line, the engine's vsync off and no limit: then macOS gives a picture back
+ *  once a turn of the screen, and that is the whole clock. Measured on 1 January 2027, always the same flight: with vibrant visuals 60 frames, slowest tenth 60, no stand in a minute; with vsync and a
+ *  limit, which both want to set the pace, 57, 51 and 5. That is how 0.6.0 ran for whoever had vsync off there, and why players went back to it. balanced: the engine is told the screen's own number as the limit, so no picture waits long in line (measured in real games
  *  on a screen of 60: 32 to 42 ms from the picture to the screen, and 49 without that limit). quick: only two in line. smooth: a full line, no limit.
  *  half is the frame limit at half the screen's number, so both rows always say the same */
 const half = () => (Number.isInteger(hz() / 2) ? hz() / 2 : null);
 /** the even number for a Mac that can't keep up with vibrant visuals. Some screens have none (75 or 165 a second) */
 const fewer = () => evens().find((n) => n >= 30 && n < 45);
-const SYNC = { balanced: "balanced", quick: "quick answer", smooth: "extra smooth" };
+const SYNC = { steady: "steady", balanced: "balanced", quick: "quick answer", smooth: "extra smooth" };
+/** the steady way, as the player sees it (vsync on, as many as the screen), and as the engine has to be told (off, and no limit) */
+const calmly = (rate, vsync, sync) => !!vsync && !rate && sync === "steady";
 const ENGINE = (rate, vsync, sync) => (vsync && !rate ? (sync === "smooth" ? 0 : hz()) : rate);
 // at: "me" the engine, "inside" Minecraft's own (0 and 1), "mine" this launcher, "look" the debug display. art: icons.js
 const S = (at, id, art, name, note, list = null, show = null, more = {}) => ({ at, id, art, name, note, list: list ?? (at === "inside" ? [0, 1] : [false, true]), show: show ?? ((v) => flip(!!v)), ...more });
