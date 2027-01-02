@@ -1,6 +1,7 @@
 //! "Playing HaveN Launcher" under the player's name on Discord. Discord's own program on the same Mac takes it through a local socket; no
 //! sign-in, no password, and nothing goes to the internet from here (https://docs.discord.com/developers/topics/rpc). It is told that
-//! the launcher or Minecraft is open and since when, and the line the player wrote. Never a name, a world, a realm or a friend.
+//! the launcher or Minecraft is open and since when, the line the player wrote, and what kind of place they started in (DOING): never a
+//! world's or a friend's name, and only HaveN Clash itself is called by its own.
 
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -43,7 +44,12 @@ pub struct Wish {
     /// under the player's name, friends read the line instead of the launcher's name
     #[serde(default)]
     line: bool,
+    /// where the game was started, one of DOING; empty: that is not told
+    #[serde(default)]
+    place: String,
 }
+/// (Discord itself writes "Playing" before it)
+const DOING: [(&str, &str); 5] = [("clash", "HaveN Clash"), ("world", "Minecraft, in a world"), ("friend", "Minecraft, with a friend"), ("realm", "Minecraft, in a realm"), ("server", "Minecraft, on a server")];
 static WISH: Mutex<Option<Wish>> = Mutex::new(None);
 static RUNS: AtomicBool = AtomicBool::new(false);
 /// what the page says about it: "off", "looking", "shown", "refused"
@@ -56,7 +62,7 @@ fn line(text: &str) -> Option<String> {
 }
 /// what Discord shows. game: since when Minecraft is open
 fn shown(w: &Wish, since: u64, game: Option<u64>) -> Value {
-    let doing = if game.is_some() { "Playing Minecraft" } else { "In the launcher" };
+    let doing = if game.is_some() { DOING.iter().find(|(id, _)| *id == w.place).map_or("Minecraft", |d| d.1) } else { "In the launcher" };
     let own = line(if game.is_some() { &w.game } else { &w.text });
     let picture = PICTURES.iter().find(|name| **name == w.picture).unwrap_or(&PICTURES[0]);
     let mut all = json!({
@@ -245,12 +251,14 @@ mod tests {
         let plain = shown(&w("", "logo"), 100, None);
         assert_eq!((&plain["name"], &plain["details"], &plain["state"], &plain["timestamps"]["start"]), (&json!("HaveN Launcher"), &json!("In the launcher"), &Value::Null, &json!(100)));
         let game = shown(&w("  building my\n island ", "portal"), 100, Some(200));
-        assert_eq!((&game["details"], &game["state"], &game["timestamps"]["start"]), (&json!("building my island"), &json!("Playing Minecraft"), &json!(200)));
+        assert_eq!((&game["details"], &game["state"], &game["timestamps"]["start"]), (&json!("building my island"), &json!("Minecraft"), &json!(200)));
         assert!(game["assets"]["large_image"].as_str().unwrap().ends_with("portal.png"));
         assert!(shown(&w("", "../../secret"), 1, None)["assets"]["large_image"].as_str().unwrap().ends_with("/haven.png"), "only its own pictures");
         let two = shown(&Wish { small: "haven".into(), line: true, ..w("digging", "hal") }, 1, None);
         assert!(two["assets"]["small_image"].as_str().unwrap().ends_with("/haven.png") && two["status_display_type"] == 2 && plain["status_display_type"] == 0);
         assert!(plain["assets"]["small_image"].is_null() && shown(&Wish { small: "../x".into(), ..w("", "hal") }, 1, None)["assets"]["small_image"].is_null());
+        let at = |place: &str, game| shown(&Wish { place: place.into(), ..w("", "hal") }, 1, game)["details"].clone();
+        assert_eq!((at("clash", Some(2)), at("world", Some(2)), at("", Some(2)), at("my secret world", Some(2)), at("clash", None)), (json!("HaveN Clash"), json!("Minecraft, in a world"), json!("Minecraft"), json!("Minecraft"), json!("In the launcher")));
         assert_eq!(line("a"), None);
         assert!(line(&"ä".repeat(500)).unwrap().len() <= 128);
         for b in plain["buttons"].as_array().unwrap() {
@@ -289,7 +297,7 @@ mod tests {
         let (hello, first, last) = discord.join().unwrap();
         assert_eq!(hello, json!({ "v": 1, "client_id": "123" }));
         let Heard::Said(first) = first else { panic!("{first:?}") };
-        assert_eq!((&first["cmd"], &first["args"]["activity"]["details"], &first["args"]["activity"]["state"]), (&json!("SET_ACTIVITY"), &json!("hello there"), &json!("Playing Minecraft")));
+        assert_eq!((&first["cmd"], &first["args"]["activity"]["details"], &first["args"]["activity"]["state"]), (&json!("SET_ACTIVITY"), &json!("hello there"), &json!("Minecraft")));
         let Heard::Said(last) = last else { panic!("{last:?}") };
         assert!(last["args"]["activity"].is_null(), "switched off: nothing is shown any more");
         assert_eq!(told.into_inner().unwrap(), ["shown", "off"]);

@@ -172,8 +172,9 @@ const PARTS = [
   ["discord", "chat", [["", [
     S("mine", "discord", "eye", "show on discord", "that you are playing"),
     S("mine", "say", "pencil", "in the launcher", "", null, null, { write: "In the launcher", if: () => state.mine.discord }),
-    S("mine", "saygame", "pencil", "in the game", "", null, null, { write: "Playing Minecraft", if: () => state.mine.discord }),
+    S("mine", "saygame", "pencil", "in the game", "", null, null, { write: "Minecraft", if: () => state.mine.discord }),
     S("mine", "sayline", "person", "my line in the friends list", "instead of the name", null, null, { if: () => state.mine.discord }),
+    S("mine", "saywhere", "castle", "where i play", "never a name", null, null, { if: () => state.mine.discord }),
     S("mine", "pic", "sparkle", "picture", "", null, null, { if: () => state.mine.discord }),
   ]]]],
   ["more", "person", [["when something is wrong", [

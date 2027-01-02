@@ -27,6 +27,13 @@ function look(w, where, told) {
     if (own && /\b(undefined|NaN|null|Infinity)\b|\[object/.test(e.textContent)) say("a word no player should read", e);
     // (a name that ends with three dots says so itself: that is meant. Only names and values may)
     if (own && s.overflowX !== "visible" && e.scrollWidth > e.clientWidth + 1 && s.textOverflow !== "ellipsis" && s.overflowX !== "auto" && s.overflowX !== "scroll") say("cut off", e);
+    // (words that reach over the right edge of their panel: nobody can scroll there. "connected" on the page of Discord, 1 January 2027)
+    if (own) for (let p = e.parentElement; p && p !== d.body; p = p.parentElement) {
+      const o = w.getComputedStyle(p).overflowX;
+      if (o === "visible") continue;
+      if (r.right > p.getBoundingClientRect().left + p.clientLeft + p.clientWidth + 2 && !e.closest(".tip,.others,.toc")) say("over the edge of its panel", e);
+      break;
+    }
     if (own && s.textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1 && !e.closest(".name,[class*=name]") && !/A Very|long name|A Player With/i.test(e.textContent)) say("shortened", e);
     if (e.matches("button,input,a") && !e.closest(".fill,.toc,nav") && !scrolls(e) && (r.right > w.innerWidth + 1 || r.bottom > w.innerHeight + 1 || r.left < -1 || r.top < -1)) say("outside the window", e);
     if (e.matches("button") && !(e.textContent.trim() || e.getAttribute("aria-label") || e.title)) say("a button without a name", e);
@@ -79,6 +86,7 @@ async function one(size, state, told, extra = {}) {
   for (const id of run("PARTS.map((p)=>p[0])")) { await there(`state.find="";state.part=${JSON.stringify(id)};show("settings")`, `settings ${id}`); count += 1; }
   await there(`state.find="";state.part="check-up";show("settings");checkAll()`, "check-up looking"); await nap(1900); look(w, `${at} check-up`, told); count += 1;
   await there(`show("versions")`, "versions looking"); await nap(700); look(w, `${at} versions`, told); count += 1;
+  await there(`state.dtab="me";show("discord")`, "discord, my activity"); await there(`state.picking=true;show("discord",true)`, "discord, pick a picture"); await there(`state.picking=false;state.dtab="server";state.bests=true;show("discord")`, "discord, best players"); await nap(900); look(w, `${at} discord`, told); await there(`state.bests=false`, "discord away"); count += 3;
   await there(`show("settings");sift("vibrant")`, "search"); await there(`sift("xyzxyz")`, "search for nothing"); await there(`state.find=""`, "search away");
   for (const id of run("state.text.guide.topics.map((t)=>t.id)")) { await there(`state.topic=${JSON.stringify(id)};state.leaf=0;show("learn")`, `learn ${id}`); count += 1; }
   await there(`show("home");state.note="Minecraft closed by itself. That happens now and then: just start it again.";show("home",true)`, "home with a note");

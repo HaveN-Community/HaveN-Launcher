@@ -1,5 +1,6 @@
 {
-  "0.11.7": [
+  "0.12.0": [
+    ["chat", "a new discord page", "Two tabs: our server and your activity. See who talks right now, get a reminder before an event, and look at your Clicker score. Links open in your Discord app if you have it."],
     ["speed", "as smooth as 0.6.0", "Did you go back to 0.6.0 because it ran better? You don't have to any more. Every picture comes right on time again. It is on already: Settings, Speed, VSync style, steady."],
     ["sun", "vibrant visuals at full speed", "In our test on a small MacBook they ran at 60 fps without a stop, and the picture is sharper too."],
     ["screen", "do you want the biggest number?", "Switch VSync off in Settings, Speed. You get more fps then, but it is less even."]

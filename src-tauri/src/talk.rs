@@ -127,18 +127,63 @@ fn ours(v: &Value) -> Option<Value> {
         let link = e["link"].as_str().filter(|l| is_event(l))?;
         (e["at"].is_u64() && !word(&e["name"], 80).is_empty()).then(|| json!({ "name": word(&e["name"], 80), "at": e["at"], "live": e["live"] == true, "where": word(&e["where"], 60), "coming": e["coming"].as_u64().unwrap_or(0), "link": link }))
     }).take(5).collect();
-    (v["on"] == true).then(|| json!({ "name": word(&v["name"], 40), "online": online, "members": members, "names": names, "events": events }))
+    let voice: Vec<Value> = v["voice"].as_array().into_iter().flatten().filter_map(|c| {
+        let link = c["link"].as_str().filter(|l| is_channel(l))?;
+        let names: Vec<String> = c["names"].as_array().into_iter().flatten().map(|n| word(n, 24)).filter(|n| !n.is_empty()).take(8).collect();
+        Some(json!({ "name": word(&c["name"], 40), "here": c["here"].as_u64()?, "names": names, "link": link }))
+    }).take(3).collect();
+    let n = &v["newest"];
+    let newest = (n["at"].is_u64() && n["link"].as_str().is_some_and(is_channel) && !word(&n["text"], 220).is_empty()).then(|| json!({ "text": word(&n["text"], 220), "at": n["at"], "where": word(&n["where"], 40), "link": n["link"] }));
+    (v["on"] == true).then(|| json!({ "name": word(&v["name"], 40), "online": online, "members": members, "names": names, "events": events, "voice": voice, "newest": newest, "home": v["home"].as_str().filter(|l| is_channel(l)) }))
+}
+fn number(n: &str) -> bool {
+    (1..=20).contains(&n.len()) && n.bytes().all(|b| b.is_ascii_digit())
+}
+/// a server, a channel in it, or a message there
+fn is_channel(link: &str) -> bool {
+    link.strip_prefix("https://discord.com/channels/").is_some_and(|r| { let all: Vec<&str> = r.split('/').collect(); (1..=3).contains(&all.len()) && all.iter().all(|n| number(n)) })
+}
+/// the same place in Discord's own app. None: no link of Discord
+fn in_app(link: &str) -> Option<String> {
+    if let Some(code) = link.strip_prefix("https://discord.gg/") {
+        return code.bytes().all(|b| b.is_ascii_alphanumeric()).then(|| format!("discord://-/invite/{code}"));
+    }
+    (is_event(link) || is_channel(link)).then(|| link.replacen("https://discord.com/", "discord://-/", 1))
+}
+/// whoever has Discord's app goes there, whether it is open or not ("if the user has the discord application ... it just links to there", 1 January 2027); everybody else to the page.
+/// macOS says itself whether an app takes such links
+pub fn go(link: &str) -> Result<(), String> {
+    let open = |l: &str| Command::new("/usr/bin/open").arg(l).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
+    if in_app(link).is_some_and(|l| open(&l)) || open(link) { Ok(()) } else { Err("I couldn't open that.".into()) }
+}
+/// what is only for this player: their Clicker, the best ones, and which events they want to be reminded of. Empty until they connected their Discord
+#[tauri::command(async)]
+pub fn discord_mine() -> Option<Value> {
+    Some(own(&call("/chat/mine", None, 15)?))
+}
+fn own(v: &Value) -> Value {
+    let word = |v: &Value, most: usize| v.as_str().unwrap_or("").chars().filter(|c| !c.is_control()).take(most).collect::<String>();
+    let score = |x: &Value| json!({ "core": word(&x["core"], 24), "stars": x["stars"].as_u64().unwrap_or(0), "coins": word(&x["coins"], 16) });
+    let with = |x: &Value, k: &str, of: Value| { let mut s = score(x); s[k] = of; s };
+    let top: Vec<Value> = v["top"].as_array().into_iter().flatten().filter(|x| x["who"].is_string()).map(|x| { let mut s = with(x, "who", json!(word(&x["who"], 24))); s["you"] = json!(x["you"] == true); s }).take(5).collect();
+    json!({ "me": v["me"].as_str().map(|_| word(&v["me"], 24)), "clicker": v["clicker"]["place"].as_u64().map(|p| with(&v["clicker"], "place", json!(p))), "top": top, "reminders": events(&v["reminders"]) })
+}
+fn events(v: &Value) -> Vec<&str> {
+    v.as_array().into_iter().flatten().filter_map(Value::as_str).filter(|e| number(e)).take(20).collect()
+}
+/// a message from our bot, ten minutes before an event, or none after all
+#[tauri::command(async)]
+pub fn discord_remind(event: String, on: bool) -> Value {
+    if !number(&event) { return json!({ "wrong": "There is no such event." }); }
+    let Some(v) = call("/chat/remind", Some(&json!({ "event": event, "on": on })), 20) else { return json!({ "wrong": "I couldn't reach our Discord. Check your internet." }) };
+    if v["ok"] == true { json!({ "ok": true, "reminders": events(&v["reminders"]) }) } else { json!({ "wrong": v["wrong"].as_str().unwrap_or("That did not work.").chars().take(120).collect::<String>(), "join": v["join"] == true }) }
 }
 fn is_event(link: &str) -> bool {
-    let number = |n: &str| (1..=20).contains(&n.len()) && n.bytes().all(|b| b.is_ascii_digit());
     link.strip_prefix("https://discord.com/events/").and_then(|r| r.split_once('/')).is_some_and(|(a, b)| number(a) && number(b))
 }
 #[tauri::command]
 pub fn discord_event(link: String) -> Result<(), String> {
-    if !is_event(&link) {
-        return Err("There is no such link.".into());
-    }
-    Command::new("/usr/bin/open").arg(link).status().map(|_| ()).map_err(|_| "I couldn't open that.".into())
+    if is_event(&link) || is_channel(&link) { go(&link) } else { Err("There is no such link.".into()) }
 }
 /// a screenshot for our Discord. It goes as a smaller JPEG, made anew, so nothing hidden in the file goes along; the bot says who may
 #[tauri::command(async)]
@@ -208,12 +253,34 @@ mod tests {
     fn our_server_and_nothing_else() {
         let v = |link: &str| json!({ "on": true, "name": "HaveN\u{0}", "online": 3, "members": 9, "names": ["a", "", 5], "x": "secret", "events": [{ "name": "Raid", "at": 5, "live": true, "where": "w", "coming": 2, "link": link, "text": "t" }] });
         let good = ours(&v("https://discord.com/events/12/34")).unwrap();
-        assert_eq!(good, json!({ "name": "HaveN", "online": 3, "members": 9, "names": ["a"], "events": [{ "name": "Raid", "at": 5, "live": true, "where": "w", "coming": 2, "link": "https://discord.com/events/12/34" }] }));
+        assert_eq!(good, json!({ "name": "HaveN", "online": 3, "members": 9, "names": ["a"], "events": [{ "name": "Raid", "at": 5, "live": true, "where": "w", "coming": 2, "link": "https://discord.com/events/12/34" }], "voice": [], "newest": null, "home": null }));
         for bad in ["https://evil.example/events/1/2", "https://discord.com/events/1/2/../x", "https://discord.com/events/1", "file:///etc/passwd", "https://discord.com/events/a/b", "https://discord.com/events/1/2?x"] {
             assert_eq!(ours(&v(bad)).unwrap()["events"], json!([]), "{bad}");
             assert!(discord_event(bad.into()).is_err());
         }
         assert_eq!(ours(&json!({ "on": false })), None);
+        let c = |link: &str| ours(&json!({ "on": true, "online": 1, "members": 2, "voice": [{ "name": "talk", "here": 2, "names": ["a", 5], "link": link, "x": 1 }], "newest": { "text": "hi\n all", "at": 7, "where": "news", "link": link } })).unwrap();
+        let good = c("https://discord.com/channels/1/2");
+        assert_eq!((&good["voice"], &good["newest"]), (&json!([{ "name": "talk", "here": 2, "names": ["a"], "link": "https://discord.com/channels/1/2" }]), &json!({ "text": "hi all", "at": 7, "where": "news", "link": "https://discord.com/channels/1/2" })));
+        for bad in ["https://discord.com/channels/", "https://discord.com/channels/1/2/3/4", "https://discord.com/channels/1/x", "https://evil.example/channels/1/2", "discord://-/channels/1/2"] {
+            assert_eq!((&c(bad)["voice"], &c(bad)["newest"]), (&json!([]), &Value::Null), "{bad}");
+        }
+    }
+    #[test]
+    fn links_go_into_discords_app() {
+        let app = |l: &str| in_app(l);
+        assert_eq!(app("https://discord.gg/b3a3xSM4A9").as_deref(), Some("discord://-/invite/b3a3xSM4A9"));
+        assert_eq!(app("https://discord.com/events/1/2").as_deref(), Some("discord://-/events/1/2"));
+        assert_eq!(app("https://discord.com/channels/1").as_deref(), Some("discord://-/channels/1"));
+        assert_eq!(app("https://discord.com/channels/1/2/3").as_deref(), Some("discord://-/channels/1/2/3"));
+        for other in ["https://github.com/x", "https://discord.gg/a/../b", "https://discord.com/login", "https://discord.com/channels/1/2?x"] { assert_eq!(app(other), None, "{other}"); }
+    }
+    #[test]
+    fn only_what_is_for_this_player() {
+        assert_eq!(own(&json!({ "me": null, "clicker": null, "top": [], "reminders": [] })), json!({ "me": null, "clicker": null, "top": [], "reminders": [] }));
+        let v = own(&json!({ "me": "Sunny", "clicker": { "place": 3, "core": "Iron Core", "stars": 1, "coins": "5K", "x": 1 }, "top": [{ "who": "Bee", "you": true, "core": "c", "stars": 0, "coins": "1" }, { "x": 1 }], "reminders": ["12", "x", 5], "id": "9" }));
+        assert_eq!(v, json!({ "me": "Sunny", "clicker": { "place": 3, "core": "Iron Core", "stars": 1, "coins": "5K" }, "top": [{ "who": "Bee", "you": true, "core": "c", "stars": 0, "coins": "1" }], "reminders": ["12"] }));
+        assert!(discord_remind("1/../2".into(), true)["wrong"].is_string());
     }
     #[test]
     fn words_stay_words() {

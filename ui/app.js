@@ -12,7 +12,7 @@ const tabOf = (page) => ({ wardrobe: "friends", worlds: "settings", versions: "h
 /** these fill the whole window, as a menu of the game does: no bar at the side */
 const WHOLE = ["going"];
 const BEHIND = { packs: "market", friends: "friends", story: "lantern", book: "evening", learn: "barn", realm: "portal", settings: "roofs", wardrobe: "square", dev: "market", photos: "night", fresh: "square", worlds: "lane", versions: "barn", discord: "night" };
-const state = { page: "home", packs: null, brings: null, health: null, servers: null, versions: null, crowd: null, ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, leave: null, vanilla: null, gets: null, part: "speed", mine: { cool: true, room: true, hush: true, ding: "pop", dingloud: 0.6, rest: true, discord: true, say: "", saygame: "", pic: "logo", small: "", sayline: true, meter: false, corner: "top right", apple: false, sync: "steady", calm: false, paced: false, dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", dock: "classic", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
+const state = { page: "home", packs: null, brings: null, health: null, servers: null, versions: null, crowd: null, ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, leave: null, vanilla: null, gets: null, part: "speed", mine: { cool: true, room: true, hush: true, ding: "pop", dingloud: 0.6, rest: true, discord: true, say: "", saygame: "", pic: "logo", small: "", sayline: true, saywhere: true, meter: false, corner: "top right", apple: false, sync: "steady", calm: false, paced: false, dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", dock: "classic", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
 /** the launcher's own switches are remembered here; what the player wished for inside Minecraft waits until the game is closed.
  *  draft: what was changed in the settings and is not saved yet. It is still there after the launcher was closed */
 let second;
@@ -197,7 +197,9 @@ const since = { game: false, at: performance.timeOrigin };
 const counted = () => { if (since.game !== !!state.game) { since.game = !!state.game; since.at = since.game ? Date.now() : performance.timeOrigin; } const s = Math.max(0, Math.floor((Date.now() - since.at) / 1000)), two = (n) => String(n).padStart(2, "0"); return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; };
 setInterval(() => { const t = document.querySelector(".seen time"); if (t && !document.hidden) t.textContent = counted(); }, 1000);
 /** the card as Discord draws it (the user's picture of it, 1 January 2027: "make the preview look 1:1 to discord"): its sizes, its colours, plain letters as there, and each line on one row */
-const shownThere = () => { const own = (state.game ? state.mine.saygame : state.mine.say).trim(), doing = state.game ? "Playing Minecraft" : "In the launcher"; return `<div class="seen"><div class="head"><span>Playing</span><i></i></div><span class="pics"><img src="art/discord/${seenAs()}.png" alt="">${corner() ? `<img class="small" src="art/discord/${corner()}.png" alt="">` : ""}</span><div class="lines"><b>HaveN Launcher</b><span>${safe(own.length > 1 ? own : doing)}</span>${own.length > 1 ? `<span>${doing}</span>` : ""}<span class="timed"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7 5a5 5 0 0 0-4.9 4L.6 16.300a3 3 0 0 0 5.300 2.400L8.500 15.500h7l2.600 3.200a3 3 0 0 0 5.300-2.400L21.900 9A5 5 0 0 0 17 5Zm0 3h1.500v1.750h1.750v1.500H8.500V13H7v-1.750H5.250v-1.500H7Zm9.250 0a1.150 1.150 0 1 1 0 2.300 1.150 1.150 0 0 1 0-2.300Zm2 2.700a1.150 1.150 0 1 1 0 2.300 1.150 1.150 0 0 1 0-2.300Z"/></svg><time>${counted()}</time></span></div></div><p class="inlist"><span class="soft">in the friends list:</span> <span>Playing ${state.mine.sayline ? safe(own.length > 1 ? own : doing) : "HaveN Launcher"}</span></p><p class="soft there">${lamp(state.discord === "shown")}${SAID[state.discord] ?? ""}</p>`; };
+/** (Discord itself writes "Playing" before it) */
+const DOING = { clash: "HaveN Clash", world: "Minecraft, in a world", friend: "Minecraft, with a friend", realm: "Minecraft, in a realm", server: "Minecraft, on a server" };
+const shownThere = () => { const own = (state.game ? state.mine.saygame : state.mine.say).trim(), doing = state.game ? (state.mine.saywhere && DOING[state.place]) || "Minecraft" : "In the launcher"; return `<div class="seen"><div class="head"><span>Playing</span><i></i></div><span class="pics"><img src="art/discord/${seenAs()}.png" alt="">${corner() ? `<img class="small" src="art/discord/${corner()}.png" alt="">` : ""}</span><div class="lines"><b>HaveN Launcher</b><span>${safe(own.length > 1 ? own : doing)}</span>${own.length > 1 ? `<span>${doing}</span>` : ""}<span class="timed"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7 5a5 5 0 0 0-4.9 4L.6 16.300a3 3 0 0 0 5.300 2.400L8.500 15.500h7l2.600 3.200a3 3 0 0 0 5.300-2.400L21.900 9A5 5 0 0 0 17 5Zm0 3h1.500v1.750h1.750v1.500H8.500V13H7v-1.750H5.250v-1.500H7Zm9.250 0a1.150 1.150 0 1 1 0 2.300 1.150 1.150 0 0 1 0-2.300Zm2 2.700a1.150 1.150 0 1 1 0 2.300 1.150 1.150 0 0 1 0-2.300Z"/></svg><time>${counted()}</time></span></div><span class="press">Get HaveN Launcher</span><span class="press">HaveN on Discord</span></div><p class="inlist"><span class="soft">in the friends list:</span> <span>Playing ${state.mine.sayline ? safe(own.length > 1 ? own : doing) : "HaveN Launcher"}</span></p><p class="soft there">${lamp(state.discord === "shown")}${SAID[state.discord] ?? ""}</p>`; };
 /** how the last game ran (ran.rs): three numbers, once there was one of a minute or more */
 const lastGame = () => { const l = state.ran?.last, one = (n, word, good) => `<span><b class="${good ? "high" : "medium"}">${n}</b>${word}</span>`, most_ = l && Math.min(l.with?.most || l.most || 60, l.hz || 60); return l ? `<div class="last" data-help="last" data-name="your last game"><span class="soft">last game</span>${one(l.fps, "fps", l.fps >= most_ * 0.9)}${one(l.low, "when slow", l.low >= most_ * 0.75)}${one(l.stops, l.stops === 1 ? "stop a minute" : "stops a minute", l.stops < 3)}${l.freezes ? one(l.freezes, `freeze${l.freezes === 1 ? "" : "s"}, ${(l.longest / 1000).toFixed(1)} s`, false) : ""}</div>` : ""; };
 const ROWS = Object.fromEntries(PARTS.flatMap(([, , groups]) => groups.flatMap(([, rows]) => rows)).map((r) => [r.id, r]));
@@ -893,6 +895,7 @@ async function refresh() {
   Object.assign(state.me, others, fps === undefined ? {} : { fps, vsync }); // (chosen meanwhile, and not written yet)
   if (fps === 0 && vsync === false && calmly(0, true, state.mine.sync) && state.mine.full) { state.mine.calm = true; seenSteady(); }
   steady();
+  settle();
   state.game = !!state.me.running;
   if (!state.me.failed) keepAll({ me: state.me }); // (the next opening shows this at once, and asks meanwhile)
   show(state.page, true);
@@ -907,6 +910,8 @@ async function refresh() {
 }
 let faced = false;
 const seenSteady = () => Object.assign(state.me, { vsync: true, fps: ENGINE(0, true, "steady") });
+/** the page says steady: then the engine has to have it too. (An older launcher that was still open wrote its own numbers over it, 1 January 2027: the page said steady, and it was not) */
+const settle = () => { if (isSet() && !state.mine.calm && !state.game && calmly(saved(ROWS.rate), state.me.vsync, state.mine.sync)) put({ rate: 0 }, true); };
 /** once, for everybody who had an older version: the steady way. Who wants the big number instead switches vsync off again, and it stays so */
 function steady() {
   if (state.mine.paced || !isSet() || state.game || state.busy) return;
@@ -1017,6 +1022,7 @@ async function play(to = {}, name = "") {
   state.tip += 1;
   // (the Mac may stand at another screen than when this was saved, and older versions told the engine another number)
   if (state.me?.vsync && !saved(ROWS.rate) && state.me.fps !== ENGINE(0, true, state.mine.sync)) put({ rate: 0 }, true);
+  settle();
   await (unsaved() ? save() : flush());
   const { cool, room, rest, apple, quick, hush, direct, realm } = state.mine;
   // (without vsync only two frames in line would still hold Minecraft at the screen's own number: measured, 60 instead of 118)
@@ -1024,6 +1030,9 @@ async function play(to = {}, name = "") {
   if (state.busy) return tell("One moment, I'm still busy with the last thing.");
   const plain = !to.load && !to.realm && !to.world && !to.server, into = plain && direct && realm ? { realm } : to;
   state.to = name || (into.realm && state.realms.one?.name) || "";
+  // (for Discord, only what kind of place it is: activity.rs)
+  state.place = into.realm ? (into.realm === state.text.realm.id || ourRealm()?.id === into.realm ? "clash" : "realm") : into.world ? "friend" : into.server ? "server" : into.load ? "world" : "";
+  activity();
   localStorage.view = state.view;
   state.says = "";
   state.missed = false;
@@ -1138,7 +1147,7 @@ function change(id, b) {
   const mine = r.vibrant && (id !== "preset" || v === 2) ? { preset: 2, ...(id !== "vsize" && !value(ROWS.vsize) ? { vsize: 100 } : {}) } : {};
   put({ [id]: r.vibrant && id === "vsize" && v === 0 ? 50 : v, ...mine });
   if (id === "dev" && state.mine.dev) listen();
-  if (id === "discord" || id === "sayline") activity();
+  if (id === "discord" || id === "sayline" || id === "saywhere") activity();
   if (id === "dock") ask("dock_face", { icon: state.mine.dock }).catch(() => {});
   if (["style", "ink", "letters", "chatlook", "chatsize"].includes(id)) { dress(); chat.low(); }
   if (id === "view" && v !== "all") state.view = VIEWS.indexOf(v);
@@ -1146,7 +1155,7 @@ function change(id, b) {
   if (id === "updates" && state.mine.updates) askUpdate();
 }
 /** Discord's own program on this Mac gets it, if it is open (activity.rs) */
-const activity = () => ask("activity", { wish: { on: state.mine.discord, text: state.mine.say, game: state.mine.saygame, picture: seenAs(), small: corner(), line: !!state.mine.sayline } }).then(noted).catch(() => {});
+const activity = () => ask("activity", { wish: { on: state.mine.discord, text: state.mine.say, game: state.mine.saygame, picture: seenAs(), small: corner(), line: !!state.mine.sayline, place: state.mine.saywhere ? state.place ?? "" : "" } }).then(noted).catch(() => {});
 const noted = (now) => { state.discord = now; if (state.page === "discord") show("discord", true); };
 /** how the debug display looks lives on the Rust side: the display itself and the menu bar change it too */
 const shape = (change) => ask("meter_look", { change }).then((look) => { state.look = look; if (state.page === "settings") show("settings", true); }).catch((e) => tell(String(e)));
@@ -1239,6 +1248,8 @@ const ACTS = {
   devices: () => ask("open", { what: "devices" }),
   room() { Object.assign(state, { part: "my mac", find: "", disk: null }); show("settings"); },
   memory() { Object.assign(state, { part: "my mac", find: "", apps: "looking" }); show("settings"); lookApps().then(() => document.querySelector("[data-app]")?.closest(".row").scrollIntoView({ block: "center" })); },
+  bests() { state.bests = !state.bests; show("discord", true); },
+  picking() { state.picking = !state.picking; state.corners = false; show("discord", true); },
   async closeapp(b) {
     const { app } = b.dataset;
     b.disabled = true;
@@ -1290,6 +1301,8 @@ document.addEventListener("click", async (e) => {
   if (b.dataset.take) { const [id, v] = b.dataset.take.split(":"); return String(value(ROWS[id])) === v ? undefined : change(id); }
   if (b.dataset.face !== undefined) return put({ [state.corners ? "small" : "pic"]: b.dataset.face }, true), activity();
   if (b.dataset.which) { state.corners = b.dataset.which === "small"; return show("discord", true); }
+  if (b.dataset.dtab) { state.dtab = b.dataset.dtab; state.picking = false; return show("discord"); }
+  if (b.dataset.remind) return remind(b.dataset.remind);
   if (b.dataset.event) return void ask("discord_event", { link: b.dataset.event }).catch((e) => tell(String(e)));
   if (b.dataset.line) { const id = b.dataset.line, { out } = state.look; return shape({ out: out.includes(id) ? out.filter((x) => x !== id) : [...out, id] }); }
   if (b.dataset.place) return ask("dev_open", { what: b.dataset.place, folder: null, edit: false }).catch((x) => tell(String(x)));
@@ -1390,7 +1403,7 @@ setInterval(async () => {
   const on = await ask("game_open").catch(() => state.game);
   if (!ours && !state.busy && on !== state.game) { state.game = on; show(state.page, true); }
 }, 3000);
-hear("game", (on) => { ours = on; state.game = on; state.load = null; if (on && state.page === "going") state.page = "home"; show(state.page, true); });
+hear("game", (on) => { ours = on; state.game = on; if (!on && state.place) { state.place = ""; activity(); } state.load = null; if (on && state.page === "going") state.page = "home"; show(state.page, true); });
 hear("arrived", (yes) => { if (yes || !state.to) return; state.missed = true; if (state.page === "home") show("home", true); });
 hear("display", ({ on, wrong }) => { if (wrong) tell(wrong); state.mine.meter = on; watched = on && state.mine.corner; keep(); show(state.page, true); });
 hear("activity", noted);

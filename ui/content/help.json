@@ -584,6 +584,11 @@
   "speed": "no change",
   "kind": "none"
  },
+ "saywhere": {
+  "text": "Your friends see what you are doing: playing HaveN Clash, in a world, with a friend, in a realm or on a server. The name of your world, your friend or your server is never shown.",
+  "speed": "no change",
+  "kind": "none"
+ },
  "sayline": {
   "text": "Under your name, your friends see your own words instead of the launcher's name. Off: they see Playing HaveN Launcher.",
   "speed": "no change",
