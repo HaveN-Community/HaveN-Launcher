@@ -481,7 +481,9 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         // (the newer menus, and the way into the player's own world: Minecraft opens at its Play page, and a script of ours presses the world there)
         let mine = engine::users().map(|users| worlds::all(&users, &worlds::known())).unwrap_or_default();
         let realm = extras.ours.as_deref().filter(|s| ["open now", "closed right now"].contains(s)).unwrap_or_default();
-        let pages = menus::With { again: mine.first().map(|w| (w.id.as_str(), w.name.as_str())), worlds: mine.len(), realm, pack: has_menus(&engine), menus: true, world: extras.load.as_deref().filter(|_| engine.own && own::takes_play(engine.app())) };
+        // (made bigger by the Mac afterwards, the picture has fewer dots again)
+        let fine = now["highDPI"] == true && [Value::Null, "off".into()].contains(&now[if backend == "dxmt" { "mullionMetalFXScale" } else { "gptkMetalFXScale" }]);
+        let pages = menus::With { fine, again: mine.first().map(|w| (w.id.as_str(), w.name.as_str())), worlds: mine.len(), realm, pack: has_menus(&engine), menus: true, world: extras.load.as_deref().filter(|_| engine.own && own::takes_play(engine.app())) };
         let laid = (engine.own && own::takes_menus(engine.app()) && (pages.pack || pages.world.is_some())).then(|| menus::start(&menus_folder(), Path::new(&game), pages)).flatten();
         let (menus, all) = (laid.as_ref().map(|(place, _)| place), pages.pack && pages.menus);
         if let Some(menus) = menus {

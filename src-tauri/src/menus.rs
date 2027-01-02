@@ -353,6 +353,8 @@ pub struct With<'a> {
     pub again: Option<(&'a str, &'a str)>,
     pub worlds: usize,
     pub realm: &'a str,
+    /// the game is drawn in all the dots of the screen: then our titles take their larger picture, else one made for half as many
+    pub fine: bool,
 }
 /// A name somebody typed, as a word in the game's menus: small as all of ours, and without the signs that mean something else there
 fn plain(name: &str) -> String {
@@ -363,6 +365,9 @@ fn words(place: &Path, with: &With) -> Option<()> {
     let packs = place.join("data/resource_packs");
     let file = packs.join(names(&packs).into_iter().next()?).join("ui/_global_variables.json");
     let mut all = json!({ "$haven_launcher": true, "$haven_mac": true });
+    if with.fine {
+        all["$haven_fine"] = true.into();
+    }
     if let Some((_, name)) = with.again.filter(|(_, n)| !plain(n).is_empty()) {
         all["$haven_world"] = plain(name).into();
         all["$haven_worlds"] = if with.worlds == 1 { "1 world".into() } else { format!("{} worlds", with.worlds).into() };
@@ -441,8 +446,8 @@ mod tests {
     use super::*;
 
     const PROGRAM: &str = r##"const I=e=>h(d("df9b05ca2592d37698f0",e),{width:P,WebkitMaskImage:i}),a="#3c8527",b="#3C8527",c="#3c85",d='#3c8527',e="#123456",é="–";function f({left:e,role:o="neutral20",showDropShadow:i=!0}){return g("div",{className:y()("f84586c69ae9456efac8",c)},g("div",{className:"c420dd6a4c7218b94295"}),g("div",{className:y()("c7a26674a6a12a185535",c)}))}const w=n.p+"assets/arrowBack-b77b12d5d12611651a90.png";function O(){return r(d,{className:y("b8ee91cf0876af81612b"),src:w})}const X="bf2496c9887c161aa9a1";function K({role:e="destructiveTint",children:n}){}const M={currentGameVersion:(e=>{const[t=0,n=0]=e.split(".").map(e=>Number.parseInt(e,10)||0);return{major:t,minor:n}})("1.26.71.1"),developmentVersion:void 0}"##;
-    const FULL: With = With { pack: true, menus: true, world: None, again: None, worlds: 0, realm: "" };
-    const BARE: With = With { pack: true, menus: false, world: None, again: None, worlds: 0, realm: "" };
+    const FULL: With = With { pack: true, menus: true, world: None, again: None, worlds: 0, realm: "", fine: false };
+    const BARE: With = With { pack: true, menus: false, world: None, again: None, worlds: 0, realm: "", fine: false };
     fn place(folder: &Path, game: &Path, with: With) -> Option<PathBuf> {
         start(folder, game, with).map(|(p, _)| p)
     }
@@ -655,6 +660,7 @@ mod tests {
         assert_eq!(text(place.join(PAGES).join(WORLD)), said, "the button stays good for the whole game");
         // (the next start: the worlds are gone, the realm is not known)
         assert_eq!(told(&start(&folder, &game, FULL).unwrap().0), json!({ "$haven_launcher": true, "$haven_mac": true }));
+        assert_eq!(told(&start(&folder, &game, With { fine: true, ..FULL }).unwrap().0), json!({ "$haven_launcher": true, "$haven_mac": true, "$haven_fine": true }));
         // (without the menus nothing would take the press of that button)
         let bare = start(&folder, &game, With { menus: false, ..with }).unwrap().0;
         assert!(told(&bare).get("$haven_world").is_none() && told(&bare)["$haven_realm"] == "open now");
