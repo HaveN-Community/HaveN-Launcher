@@ -6,7 +6,9 @@
 
 <a href="https://github.com/HaveN-Community/HaveN-Launcher-Mac/releases/latest"><img src="https://raw.githubusercontent.com/HaveN-Community/HaveN-Launcher-Mac/downloads/download.svg" alt="Download for Mac"></a>
 
-Free test version. Things can still go wrong.
+Free test version. Things can still go wrong. You have a PC? [The Windows version is being built](https://github.com/HaveN-Community/HaveN-Launcher-Windows).
+
+**[haven-community.github.io](https://haven-community.github.io)**
 
 [Install](#install) · [Sign in and play](#sign-in-and-play) · [What is inside](#what-is-inside) · [Help](#help) · [Discord](https://discord.gg/b3a3xSM4A9)
 
