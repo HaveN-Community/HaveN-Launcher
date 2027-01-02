@@ -109,7 +109,7 @@ The HaveN Clash realm is not open yet. The launcher says so when it is.
 
 - [For developers](docs/DEVELOPERS.md): how it works and how to build it
 - [Credits](CREDITS.md): the projects this one stands on
-- [License](LICENSE): the code is AGPL-3.0-only. The HaveN Clash name, logo, pictures, letters and story belong to the HaveN Clash team and are not covered by it
+- [License](LICENSE): the code is AGPL-3.0-only. The HaveN Clash name, logo, pictures, letters and story belong to the HaveN Clash team and are not covered by it: [the art](ART-LICENSE.md)
 
 The pictures show a made-up player. The Mac's own windows are drawn, so yours can look a little different.
 
