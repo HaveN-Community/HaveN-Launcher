@@ -1251,6 +1251,8 @@ const ACTS = {
   devices: () => ask("open", { what: "devices" }),
   room() { Object.assign(state, { part: "my mac", find: "", disk: null }); show("settings"); },
   memory() { Object.assign(state, { part: "my mac", find: "", apps: "looking" }); show("settings"); lookApps().then(() => document.querySelector("[data-app]")?.closest(".row").scrollIntoView({ block: "center" })); },
+  frames() { ask("frames_allow").then((now) => { shape({}); tell(now === "ok" ? "You can see fps now." : "Done. Restart your PC once, then you see fps."); }).catch((e) => tell(String(e))); },
+  framesnew() { tell("Restart your PC once, then you see fps."); },
   wingraphics() { ask("open", { what: "win graphics" }).catch((e) => tell(String(e))); },
   bests() { state.bests = !state.bests; show("discord", true); },
   picking() { state.picking = !state.picking; state.corners = false; show("discord", true); },

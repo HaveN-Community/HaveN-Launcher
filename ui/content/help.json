@@ -623,5 +623,15 @@
   "text": "A small round picture in the corner of the big one. The first field takes it away again.",
   "speed": "no change",
   "kind": "none"
+ },
+ "frames": {
+  "text": "Windows shows a program the fps of a game only if you allow it. It asks you once, and your PC has to restart after it. Everything else the debug display shows works without it.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "framesnew": {
+  "text": "You allowed it. Windows uses it after the next restart of your PC.",
+  "speed": "no change",
+  "kind": "none"
  }
 }

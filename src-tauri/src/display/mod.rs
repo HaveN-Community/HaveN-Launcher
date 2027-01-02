@@ -3,9 +3,10 @@
 
 mod face;
 mod paint;
+#[cfg_attr(windows, path = "../../../src-windows/src/panel.rs")]
 mod panel;
 
-use crate::{home, meter, off_main, Answer};
+use crate::{meter, off_main, Answer};
 use face::{Key, Told};
 use serde_json::{json, Value};
 use std::path::PathBuf;
@@ -48,7 +49,7 @@ static SIZE: Mutex<(f64, f64)> = Mutex::new((336.0, 500.0));
 static PUT: Mutex<(f64, f64)> = Mutex::new((0.0, 0.0));
 
 fn sized(p: &Place) -> (f64, f64) {
-    let (s, by) = (*SIZE.held(), p.big as f64 / 100.0);
+    let (s, by) = (*SIZE.held(), panel::by(p.big));
     (s.0 * by, s.1 * by)
 }
 fn shown(p: &Place) -> Value {
@@ -66,7 +67,7 @@ fn choose(p: &mut Place, v: &Value) {
 }
 
 fn place_file() -> PathBuf {
-    home().join("Library/Application Support/HaveN Launcher/display.json")
+    crate::safe::folder().join("display.json")
 }
 /// a file from before 0.7.0 knows nothing of the rows that came with it: they start taken out
 fn read(v: &Value) -> Place {
@@ -101,17 +102,24 @@ fn spot(p: &Place, screens: &[(f64, f64, f64, f64)]) -> Option<(f64, f64)> {
     )))
 }
 /// for try_it: as if the only screen stood far away
-#[cfg(debug_assertions)]
+#[cfg(all(debug_assertions, not(windows)))]
 static FAR: AtomicBool = AtomicBool::new(false);
 /// the screens (x, y, width, height), the one the launcher is on first
 fn screens(app: &AppHandle) -> Vec<(f64, f64, f64, f64)> {
-    #[cfg(debug_assertions)]
+    #[cfg(all(debug_assertions, not(windows)))]
     if FAR.load(Ordering::SeqCst) {
         return vec![(-9000.0, -9000.0, 1600.0, 1000.0)];
     }
     let mut all = app.available_monitors().unwrap_or_default();
     let here = app.get_webview_window("main").and_then(|w| w.current_monitor().ok().flatten()).or_else(|| app.primary_monitor().ok().flatten()).map(|m| *m.position());
     all.sort_by_key(|m| Some(*m.position()) != here);
+    // (Windows counts in real dots, and each screen has its own size for things)
+    #[cfg(windows)]
+    {
+        panel::scale(all.first().map_or(1.0, |m| m.scale_factor()));
+        all.iter().map(|m| (m.position().x.into(), m.position().y.into(), m.size().width.into(), m.size().height.into())).collect()
+    }
+    #[cfg(not(windows))]
     all.iter().map(|m| { let (p, s) = (m.position().to_logical::<f64>(m.scale_factor()), m.size().to_logical::<f64>(m.scale_factor())); (p.x, p.y, s.width, s.height) }).collect()
 }
 
@@ -219,6 +227,7 @@ pub async fn meter(app: AppHandle, on: bool, corner: String) -> Answer<()> {
 pub async fn meter_look(app: AppHandle, change: Value) -> Value {
     let mut told = look_like(&app, &change);
     // (a page that opens anew while the game runs has to know whether it is there: it may have been turned off meanwhile)
+    told["frames"] = json!(meter::may());
     told["on"] = json!(APP.get().map(|_| ON.load(Ordering::SeqCst)));
     told
 }
@@ -265,9 +274,8 @@ fn turn(app: &AppHandle, on: bool) {
     let app = app.clone();
     std::thread::spawn(move || {
         crate::calm::aside();
-        let mac = crate::mac::this_mac().0;
-        *TOLD.held() = Some(Told::new(format!("{}, {} gb, {} hz", mac.chip.to_lowercase(), mac.memory, mac.hz)));
-        let mut meter = meter::Meter::new(home().join("Library/Application Support/BedrockOnMacOS/logs/launches"));
+        *TOLD.held() = Some(Told::new(meter::machine()));
+        let mut meter = meter::Meter::here();
         let mut kept = place();
         meter.look();
         while ON.load(Ordering::SeqCst) {
@@ -276,6 +284,11 @@ fn turn(app: &AppHandle, on: bool) {
                 std::thread::sleep(Duration::from_millis(250));
             }
             let seen = meter.look();
+            // (for the tests on GitHub's PC: what it counted)
+            #[cfg(all(debug_assertions, windows))]
+            if std::env::var("HAVEN_TRY").is_ok() {
+                let _ = std::fs::write(crate::safe::folder().join("seen.txt"), format!("{seen:?}"));
+            }
             if let Some(t) = TOLD.held().as_mut() {
                 t.push(seen);
             }
@@ -296,7 +309,7 @@ pub fn end() {
 
 /// for developers of the launcher: HAVEN_TRY=display cargo run. Only the debug display, far outside the screen, with nothing taken from
 /// whoever sits at the Mac. HAVEN_FACES=folder: a picture of each kind there, as macOS draws it
-#[cfg(debug_assertions)]
+#[cfg(all(debug_assertions, not(windows)))]
 pub fn try_it(app: AppHandle) {
     std::thread::spawn(move || {
         let pause = |ms| std::thread::sleep(Duration::from_millis(ms));

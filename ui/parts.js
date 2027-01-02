@@ -234,7 +234,11 @@ if (PC) {
   const gone = ["room", "rest", "cool", "net", "own", "draw", "quick", "older", "hush", "apple", "direct", "cover", "fresh", "updates", "sharp", "scale", "edge", "sync", "dock", "size", "mend", "report", "version", "before", "newest"];
   // (they stay in the list, for other parts ask what is set; only nobody sees them)
   for (const [, , groups] of PARTS) for (const [, rows] of groups) for (const r of rows) if (gone.includes(r.id)) r.if = () => false;
-  for (let k = PARTS.length - 1; k >= 0; k--) if (["check-up", "benchmark", "debug"].includes(PARTS[k][0])) PARTS.splice(k, 1);
+  for (let k = PARTS.length - 1; k >= 0; k--) if (["check-up", "benchmark"].includes(PARTS[k][0])) PARTS.splice(k, 1);
+  // (fps: Windows has to allow it once. What it does not tell at all is not there to pick)
+  PARTS.find(([p]) => p === "debug")[2][0][1].push(DO("frames", "chart", "show fps", "windows asks you once", "allow", { if: () => state.mine.meter && state.look?.frames === "ask" }), DO("framesnew", "reload", "show fps", "restart your pc once", "almost", { if: () => state.mine.meter && state.look?.frames === "restart" }));
+  for (const id of ["delay", "helper", "disk", "heat"]) delete LINES[id];
+  LINES.chip = "graphics card";
   for (const shelf of SHELVES) shelf[2] = shelf[2].filter((id) => PARTS.some(([p]) => p === id));
   for (let k = SHELVES.length - 1; k >= 0; k--) if (!SHELVES[k][2].length) SHELVES.splice(k, 1);
 }

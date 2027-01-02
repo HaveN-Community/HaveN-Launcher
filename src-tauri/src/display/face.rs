@@ -11,6 +11,12 @@ pub const MUCH: [&str; 4] = ["fps", "graph", "all", "full"];
 pub const PARTS: [&str; 16] = ["average", "slowest", "stops", "delay", "picture", "chip", "work", "cores", "helper", "memory", "disk", "packets", "lost", "battery", "heat", "tip"];
 /// these came with 0.7.0: whoever wants them picks them
 pub const NEW: [&str; 7] = ["average", "stops", "delay", "cores", "packets", "lost", "battery"];
+/// what Windows does not tell, or what is not there on a PC
+const GONE: &[&str] = if cfg!(windows) { &["delay", "helper", "disk", "heat"] } else { &[] };
+/// (the same words for both, but each its own machine)
+const fn on(mac: &'static str, pc: &'static str) -> &'static str {
+    if cfg!(windows) { pc } else { mac }
+}
 /// the seconds it remembers
 const MINUTE: usize = 60;
 
@@ -106,18 +112,18 @@ fn why(s: &Seen, lost: f64) -> &'static str {
     if s.calm {
         return "you are in another app, so minecraft runs slower to make room.";
     }
-    let Some(f) = s.frames else { return "minecraft shows its frames here in a moment." };
+    let Some(f) = s.frames else { return crate::meter::quiet() };
     let late = f.mean > SMOOTH;
     match () {
         _ if m.heat >= 2 => "your mac is hot and slows down. fewer frames a second help.",
         _ if m.pressure >= 4 || m.pressure >= 2 && m.swap as f64 > m.ram as f64 * 0.35 => "the memory is full. close other apps, that helps the most.",
-        _ if m.chip.is_some_and(|c| c >= 90.0) => "the graphics chip is full. try a smaller drawing size.",
+        _ if m.chip.is_some_and(|c| c >= 90.0) => on("the graphics chip is full. try a smaller drawing size.", "the graphics card is full. see fewer chunks, or simpler graphics."),
         _ if lost >= 1.0 => "the game was too busy to take in every packet. see fewer chunks.",
         _ if late && s.work >= 95.0 => "the game waits for its own work. see fewer chunks.",
         _ if late && f.held >= f.mean * 0.7 => "it waits for your frame limit or your screen. nothing is wrong.",
-        _ if late && m.saving => "your mac saves power, so there are fewer frames.",
+        _ if late && m.saving => on("your mac saves power, so there are fewer frames.", "your pc saves power, so there are fewer frames."),
         _ if f.worst > 60.0 => "it stops for a moment now and then. that is often loading.",
-        _ if late => "nothing is full. it may be the game itself.",
+        _ if late => on("nothing is full. it may be the game itself.", "nothing is full. it may be your frame limit, or the game itself."),
         _ => "all good.",
     }
 }
@@ -147,7 +153,7 @@ fn rows(told: &Told) -> Vec<Row> {
         row("stops", "short stops", if n > 0 { stops.to_string() } else { none() }, None),
         row("delay", "screen delay", s.delay.map_or_else(none, |d| format!("{d:.0} ms")), None),
         row("picture", "picture", s.size.map_or_else(none, |z| format!("{} x {}", z[0], z[1])), None),
-        row("chip", "graphics chip", m.chip.map_or_else(none, |c| format!("{c:.0}%")), m.chip.map(|c| c / 100.0)),
+        row("chip", on("graphics chip", "graphics card"), m.chip.map_or_else(none, |c| format!("{c:.0}%")), m.chip.map(|c| c / 100.0)),
         row("work", "game's work", if s.running { cores(s.work) } else { none() }, s.running.then(|| s.work / 100.0 / m.cores.len().max(1) as f64)),
         row("cores", "all cores", String::new(), None),
         row("helper", "wine helper", s.helper.map_or_else(none, cores), None),
@@ -157,7 +163,7 @@ fn rows(told: &Told) -> Vec<Row> {
         row("lost", "packets lost", if lost < 1.0 { "none".into() } else { format!("{lost:.0}") }, None),
         row("battery", "battery", m.battery.map_or_else(none, |b| if b.plugged { format!("{:.0}%, plugged in", b.percent) } else { format!("{:.0}%, {:.0} watts", b.percent, b.watts.max(0.0)) }), m.battery.map(|b| b.percent / 100.0)),
         row("heat", "heat", format!("{}{}", ["cool", "warm", "hot", "too hot"].get(m.heat.max(0) as usize).unwrap_or(&"-"), if m.saving { ", saving" } else { "" }), None),
-    ]
+    ].into_iter().filter(|r: &Row| !GONE.contains(&r.id)).collect()
 }
 
 /// a small sign in its button
@@ -375,7 +381,7 @@ mod tests {
         assert!(say(&|s| s.frames = None).contains("in a moment"));
         assert!(say(&|s| s.mac.heat = 2).contains("hot"));
         assert!(say(&|s| s.mac.pressure = 4).contains("memory"));
-        assert!(say(&|s| s.mac.chip = Some(96.0)).contains("graphics chip"));
+        assert!(say(&|s| s.mac.chip = Some(96.0)).contains("graphics c"));
         assert!(say(&|s| s.frames = Some(Frames { fps: 30.0, mean: 33.3, worst: 40.0, held: 30.0 })).contains("nothing is wrong") || say(&|s| s.work = 0.0) == "all good.");
         assert!(say(&|s| s.frames.as_mut().unwrap().worst = 90.0).contains("loading"));
         assert!(why(&seen(60.0, 20.0), 30.0).contains("packet"));
@@ -412,7 +418,7 @@ mod tests {
     fn every_row_can_be_taken_out_and_no_row_is_too_long() {
         let told = minute();
         let all = rows(&told);
-        assert!(all.iter().map(|r| r.id).chain(["tip"]).eq(PARTS));
+        assert!(all.iter().map(|r| r.id).chain(["tip"]).eq(PARTS.into_iter().filter(|p| !GONE.contains(p))));
         for r in &all {
             assert!(wide(r.name) + wide(&r.value) + 8 <= WIDE - 2 * PAD, "{} {}", r.name, r.value);
         }
@@ -433,6 +439,7 @@ mod tests {
 
     /// the display's whole work once a second, for a comparison beside something that needs the Mac: HAVEN_SECONDS=15
     #[test]
+    #[cfg(unix)]
     #[ignore = "a measurement"]
     fn a_while() {
         let logs = std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join("Library/Application Support/BedrockOnMacOS/logs/launches")).unwrap();

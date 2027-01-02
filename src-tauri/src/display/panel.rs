@@ -28,7 +28,7 @@ const WAKES_NOBODY: usize = 1 << 7;
 /// on every desktop, still when they change, not in the list of windows, and beside a program in full screen
 const EVERYWHERE: usize = 1 | 1 << 4 | 1 << 6 | 1 << 8;
 const OVER_GAMES: isize = 1000;
-const MARK: &[u8] = include_bytes!("../../../ui/art/h.png");
+const MARK: &[u8] = include_bytes!("../../../ui/art/icon_launcher.png");
 
 struct Panel {
     window: Retained<AnyObject>,
@@ -162,6 +162,10 @@ impl Panel {
     }
 }
 
+/// how much bigger than drawn, for a size in percent
+pub fn by(big: u64) -> f64 {
+    big as f64 / 100.0
+}
 /// where it is now (its upper left corner, counted from the first screen's), and how big. None: it is not there
 pub fn stands() -> Option<((f64, f64), (f64, f64))> {
     PANEL.with_borrow(|p| p.as_ref().map(|p| { let f = p.frame(); ((f.at.0, top() - f.at.1 - f.size.1), (f.size.0, f.size.1)) }))

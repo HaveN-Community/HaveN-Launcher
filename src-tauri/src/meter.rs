@@ -153,6 +153,19 @@ pub struct Seen {
     pub mac: sensors::Mac,
 }
 
+/// which Mac this is, for the last line of the display
+pub fn machine() -> String {
+    let mac = crate::mac::this_mac().0;
+    format!("{}, {} gb, {} hz", mac.chip.to_lowercase(), mac.memory, mac.hz)
+}
+/// why there are no frames to see. (On a PC Windows has to allow it first: src-windows/src/meter.rs)
+pub fn quiet() -> &'static str {
+    "minecraft shows its frames here in a moment."
+}
+pub fn may() -> Option<&'static str> {
+    None
+}
+
 pub struct Meter {
     logs: PathBuf,
     log: Option<(PathBuf, u64)>,
@@ -166,6 +179,9 @@ pub struct Meter {
     sensors: sensors::Sensors,
 }
 impl Meter {
+    pub fn here() -> Meter {
+        Meter::new(crate::home().join("Library/Application Support/BedrockOnMacOS/logs/launches"))
+    }
     pub fn new(logs: PathBuf) -> Meter {
         let mut t = Ticks::default();
         // SAFETY: fills two numbers
