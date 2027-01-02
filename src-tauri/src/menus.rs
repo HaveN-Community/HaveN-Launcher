@@ -441,7 +441,7 @@ fn ready(folder: &Path, game: &Path) -> Option<PathBuf> {
     Some(place)
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

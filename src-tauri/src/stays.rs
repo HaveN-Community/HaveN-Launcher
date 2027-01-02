@@ -65,7 +65,7 @@ impl Stays {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     struct Room(PathBuf);

@@ -22,8 +22,8 @@ const half = () => (Number.isInteger(hz() / 2) ? hz() / 2 : null);
 const fewer = () => evens().find((n) => n >= 30 && n < 45);
 const SYNC = { steady: "steady", balanced: "balanced", quick: "quick answer", smooth: "extra smooth" };
 /** the steady way, as the player sees it (vsync on, as many as the screen), and as the engine has to be told (off, and no limit) */
-const calmly = (rate, vsync, sync) => !!vsync && !rate && sync === "steady";
-const ENGINE = (rate, vsync, sync) => (vsync && !rate ? (sync === "smooth" ? 0 : hz()) : rate);
+const calmly = (rate, vsync, sync) => !PC && !!vsync && !rate && sync === "steady";
+const ENGINE = (rate, vsync, sync) => (PC ? rate : vsync && !rate ? (sync === "smooth" ? 0 : hz()) : rate);
 // at: "me" the engine, "inside" Minecraft's own (0 and 1), "mine" this launcher, "look" the debug display. art: icons.js
 const S = (at, id, art, name, note, list = null, show = null, more = {}) => ({ at, id, art, name, note, list: list ?? (at === "inside" ? [0, 1] : [false, true]), show: show ?? ((v) => flip(!!v)), ...more });
 /** something between two ends: a slider. k steps make one whole */
@@ -217,3 +217,24 @@ const ALSO = {
   copies: "backup back up save restore lost world", worlds: "backup copies restore lost broken gone", newest: "update version", updates: "update version new", discord: "status friends activity", say: "status discord text", saygame: "status discord text", pic: "status discord", mend: "fix broken files crash reinstall", good: "undo back reset old", safe: "crash reset default closes", report: "help bug crash log error",
   file: "import mcworld mcpack addon zip", version: "update new launcher about", before: "old downgrade", whatnew: "changes update", dev: "addon make pack reload", account: "sign in out log xbox microsoft store name password", disk: "storage space room free full delete old versions gb",
 };
+/** what only a PC has (src-windows/src/extras.rs). A row whose value Windows does not tell stays away by itself: the cards where there is only one, the Preview where it is not installed */
+if (PC) {
+  const into = (part, name, rows, first) => PARTS.find(([p]) => p === part)?.[2][first ? "unshift" : "push"]([name, rows]);
+  into("speed", "on this pc", [
+    S("me", "card", "gem", "graphics card", "for pcs with two", ["auto", "saving", "fast"], plain({ auto: "windows picks", saving: "the one that saves", fast: "the fast one" })),
+    S("me", "first", "speed", "minecraft first", "before your other programs"),
+    S("me", "gamemode", "sun", "windows game mode", "less work beside the game"),
+    DO("wingraphics", "screen", "more for graphics", "windows' own page", "open"),
+  ]);
+  into("picture", "the window", [S("me", "whole", "screen", "full screen", "or press f11 in the game")], true);
+  into("start", "which minecraft", [S("me", "edition", "cube", "minecraft", "the preview has what comes next", ["normal", "preview"], plain())], true);
+}
+/** what only a Mac has: the engine, Apple's displays, and what the launcher for Windows does not do yet (src-windows) */
+if (PC) {
+  const gone = ["room", "rest", "cool", "net", "own", "draw", "quick", "older", "hush", "apple", "direct", "cover", "fresh", "updates", "sharp", "scale", "edge", "sync", "dock", "size", "mend", "report", "version", "before", "newest"];
+  // (they stay in the list, for other parts ask what is set; only nobody sees them)
+  for (const [, , groups] of PARTS) for (const [, rows] of groups) for (const r of rows) if (gone.includes(r.id)) r.if = () => false;
+  for (let k = PARTS.length - 1; k >= 0; k--) if (["check-up", "benchmark", "debug"].includes(PARTS[k][0])) PARTS.splice(k, 1);
+  for (const shelf of SHELVES) shelf[2] = shelf[2].filter((id) => PARTS.some(([p]) => p === id));
+  for (let k = SHELVES.length - 1; k >= 0; k--) if (!SHELVES[k][2].length) SHELVES.splice(k, 1);
+}

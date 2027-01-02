@@ -3,7 +3,6 @@
 
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -88,12 +87,25 @@ pub fn packs(place: &Path) -> Vec<Value> {
 }
 
 pub(crate) fn run(program: &str, args: &[&std::ffi::OsStr], at: Option<&Path>) -> Answer<String> {
-    let mut c = Command::new(program);
+    let mut c = crate::tools::program(program.strip_prefix("/usr/bin/").unwrap_or(program));
     c.args(args);
     if let Some(at) = at { c.current_dir(at); }
     let out = c.output().map_err(|_| "I couldn't do that.".to_string())?;
     // (zip and unzip answer 1 for a warning)
     if out.status.code().is_some_and(|code| code < 2) { Ok(String::from_utf8_lossy(&out.stdout).into_owned()) } else { Err("This file is broken or not a pack.".into()) }
+}
+
+/// what is in `at` goes into a zip, without what only a Mac or a maker's tools need. An archive that is there gets it too
+pub(crate) fn zip(at: &Path, what: &std::ffi::OsStr, out: &Path) -> Answer<()> {
+    #[cfg(not(windows))]
+    {
+        let args: Vec<std::ffi::OsString> = ["-r", "-q", "-X"].iter().map(|a| a.into()).chain([out.as_os_str().to_os_string(), what.to_os_string()]).chain(["-x", "*.DS_Store", "*/.git/*", ".git/*", "*/node_modules/*", "node_modules/*"].iter().map(|a| a.into())).collect();
+        run("/usr/bin/zip", &args.iter().map(|a| a.as_os_str()).collect::<Vec<_>>(), Some(at))?;
+    }
+    // (tar knows zip too, but it can't put more into one that is there: whoever has several gives all of them at once, see export)
+    #[cfg(windows)]
+    run("tar", &["--format".as_ref(), "zip".as_ref(), "--exclude".as_ref(), ".git".as_ref(), "--exclude".as_ref(), "node_modules".as_ref(), "--exclude".as_ref(), ".DS_Store".as_ref(), "-cf".as_ref(), out.as_os_str(), what], Some(at))?;
+    Ok(())
 }
 
 /// one pack becomes a .mcpack, several one .mcaddon with a folder for each
@@ -106,8 +118,7 @@ pub fn export(packs: &[PathBuf], into: &Path) -> Answer<PathBuf> {
         let (at, what) = if packs.len() > 1 { (p.parent(), p.file_name().unwrap_or_default().to_os_string()) } else { (Some(p.as_path()), ".".into()) };
         // ("./": a folder may begin with a dash)
         let what = if what == "." { what } else { Path::new(".").join(what).into_os_string() };
-        let args: Vec<std::ffi::OsString> = ["-r", "-q", "-X"].iter().map(|a| a.into()).chain([out.clone().into_os_string(), what]).chain(["-x", "*.DS_Store", "*/.git/*", ".git/*", "*/node_modules/*", "node_modules/*"].iter().map(|a| a.into())).collect();
-        run("/usr/bin/zip", &args.iter().map(|a| a.as_os_str()).collect::<Vec<_>>(), at)?;
+        zip(at.unwrap_or(p), &what, &out)?;
     }
     out.exists().then_some(out).ok_or("I couldn't write the file.".into())
 }
@@ -148,18 +159,18 @@ fn head(file: &Path) -> Vec<u8> {
 /// what is in an archive: one name a line. Nothing is opened
 pub(crate) fn names(file: &Path) -> Answer<String> {
     let head = head(file);
-    let (program, how) = if head.starts_with(b"Rar!") || head.starts_with(b"7z\xbc\xaf") { ("/usr/bin/bsdtar", "-tf") } else { ("/usr/bin/unzip", "-Z1") };
+    let (program, how) = if cfg!(windows) || head.starts_with(b"Rar!") || head.starts_with(b"7z\xbc\xaf") { ("tar", "-tf") } else { ("/usr/bin/unzip", "-Z1") };
     run(program, &[how.as_ref(), file.as_os_str()], None)
 }
 /// everything out of an archive, after a look at what it wants to write and where
 pub(crate) fn unpack(file: &Path, into: &Path) -> Answer<()> {
-    let (zip, tar) = ("/usr/bin/unzip", "/usr/bin/bsdtar");
+    let (zip, tar) = ("unzip", "tar");
     let head = head(file);
     if locked(&head) {
         return Err(trouble(file).into());
     }
     // (some makers pack with RAR or 7z and only change the end of the name)
-    let other = head.starts_with(b"Rar!") || head.starts_with(b"7z\xbc\xaf");
+    let other = cfg!(windows) || head.starts_with(b"Rar!") || head.starts_with(b"7z\xbc\xaf");
     let why = |_| trouble(file).to_string();
     let names = if other { run(tar, &["-tf".as_ref(), file.as_os_str()], None) } else { run(zip, &["-Z1".as_ref(), file.as_os_str()], None) }.map_err(why)?;
     let bad = |n: &str| n.starts_with('/') || n.split(['/', '\\']).any(|p| p == "..") || n.contains(':');
@@ -272,9 +283,11 @@ pub fn changed(place: &Path) -> (Option<SystemTime>, Option<SystemTime>) {
     (code, rest)
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
+    #[allow(unused_imports)]
+    use std::process::Command;
 
     /// a real com.mojang, only read; what is packed and changed goes to OUT
     #[test]

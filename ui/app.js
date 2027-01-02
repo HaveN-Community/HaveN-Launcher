@@ -1,6 +1,6 @@
 // The pages. What they say is in content/*.json, so new chapters, features or the realm's code need no change here. How they look: the realm's windows (style.css).
 const $ = (id) => document.getElementById(id);
-const content = (name) => fetch(`content/${name}.json`).then((r) => r.json()).catch((e) => { oops(`content ${name}: ${e}`); return {}; });
+const content = (name) => fetch(`content/${name}.json`).then((r) => r.text()).then((t) => JSON.parse(here(t))).catch((e) => { oops(`content ${name}: ${e}`); return {}; });
 const PAGES = [["home", "Play", "sky_ship"], ["packs", "Packs", "packs"], ["realm", "Realms", "portal"], ["friends", "Friends", "friends"], ["photos", "Pictures", "pictures"], ["story", "Season 1", "skerry"], ["book", "The book", "book"], ["learn", "How to play", "generator"], ["discord", "Discord", "ping_head"], ["settings", "Settings", "gear"]];
 const DEV = ["dev", "Developer", "hal"]; // (only with Developer mode switched on)
 /** the bar at the side: two shelves with a name that can be folded, as the categories of Discord. The settings stand at its foot, without one */
@@ -53,7 +53,8 @@ function step() {
   if (!me) return { word: "Loading", name: "Looking for your account...", off: true, turns: true };
   if (me.failed) return { word: "Try again", name: "That did not work", line: me.failed, hue: "blue", go: refresh };
   if (!me.signedIn || !me.store) return told("Connect your account", me.signedIn ? "Press Sign in at the top right once more. The Microsoft Store has to know that you own Minecraft." : "Press Sign in at the top right. Use the Microsoft account that owns Minecraft.", { word: "Play", off: true, lost: true, step: 2 }); // (gray, and "not connected" in red under it: the user, 31 December 2026)
-  if (!me.game) return told("Get Minecraft", "Your own, from the Microsoft Store. 2.3 GB.", { word: "Get game", hue: "blue", go: () => getGame(null), step: 3 });
+  if (!me.game) return PC ? told("Get Minecraft", "I did not find it on this PC. Get it from the Microsoft Store, and open it there once.", { word: "Get game", hue: "blue", go: () => getGame(null) })
+    : told("Get Minecraft", "Your own, from the Microsoft Store. 2.3 GB.", { word: "Get game", hue: "blue", go: () => getGame(null), step: 3 });
   return told("Ready to play", "", { word: "Play", hue: "green", go: () => play(), ready: true });
 }
 /** the way to somebody's first game, so that they know how far it is */
@@ -258,7 +259,7 @@ const slide_ = (r, name) => { const v = value(r); return `<label class="row set 
 const row_ = (r, name = safe(called(r))) => (r.id === "out" ? picks() : r.id === "ding" ? `<div class="row set" data-help="ding" data-name="${name}">${line_(r.art, name, r.note, r.show(value(r)))}</div>${dings()}` : r.slide ? slide_(r, name) : r.id === "pic" ? shownThere() + faces() : r.write ? `<label class="row set own" data-help="${r.id}">${icon(r.art)}<span>${name}</span><input class="field" id="own-${r.id}" data-own="${r.id}" maxlength="60" placeholder="${r.write}" value="${safe(state.mine[r.id])}" spellcheck="false" autocomplete="off"></label>`
   : `<button class="row set ${r.id in state.draft ? "fresh" : ""}" data-set="${r.id}" ${r.off ? "disabled" : ""}>${line_(r.art, name, r.note, r.show(value(r)))}</button>`);
 const everything = (name = "everything") => `<button class="row set" data-set="all" data-name="everything">${line_("speed", name, "all in one click", level(planned()))}</button>`;
-const account = (name) => { const { me } = state, on = me?.signedIn; return `<div class="row set">${on ? me_() : icon("person")}<span>${name ?? (on ? safe(String(me.name ?? "signed in").toLowerCase()) : "not signed in")}</span><span class="soft">${on ? `<span class="marks">${mark(on, "xbox")}${mark(me.store, "store")}</span>` : "on microsoft's page"}</span><span class="end">${on ? btn("red", "Sign out", 'id="signout"') : btn("blue", "Sign in", 'id="signin"')}</span></div>`; };
+const account = (name) => { const { me } = state, on = me?.signedIn; if (PC) return `<div class="row set">${me_()}<span>${name ?? safe(String(me?.name ?? "you").toLowerCase())}</span><span class="soft">signed in inside minecraft</span></div>`; return `<div class="row set">${on ? me_() : icon("person")}<span>${name ?? (on ? safe(String(me.name ?? "signed in").toLowerCase()) : "not signed in")}</span><span class="soft">${on ? `<span class="marks">${mark(on, "xbox")}${mark(me.store, "store")}</span>` : "on microsoft's page"}</span><span class="end">${on ? btn("red", "Sign out", 'id="signout"') : btn("blue", "Sign in", 'id="signin"')}</span></div>`; };
 /** which Mac this is, and what it should do well: a first guess by its chip and screen, which real games correct (mac.rs, ran.rs) */
 const GOOD = ["", "fancy graphics suit it. vibrant ones only as a small picture", "fancy graphics suit it. vibrant ones a bit smaller", "strong enough for vibrant visuals", "strong enough for everything on high"];
 const theMac = () => { const m = state.start?.mac; return m ? `<div class="mac">${icon("screen")}<span><b>${safe(String(m.name ?? "your mac").toLowerCase())}</b><span class="soft">${safe(m.chip.toLowerCase().replace("apple ", ""))}${m.cores ? `, ${m.cores} graphics cores` : ""}, ${m.memory} gb, macos ${safe(m.system)}, ${hz()} hz</span>${GOOD[m.good] ? `<span class="soft">${GOOD[m.good]}</span>` : ""}${playedLine() ? `<span class="soft">${playedLine()}</span>` : ""}</span></div>` : ""; };
@@ -281,7 +282,7 @@ function part_(part) {
     "my mac": theMac, more: () => account(),
   }[part]?.() ?? "";
   if (part === "vibrant" && state.warn) return before;
-  const after = { vibrant: () => (start?.engine.found && set ? group("shader packs", shaderRows()) : ""), "my mac": () => group("open apps", appRows()) + (start?.engine.found ? group("room on your disk", diskRows()) : ""), more: () => `<div class="row set">${line_("cube", "made with", "", `<button class="code" data-open="blockintosh">blockintosh</button> <button class="code" data-open="source">open source</button>`)}</div>` }[part]?.() ?? "";
+  const after = { vibrant: () => (start?.engine.found && set ? group("shader packs", shaderRows()) : ""), "my mac": () => group("open apps", appRows()) + (start?.engine.found ? group("room on your disk", diskRows()) : ""), more: () => `<div class="row set">${line_("cube", "made with", "", `${PC ? "" : `<button class="code" data-open="blockintosh">blockintosh</button> `}<button class="code" data-open="source">open source</button>`)}</div>` }[part]?.() ?? "";
   return before + groups + after + (part in USUAL && Object.keys(unusual(part)).length ? group("back to normal", `<button class="row set" data-usual="${part}">${line_("back", USUAL[part], "as minecraft has them", `<span class="value">put back</span>`)}</button>`) : "");
 }
 /** these stand in the parts, but are no rows of PARTS */
@@ -344,7 +345,7 @@ const draw = {
     const tip = state.game || (state.busy && !state.coming && state.load === null) || s.step === 1 ? "" : state.busy || (s.ready && !places && !heed_ && !state.note) ? tips.tips[state.tip % tips.tips.length] : "";
     return `<div class="views" id="views" aria-hidden="true"><img src="art/view_${VIEWS[state.view]}.jpg" alt=""></div>
       <div class="bar top" data-tauri-drag-region></div><div class="bar low"></div><img class="title" src="art/title.png" alt="HaveN Bedrock Launcher">
-      <div class="deck">${state.me?.signedIn && !s.lost ? `<button class="badge r" data-to="friends" aria-label="friends"><span>${plate()}<span class="soft">${lamp(here)}${here || "no"} friend${here === 1 ? "" : "s"}<span class="wide"> online</span></span></span>${me_()}</button>` : `<button class="btn blue badge-in" id="signin">Sign in</button>`}
+      <div class="deck">${state.me?.signedIn && !s.lost ? `<button class="badge r" data-to="friends" aria-label="friends"><span>${plate()}${PC ? "" : `<span class="soft">${lamp(here)}${here || "no"} friend${here === 1 ? "" : "s"}<span class="wide"> online</span></span>`}</span>${me_()}</button>` : `<button class="btn blue badge-in" id="signin">Sign in</button>`}
       <div class="stack">${realmPanel()}<div class="box"><div class="says" aria-live="polite"><h1>${s.turns ? squares() : ""}<span>${places ? "jump back in" : words(s.name)}</span></h1>
         ${s.line ? `<p>${words(s.line)}</p>` : ""}
         ${state.load === null || !state.busy ? "" : `<span class="xp" role="progressbar" aria-valuenow="${state.load}" aria-valuemin="0" aria-valuemax="100"><i style="transform:scaleX(${state.load / 100})"></i></span>`}
@@ -361,7 +362,8 @@ const draw = {
       : `<div class="row">${face(x)}<span class="name">${safe(x.name.toLowerCase())}</span><span class="end">${x.minecraft ? tinted("in minecraft", "means.go") : x.away ? tinted("away", "means.money") : online(x.online)}</span></div>`);
     const part = (name, all, how) => (all.length ? `<div class="row top"><span>${name}</span><span class="end">${all.length}</span></div>${all.map(how).join("")}` : "");
     const open = list.filter((x) => x.world).sort((a, b) => a.world.closed - b.world.closed || a.world.full - b.world.full), rest = list.filter((x) => !x.world);
-    const inner = !state.me?.signedIn ? empty("twill", "Sign in to see your friends", "Your Xbox friends show up here, and who is playing right now.", btn("blue", "Sign in with Xbox", 'id="signin"'))
+    const inner = PC ? empty("ping", "Your friends are in Minecraft", "Open Minecraft and look under Friends. Here on this page they come later.", btn("green", "Open Minecraft", `id="open-game" ${state.busy || state.game || !state.me?.game ? "disabled" : ""}`))
+      : !state.me?.signedIn ? empty("twill", "Sign in to see your friends", "Your Xbox friends show up here, and who is playing right now.", btn("blue", "Sign in with Xbox", 'id="signin"'))
       : !f ? looking("Looking for your friends...") : f.state !== "ready" ? empty("ping", "I can't see your friends right now", f.message, btn("blue", "Try again", 'id="again"'))
       : !list.length ? empty("ping", "No friends here yet", "Add friends on Xbox or in Minecraft, and they show up here.")
       : part("open worlds", open, row) + part("online", rest.filter((x) => x.online).sort((a, b) => b.minecraft - a.minecraft), row) + part("offline", rest.filter((x) => !x.online), row);
@@ -466,7 +468,8 @@ const realms = {
       <div class="hero-go">${it?.mine ? btn("green", "Dashboard", `data-realm="pick" data-id="${safe(it.id)}"`) : r.code ? (it ? btn("green", "Play", 'data-to="home"') : btn("green", "Join the realm", 'id="join"')) : ""}${btn(it?.mine || r.code ? "blue" : "green", "How to join", 'data-tab="haven"')}</div></article>`;
     const row = (x) => `<button class="row tall" data-realm="pick" data-id="${safe(x.id)}"><span class="what"><span class="name">${safe(x.name)}</span><span class="soft">${x.mine ? "yours" : "you are a member"}${x.count === null || x.count === undefined ? "" : `, ${x.count} playing`}</span></span><span class="end">${online(x.open && !x.over)}</span></button>`;
     const asked = (x) => `<div class="row tall"><span class="what"><span class="name">${safe(x.name)}</span><span class="soft">${safe(x.from || "somebody")} invites you</span></span><span class="end acts"><button class="btn green" data-realm="yes" data-id="${safe(x.id)}">Join</button><button class="btn red" data-realm="no" data-id="${safe(x.id)}">No</button></span></div>`;
-    const below = !signedIn() ? empty("portal", "Your own realms", "Sign in, and they show up here.", btn("blue", "Sign in with Xbox", 'id="signin"'), "low")
+    const below = PC ? empty("portal", "Your own realms", "Open Minecraft and look under Realms. Here on this page they come later.", btn("green", "Open Minecraft", `id="open-game" ${state.busy || state.game || !state.me?.game ? "disabled" : ""}`), "low")
+      : !signedIn() ? empty("portal", "Your own realms", "Sign in, and they show up here.", btn("blue", "Sign in with Xbox", 'id="signin"'), "low")
       : list ? (rest.length || list.invites.length ? `<div class="row top"><span>${it ? "your other realms" : "your realms"}</span></div>${list.invites.map(asked).join("")}${rest.map(row).join("")}` : it ? `<div class="row soft">you have no other realm.</div>` : empty("portal", "No realm of your own yet", "You do not need one to play HaveN Clash.", "", "low"))
       : wrong && wrong !== "asking" ? empty("ping", "That did not work", wrong, btn("blue", "Try again", 'data-realm="connect"'), "low")
       : wrong || state.mine.realms ? looking("Looking for your realms...")
@@ -974,7 +977,7 @@ const notNow = () => { state.stopped = true; show("home", true); return ask("sto
 /** what this Mac still needs, in this order: the engine, the game, a newer game */
 function missing() {
   const { start, me } = state;
-  if (!start || state.game || way() !== "minecraft") return null;
+  if (!start || PC || state.game || way() !== "minecraft") return null; // (on a PC the Store brings it, and that opens only with a click)
   if (!start.engine.found || !start.engine.supported) return "engine";
   if (!signedIn()) return null;
   return me.game ? (state.mine.newest && state.newer) || null : "game";
@@ -1248,6 +1251,7 @@ const ACTS = {
   devices: () => ask("open", { what: "devices" }),
   room() { Object.assign(state, { part: "my mac", find: "", disk: null }); show("settings"); },
   memory() { Object.assign(state, { part: "my mac", find: "", apps: "looking" }); show("settings"); lookApps().then(() => document.querySelector("[data-app]")?.closest(".row").scrollIntoView({ block: "center" })); },
+  wingraphics() { ask("open", { what: "win graphics" }).catch((e) => tell(String(e))); },
   bests() { state.bests = !state.bests; show("discord", true); },
   picking() { state.picking = !state.picking; state.corners = false; show("discord", true); },
   async closeapp(b) {
@@ -1328,6 +1332,7 @@ document.addEventListener("click", async (e) => {
   if (b.id === "undo") { state.draft = {}; keep(); return show("settings", true); }
   if (b.id === "play") return step().go?.();
   if (b.id === "signin") return signIn();
+  if (b.id === "open-game") return play();
   if (b.id === "newer") return getGame(state.newer);
   if (b.id === "signout") { if (!b.dataset.sure) { b.dataset.sure = 1; return void (b.textContent = "sure?"); } state.friends = null; return long("sign_out"); }
   if (b.id === "again") return meet();

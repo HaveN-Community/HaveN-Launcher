@@ -19,7 +19,7 @@ pub fn keep(file: &Path, realm: &str, code: &str) {
     let _ = crate::safe::keep(file, &json!(now));
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;

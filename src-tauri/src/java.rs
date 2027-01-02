@@ -820,7 +820,7 @@ pub fn note(pack: &Path) -> Option<(u64, u64)> {
     Some((n["taken"].as_u64()?, n["all"].as_u64()?))
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

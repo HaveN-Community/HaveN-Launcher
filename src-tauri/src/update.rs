@@ -15,7 +15,7 @@ use tauri::{AppHandle, Emitter};
 
 type Answer<T> = Result<T, String>;
 
-pub const PAGE: &str = "https://github.com/HaveN-Community/HaveN-Launcher/releases/latest";
+pub const PAGE: &str = "https://github.com/HaveN-Community/HaveN-Launcher-Mac/releases/latest";
 const MINE: &str = env!("CARGO_PKG_VERSION");
 const NAME: &str = "HaveN Launcher.app";
 const ID: &str = "gg.havenclash.launcher";
@@ -48,7 +48,7 @@ impl News {
         newer && runs && self.sum.len() == 64 && self.sum.bytes().all(|b| b.is_ascii_hexdigit()) && (1 << 20..300 << 20).contains(&self.size)
     }
     fn release(&self) -> Release {
-        Release { link: format!("https://github.com/HaveN-Community/HaveN-Launcher/releases/download/v{0}/HaveN-Launcher-{0}.zip", self.version), sum: self.sum.to_lowercase(), size: self.size }
+        Release { link: format!("https://github.com/HaveN-Community/HaveN-Launcher-Mac/releases/download/v{0}/HaveN-Launcher-{0}.zip", self.version), sum: self.sum.to_lowercase(), size: self.size }
     }
 }
 
@@ -225,7 +225,7 @@ mod tests {
         assert!(!yes(news("0.7.3")) && !yes(news("0.6.9")) && !yes(news("0.8")) && !yes(news("")) && !yes(news("0.8.0/../x")) && !yes(news("0.8.+1")));
         assert!(!yes(News { macos: "27.0".into(), ..news("0.8.0") }) && yes(News { macos: "26.6".into(), ..news("0.8.0") }));
         assert!(!yes(News { sum: "x".repeat(64), ..news("0.8.0") }) && !yes(News { size: 5, ..news("0.8.0") }) && !yes(News { size: 1 << 40, ..news("0.8.0") }));
-        assert_eq!(news("0.8.0").release().link, "https://github.com/HaveN-Community/HaveN-Launcher/releases/download/v0.8.0/HaveN-Launcher-0.8.0.zip");
+        assert_eq!(news("0.8.0").release().link, "https://github.com/HaveN-Community/HaveN-Launcher-Mac/releases/download/v0.8.0/HaveN-Launcher-0.8.0.zip");
     }
 
     /// a program that does nothing but say that it is there. LSUIElement: nobody sees it

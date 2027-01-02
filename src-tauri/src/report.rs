@@ -70,7 +70,7 @@ pub fn write(downloads: &Path, logs: &Path, about: &Value, names: &[&str]) -> Re
     Ok(name)
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

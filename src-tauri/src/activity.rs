@@ -6,7 +6,10 @@
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::io::{ErrorKind, Read, Write};
-use std::os::unix::net::UnixStream;
+#[cfg(unix)]
+use std::os::unix::net::UnixStream as Stream;
+#[cfg(windows)]
+use crate::pipe::Stream;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -26,7 +29,7 @@ const PICTURES: [&str; 35] = [
     "skerry_wave", "twill_love", "bramble_deal", "quill_sold", "clover_yay", "latch_psst", "hal_charge", "dot_bread", "cobb_jackpot", "fenn_brew", "rocky_cool", "ping_hello", // stickers
     "ship", "portal", "generator", "core", "swords", "chest", "key", "coins", "treasure",
 ];
-const FILES: &str = "https://raw.githubusercontent.com/HaveN-Community/HaveN-Launcher/main/";
+const FILES: &str = "https://raw.githubusercontent.com/HaveN-Community/HaveN-Launcher-Mac/main/";
 /// Discord takes a new line only every few seconds
 const PAUSE: Duration = Duration::from_secs(4);
 const AGAIN: Duration = Duration::from_secs(20);
@@ -71,7 +74,7 @@ fn shown(w: &Wish, since: u64, game: Option<u64>) -> Value {
         "details": own.as_deref().unwrap_or(doing),
         "timestamps": { "start": game.unwrap_or(since) },
         "assets": { "large_image": format!("{FILES}ui/art/discord/{picture}.png"), "large_text": NAME },
-        "buttons": [{ "label": "Get HaveN Launcher", "url": "https://github.com/HaveN-Community/HaveN-Launcher/releases/latest" }, { "label": "HaveN on Discord", "url": "https://discord.gg/b3a3xSM4A9" }],
+        "buttons": [{ "label": "Get HaveN Launcher", "url": if cfg!(windows) { "https://github.com/HaveN-Community/HaveN-Launcher-Windows/releases/latest" } else { "https://github.com/HaveN-Community/HaveN-Launcher-Mac/releases/latest" } }, { "label": "HaveN on Discord", "url": "https://discord.gg/b3a3xSM4A9" }],
     });
     if let Some(small) = PICTURES.iter().find(|name| **name == w.small) {
         all["assets"]["small_image"] = json!(format!("{FILES}ui/art/discord/{small}.png"));
@@ -85,7 +88,7 @@ fn shown(w: &Wish, since: u64, game: Option<u64>) -> Value {
 
 /// the wire to Discord's program: a kind, a length, and a text in JSON
 struct Wire {
-    stream: UnixStream,
+    stream: Stream,
     rest: Vec<u8>,
 }
 #[derive(Debug, PartialEq)]
@@ -96,7 +99,7 @@ enum Heard {
 }
 impl Wire {
     fn open(places: &[PathBuf]) -> Option<Wire> {
-        let stream = places.iter().find_map(|p| UnixStream::connect(p).ok())?;
+        let stream = places.iter().find_map(|p| Stream::connect(p).ok())?;
         stream.set_read_timeout(Some(Duration::from_millis(400))).ok()?;
         stream.set_write_timeout(Some(Duration::from_secs(2))).ok()?;
         Some(Wire { stream, rest: vec![] })
@@ -156,6 +159,9 @@ impl Wire {
     }
 }
 fn places() -> Vec<PathBuf> {
+    if cfg!(windows) {
+        return (0..10).map(|n| PathBuf::from(format!("\\\\.\\pipe\\discord-ipc-{n}"))).collect();
+    }
     let folder = std::env::var_os("TMPDIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     (0..10).map(|n| folder.join(format!("discord-ipc-{n}"))).collect()
 }
@@ -240,10 +246,10 @@ pub fn activity(app: AppHandle, wish: Wish) -> String {
     if on { STATE.held().to_string() } else { "off".into() }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
-    use std::os::unix::net::UnixListener;
+    use std::os::unix::net::{UnixListener, UnixStream};
 
     #[test]
     fn tells_only_what_it_should() {

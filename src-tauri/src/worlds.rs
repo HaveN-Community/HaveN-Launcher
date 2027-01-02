@@ -136,7 +136,7 @@ pub fn others(users: &Path, known: &Known) -> Vec<World> {
     others.into_iter().flat_map(|(_, w)| w).filter(|w| !mine.iter().any(|m| m.id == w.id)).map(|w| World { other: true, ..w }).collect()
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     #[test]

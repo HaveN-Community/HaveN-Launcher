@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::Duration;
 
 /// every version with its packages (the list the engine gets Minecraft from), and Mojang's own notes: what a version is called, and its day
@@ -19,7 +19,7 @@ fn now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 fn get(from: &str) -> Option<Value> {
-    let out = safe::output(Command::new("/usr/bin/curl").args(["-q", "-fsSL", "-m", "12", "--max-filesize", "4000000", "--proto", "=https", "--proto-redir", "=https", "--", from]), Duration::from_secs(15)).ok()?;
+    let out = safe::output(crate::tools::program("curl").args(["-q", "-fsSL", "-m", "12", "--max-filesize", "4000000", "--proto", "=https", "--proto-redir", "=https", "--", from]), Duration::from_secs(15)).ok()?;
     out.status.success().then(|| serde_json::from_slice(&out.stdout).ok()).flatten()
 }
 
@@ -87,7 +87,7 @@ const MOST: usize = 12;
 /// the day the packages of these were made: only their heads are asked, never the packages (1.7 GB each)
 fn days(of: &[(String, String)]) -> BTreeMap<String, String> {
     let ask = || {
-        let mut c = Command::new("/usr/bin/curl").args(["-q", "-sI", "-Z", "--parallel-max", "6", "-m", "8", "--proto", "=http,https", "-w", "%{http_code}|%header{last-modified}|%{url}\n", "-K", "-"])
+        let mut c = crate::tools::program("curl").args(["-q", "-sI", "-Z", "--parallel-max", "6", "-m", "8", "--proto", "=http,https", "-w", "%{http_code}|%header{last-modified}|%{url}\n", "-K", "-"])
             .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
         let lines: String = of.iter().map(|(_, u)| format!("url = \"{u}\"\noutput = \"/dev/null\"\n")).collect();
         c.stdin.take()?.write_all(lines.as_bytes()).ok()?;
@@ -137,9 +137,11 @@ pub async fn versions() -> Answer<Value> {
     off_main(|| look(&file())).await
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
+    #[allow(unused_imports)]
+    use std::process::Command;
 
     fn lists() -> (Value, Value) {
         let url = |v: &str| json!([format!("http://assets1.xboxlive.com/Z/a/{v}/Microsoft.x_{v}_x64.msixvc")]);

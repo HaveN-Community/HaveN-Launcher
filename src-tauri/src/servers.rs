@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::mpsc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -115,7 +114,7 @@ fn page(text: &[u8]) -> Option<Seen> {
 }
 fn by_page(host: &str, port: u16) -> Option<Seen> {
     ["https", "http"].into_iter().find_map(|how| {
-        let out = safe::output(Command::new("/usr/bin/curl").args(["-q", "-fs", "-m", "4", "--max-filesize", "65536", "--proto", "=https,http", "--"]).arg(format!("{how}://{host}:{port}/v1/join")), Duration::from_secs(6)).ok()?;
+        let out = safe::output(crate::tools::program("curl").args(["-q", "-fs", "-m", "4", "--max-filesize", "65536", "--proto", "=https,http", "--"]).arg(format!("{how}://{host}:{port}/v1/join")), Duration::from_secs(6)).ok()?;
         out.status.success().then(|| page(&out.stdout)).flatten()
     })
 }
@@ -213,9 +212,11 @@ fn listed(old: &str, s: &Server, now: u64) -> Option<String> {
     Some(format!("{old}{end}{}:{}:{}:{}:{now}\n", most + 1, called(&s.name), s.host, s.port))
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
+    #[allow(unused_imports)]
+    use std::process::Command;
 
     fn server(host: &str, port: u16) -> Server {
         Server { id: format!("{host}:{port}"), name: "My: §aServer".into(), host: host.into(), port }

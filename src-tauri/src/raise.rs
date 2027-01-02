@@ -171,7 +171,7 @@ pub fn raise(packs: &[PathBuf], least: &[(String, String)], users: &Path, kept: 
     Ok(all.iter().map(|(p, i, is, _)| json!({ "folder": p.file_name().unwrap_or_default().to_string_lossy(), "was": dots(*is), "now": dots(new[i.as_str()]), "worlds": worlds })).collect())
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

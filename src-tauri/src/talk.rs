@@ -5,7 +5,7 @@
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -26,7 +26,7 @@ fn place() -> Option<String> {
     realm["chat"].as_str().filter(|p| p.starts_with("https://")).map(|p| p.trim_end_matches('/').to_string())
 }
 fn note() -> PathBuf {
-    super::home().join("Library/Application Support/HaveN Launcher/chat.key")
+    crate::safe::folder().join("chat.key")
 }
 fn fine(key: &str) -> bool {
     key.len() == 64 && key.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
@@ -35,13 +35,12 @@ fn key_in(file: PathBuf) -> Option<String> {
     if let Some(k) = std::fs::read_to_string(&file).ok().map(|k| k.trim().to_string()).filter(|k| fine(k)) {
         return Some(k);
     }
-    use std::os::unix::fs::OpenOptionsExt;
     let mut by_chance = [0u8; 32];
-    std::fs::File::open("/dev/urandom").ok()?.read_exact(&mut by_chance).ok()?;
+    crate::chance(&mut by_chance)?;
     let key: String = by_chance.iter().map(|b| format!("{b:02x}")).collect();
     let _ = file.parent().map(std::fs::create_dir_all);
     let _ = std::fs::remove_file(&file);
-    std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(file).ok()?.write_all(key.as_bytes()).ok()?;
+    crate::safe::mine(std::fs::OpenOptions::new().write(true).create_new(true)).open(file).ok()?.write_all(key.as_bytes()).ok()?;
     Some(key)
 }
 
@@ -65,7 +64,7 @@ fn call(path: &str, body: Option<&Value>, longest: u64) -> Option<Value> {
 }
 fn call_with(path: &str, body: Option<Body>, longest: u64) -> Option<Value> {
     let how = wish(&format!("{}{path}", place()?), &key_in(note())?, body, longest);
-    let mut c = Command::new("/usr/bin/curl").args(["-q", "--config", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+    let mut c = crate::tools::program("curl").args(["-q", "--config", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
     c.stdin.take()?.write_all(how.as_bytes()).ok()?;
     let mut said = vec![];
     c.stdout.take()?.take(256 << 10).read_to_end(&mut said).ok()?;
@@ -153,7 +152,7 @@ fn in_app(link: &str) -> Option<String> {
 /// whoever has Discord's app goes there, whether it is open or not ("if the user has the discord application ... it just links to there", 1 January 2027); everybody else to the page.
 /// macOS says itself whether an app takes such links
 pub fn go(link: &str) -> Result<(), String> {
-    let open = |l: &str| Command::new("/usr/bin/open").arg(l).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
+    let open = crate::open_link;
     if in_app(link).is_some_and(|l| open(&l)) || open(link) { Ok(()) } else { Err("I couldn't open that.".into()) }
 }
 /// what is only for this player: their Clicker, the best ones, and which events they want to be reminded of. Empty until they connected their Discord
@@ -226,9 +225,11 @@ pub fn talk_join() -> Value {
     call("/chat/join", Some(&json!({})), 20).unwrap_or(json!({ "wrong": "I couldn't reach the chat. Check your internet." }))
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
+    #[allow(unused_imports)]
+    use std::process::Command;
     #[test]
     fn a_key_of_its_own() {
         use std::os::unix::fs::PermissionsExt;

@@ -27,7 +27,7 @@ pub struct Copy {
 }
 
 pub fn folder() -> PathBuf {
-    PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Library/Application Support/HaveN Launcher/world copies")
+    crate::safe::folder().join("world copies")
 }
 pub fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
@@ -205,7 +205,7 @@ pub fn file(world: &Path, name: &str, into: &Path) -> Answer<PathBuf> {
         return Err("This world is not whole, so I can't make a file of it.".into());
     }
     let out = crate::dev::free(into, &crate::dev::clean(name), ".mcworld");
-    crate::dev::run("/usr/bin/zip", &["-r".as_ref(), "-q".as_ref(), "-X".as_ref(), out.as_os_str(), ".".as_ref(), "-x".as_ref(), "*.DS_Store".as_ref()], Some(world))?;
+    crate::dev::zip(world, ".".as_ref(), &out)?;
     if out.exists() { Ok(out) } else { Err("I couldn't write the file. Is your disk full?".into()) }
 }
 
@@ -280,10 +280,10 @@ pub async fn world_do(id: String, what: String, copy: Option<String>, day: Optio
                 let world = worlds::find(&users, &id).ok_or_else(gone)?;
                 let name = worlds::read_as(&world, &id).map_or("World".into(), |w| w.name);
                 let made = file(&world, &name, &crate::home().join("Downloads"))?;
-                crate::show(&["-R".as_ref(), made.as_os_str()])?;
+                crate::reveal(&made)?;
                 Ok(made.file_name().unwrap_or_default().to_string_lossy().into_owned())
             }
-            "show" => crate::show(&[worlds::find(&users, &id).unwrap_or(of).as_os_str()]).map(|_| String::new()),
+            "show" => crate::reveal(&worlds::find(&users, &id).unwrap_or(of)).map(|_| String::new()),
             "drop" => crate::points::to_trash(&one()?).then(String::new).ok_or("I couldn't put it into the Trash.".into()),
             _ => Err("There is no such choice.".into()),
         }
@@ -291,7 +291,7 @@ pub async fn world_do(id: String, what: String, copy: Option<String>, day: Optio
     .await
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

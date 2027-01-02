@@ -5,8 +5,8 @@
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
-use std::os::unix::{fs::OpenOptionsExt, fs::PermissionsExt, process::CommandExt};
+#[cfg(unix)]
+use std::os::{fd::AsRawFd, unix::{fs::OpenOptionsExt, fs::PermissionsExt, process::CommandExt}};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -14,7 +14,16 @@ use std::sync::{mpsc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 pub fn folder() -> PathBuf {
-    crate::home().join("Library/Application Support/HaveN Launcher")
+    crate::home().join(if cfg!(windows) { "AppData/Roaming/HaveN Launcher" } else { "Library/Application Support/HaveN Launcher" })
+}
+/// a new file only the player can read. (On Windows the folder it lies in already belongs to them alone)
+#[cfg(unix)]
+pub fn mine(o: &mut std::fs::OpenOptions) -> &mut std::fs::OpenOptions {
+    o.mode(0o600)
+}
+#[cfg(windows)]
+pub fn mine(o: &mut std::fs::OpenOptions) -> &mut std::fs::OpenOptions {
+    o
 }
 
 // ------------------------------------------------------------------ files
@@ -43,12 +52,19 @@ pub fn write(file: &Path, what: &[u8]) -> std::io::Result<()> {
     // (each write has its own: two at once can't write into the same)
     let half = file.with_file_name(format!(".{name}.{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::SeqCst)));
     let done = (|| {
+        let mut o = std::fs::OpenOptions::new();
+        o.write(true).create_new(true);
         // (one that is there keeps its rights: the game's own settings are not only ours)
-        let may = std::fs::metadata(file).map_or(0o600, |m| m.permissions().mode() & 0o777);
-        let mut f = std::fs::OpenOptions::new().write(true).create_new(true).mode(may).open(&half)?;
+        #[cfg(unix)]
+        o.mode(std::fs::metadata(file).map_or(0o600, |m| m.permissions().mode() & 0o777));
+        let mut f = o.open(&half)?;
         f.write_all(what)?;
         // SAFETY: a file that is open. (macOS keeps what is written for a while: this asks it to hand it to the disk, in the right order)
-        if unsafe { libc::fcntl(f.as_raw_fd(), libc::F_BARRIERFSYNC) } != 0 {
+        #[cfg(unix)]
+        let kept = unsafe { libc::fcntl(f.as_raw_fd(), libc::F_BARRIERFSYNC) } == 0;
+        #[cfg(windows)]
+        let kept = false;
+        if !kept {
             f.sync_all()?;
         }
         drop(f);
@@ -70,9 +86,13 @@ pub fn keep(file: &Path, what: &Value) -> std::io::Result<()> {
 /// while this is held, no other launcher on this Mac has it. None: one has it
 pub fn alone(file: &Path) -> Option<std::fs::File> {
     let _ = file.parent().map(std::fs::create_dir_all);
-    let f = std::fs::OpenOptions::new().write(true).create(true).truncate(false).mode(0o600).open(file).ok()?;
+    let f = mine(std::fs::OpenOptions::new().write(true).create(true).truncate(false)).open(file).ok()?;
     // SAFETY: a file that is open. The lock ends with it, also when the program ends
-    (unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0).then_some(f)
+    #[cfg(unix)]
+    let got = unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0;
+    #[cfg(windows)]
+    let got = f.try_lock().is_ok();
+    got.then_some(f)
 }
 pub fn forget(file: &Path) {
     let _ = std::fs::remove_file(file);
@@ -94,7 +114,9 @@ impl<T> Held<T> for Mutex<T> {
 pub const SLOW: &str = "That took too long, so I stopped it. Please try again.";
 /// runs it to its end, like `output()`, but not longer than `most`. Then it ends, with whatever it had started itself
 pub fn output(c: &mut Command, most: Duration) -> Result<Output, String> {
-    let mut child = c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0).spawn().map_err(|_| "The engine did not start.".to_string())?;
+    #[cfg(unix)]
+    c.process_group(0);
+    let mut child = c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|_| "The engine did not start.".to_string())?;
     let (send, got) = mpsc::channel();
     let pipe = |from: Option<Box<dyn Read + Send>>, wrong: bool| {
         let send = send.clone();
@@ -133,6 +155,13 @@ pub fn output(c: &mut Command, most: Duration) -> Result<Output, String> {
         }
     }
 }
+#[cfg(windows)]
+fn end(child: &mut Child) {
+    // (it and what it started itself)
+    let _ = crate::tools::program("taskkill").args(["/F", "/T", "/PID", &child.id().to_string()]).output();
+    let _ = (child.kill(), child.wait());
+}
+#[cfg(unix)]
 fn end(child: &mut Child) {
     let group = -(child.id() as i32);
     // SAFETY: the group this child was made the head of; it is not waited for yet, so its number is still its own
@@ -163,7 +192,7 @@ fn note_in(file: &Path, what: &str) {
         let _ = std::fs::rename(file, before(file));
     }
     let line: String = what.chars().map(|c| if c.is_control() { ' ' } else { c }).take(600).collect();
-    if let Ok(mut f) = std::fs::OpenOptions::new().append(true).create(true).mode(0o600).open(file) {
+    if let Ok(mut f) = mine(std::fs::OpenOptions::new().append(true).create(true)).open(file) {
         let _ = writeln!(f, "{} {} {line}", crate::copies::now(), env!("CARGO_PKG_VERSION"));
     }
 }
@@ -230,7 +259,7 @@ pub async fn mine_keep(mine: Value) -> bool {
     mine.is_object() && text.len() < 200_000 && write(&folder().join("settings.json"), text.as_bytes()).is_ok()
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use serde_json::json;

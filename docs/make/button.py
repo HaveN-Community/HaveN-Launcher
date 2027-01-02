@@ -10,7 +10,7 @@ LETTERS = json.load(open(HERE + "/letters.json"))
 def asked():
     total, page = 0, 1
     while True:
-        r = urllib.request.Request(f"https://api.github.com/repos/HaveN-Community/HaveN-Launcher/releases?per_page=100&page={page}", headers={"User-Agent": "downloads-button"})
+        r = urllib.request.Request(f"https://api.github.com/repos/HaveN-Community/HaveN-Launcher-Mac/releases?per_page=100&page={page}", headers={"User-Agent": "downloads-button"})
         if os.environ.get("GH_TOKEN"):
             r.add_header("Authorization", "Bearer " + os.environ["GH_TOKEN"])
         found = json.load(urllib.request.urlopen(r, timeout=30))

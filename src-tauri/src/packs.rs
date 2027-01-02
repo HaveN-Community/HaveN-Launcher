@@ -116,7 +116,7 @@ pub fn file(place: &Path, kind: &str, name: &str, into: &Path) -> Answer<PathBuf
     dev::export(&whole(place, kind, name)?.into_iter().map(|x| x.0).collect::<Vec<_>>(), into)
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

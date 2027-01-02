@@ -46,7 +46,7 @@ fn call(base: &str, l: &Link, method: &str, more: &str, body: Option<&Value>) ->
     if let Some(b) = body {
         how += &format!("header = \"Content-Type: application/json\"\ndata-raw = {}\n", quoted(&b.to_string()));
     }
-    let mut c = Command::new("/usr/bin/curl").args(["-q", "--config", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|_| "I couldn't reach Discord.")?;
+    let mut c = crate::tools::program("curl").args(["-q", "--config", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|_| "I couldn't reach Discord.")?;
     c.stdin.take().unwrap().write_all(how.as_bytes()).map_err(|_| "I couldn't reach Discord.")?;
     let out = c.wait_with_output().map_err(|_| "I couldn't reach Discord.")?;
     let said = String::from_utf8_lossy(&out.stdout).into_owned();

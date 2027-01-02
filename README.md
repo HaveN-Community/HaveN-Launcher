@@ -4,7 +4,7 @@
 
 **Play Minecraft Bedrock on your Mac, and get ready for the HaveN Clash realm.**
 
-<a href="https://github.com/HaveN-Community/HaveN-Launcher/releases/latest"><img src="https://raw.githubusercontent.com/HaveN-Community/HaveN-Launcher/downloads/download.svg" alt="Download for Mac"></a>
+<a href="https://github.com/HaveN-Community/HaveN-Launcher-Mac/releases/latest"><img src="https://raw.githubusercontent.com/HaveN-Community/HaveN-Launcher-Mac/downloads/download.svg" alt="Download for Mac"></a>
 
 Free test version. Things can still go wrong.
 
@@ -25,7 +25,7 @@ Free test version. Things can still go wrong.
 
 ### 1. Download the zip
 
-Open the [newest version](https://github.com/HaveN-Community/HaveN-Launcher/releases/latest). Under **Assets**, press the file that starts with `HaveN-Launcher`.
+Open the [newest version](https://github.com/HaveN-Community/HaveN-Launcher-Mac/releases/latest). Under **Assets**, press the file that starts with `HaveN-Launcher`.
 
 <img src="docs/pictures/1-download.jpg" width="720" alt="The zip file under Assets">
 
@@ -99,7 +99,7 @@ The HaveN Clash realm is not open yet. The launcher says so when it is.
 | Minecraft closes by itself | In the launcher's settings, open **more** and press **safe settings**. If that does not help, press **repair Minecraft** |
 | Vibrant Visuals is gray | In the launcher, open **Packs**. The pack that keeps it off says so, and one click mends it |
 | A world is broken or gone | In the launcher's settings, under **start**, open **bring a world back** and click the world. **Bring back** makes a new world out of a copy. Worlds of another account on your Mac are there too |
-| Something else | [Tell us here](https://github.com/HaveN-Community/HaveN-Launcher/issues). Everybody can read it, so leave out passwords and codes |
+| Something else | [Tell us here](https://github.com/HaveN-Community/HaveN-Launcher-Mac/issues). Everybody can read it, so leave out passwords and codes |
 
 **New version?** From 0.8.0 on, the launcher gets it by itself: press **New launcher** at the side when it shows up. Before that, download it the same way and replace the old one. Your worlds stay.
 

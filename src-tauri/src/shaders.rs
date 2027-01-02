@@ -406,7 +406,7 @@ pub fn drop_it(place: &Path, list: &Path, name: &str, kept: &Path) -> Answer<()>
     dev::away(&p, kept)
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

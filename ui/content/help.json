@@ -584,6 +584,31 @@
   "speed": "no change",
   "kind": "none"
  },
+ "card": {
+  "text": "Some laptops have two graphics cards: one saves power, the other is fast. Here you pick which one draws Minecraft. It counts from your next start.",
+  "speed": "the fast one can give many more fps, and uses more battery",
+  "kind": "fast"
+ },
+ "first": {
+  "text": "While you play, Minecraft gets its turn before your other programs. Good when something else is busy, like a download.",
+  "speed": "helps when other programs are working",
+  "kind": "fast"
+ },
+ "gamemode": {
+  "text": "Windows' own switch for games. It puts off updates and messages while you play.",
+  "speed": "a bit steadier",
+  "kind": "fast"
+ },
+ "whole": {
+  "text": "Minecraft fills your whole screen from the start. Press F11 in the game to change it at any time.",
+  "speed": "no big change",
+  "kind": "none"
+ },
+ "edition": {
+  "text": "The Preview is a second Minecraft with things that are not finished yet. It has its own worlds and settings. Realms and friends with the normal one can't join there.",
+  "speed": "no change",
+  "kind": "none"
+ },
  "saywhere": {
   "text": "Your friends see what you are doing: playing HaveN Clash, in a world, with a friend, in a realm or on a server. The name of your world, your friend or your server is never shown.",
   "speed": "no change",

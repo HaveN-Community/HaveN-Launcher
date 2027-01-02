@@ -6,7 +6,6 @@ use crate::{copies, dev, menus, safe, shaders};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 type Answer<T> = Result<T, String>;
 pub const PAGE: &str = "https://github.com/HaveN-Community/HaveN-Resource-Pack/releases/latest";
@@ -45,7 +44,7 @@ fn file() -> PathBuf {
 fn newest(now: bool) -> Option<News> {
     let (mut k, time): (Kept, u64) = (safe::read(&file()).unwrap_or_default(), copies::now());
     if now || time.abs_diff(k.asked) > OFTEN {
-        let out = Command::new("/usr/bin/curl").args(["-q", "-fsSL", "-m", "15", "--proto", "=https", "--proto-redir", "=https", "--max-filesize", "20000", &format!("{PAGE}/download/latest.json")]).output().ok()?;
+        let out = crate::tools::program("curl").args(["-q", "-fsSL", "-m", "15", "--proto", "=https", "--proto-redir", "=https", "--max-filesize", "20000", &format!("{PAGE}/download/latest.json")]).output().ok()?;
         if let Ok(news) = serde_json::from_slice::<News>(&out.stdout) {
             k = Kept { asked: time, news: Some(news) };
             let _ = safe::keep(&file(), &json!(k));
@@ -88,7 +87,9 @@ pub fn get(place: &Path, list: &Path, kept: &Path, mut tell: impl FnMut(u64)) ->
 }
 /// a file the player brings: is it this pack? (only its manifest is read)
 pub fn is_it(file: &Path) -> bool {
-    let out = Command::new("/usr/bin/unzip").args(["-p", "-qq"]).arg(file).arg("manifest.json").output();
+    let mut c = crate::tools::program(if cfg!(windows) { "tar" } else { "unzip" });
+    if cfg!(windows) { c.args(["-xOf"]).arg(file).arg("manifest.json") } else { c.args(["-p", "-qq"]).arg(file).arg("manifest.json") };
+    let out = c.output();
     out.is_ok_and(|o| serde_json::from_slice::<Value>(&o.stdout).is_ok_and(|m| m["header"]["uuid"].as_str().is_some_and(|u| u.eq_ignore_ascii_case(menus::PACK))))
 }
 pub fn put_in(place: &Path, pack: &Path, kept: &Path) -> Answer<()> {
@@ -107,9 +108,11 @@ pub fn put_in(place: &Path, pack: &Path, kept: &Path) -> Answer<()> {
     done
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
+    #[allow(unused_imports)]
+    use std::process::Command;
 
     struct Room(PathBuf);
     impl Room {

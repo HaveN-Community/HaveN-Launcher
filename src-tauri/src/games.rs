@@ -28,13 +28,18 @@ fn kept(file: &Path) -> Kept {
 
 /// the number of this day, as the clock on the wall counts it
 pub fn today() -> i64 {
-    let now = crate::copies::now() as libc::time_t;
-    // SAFETY: both are ours, and it fills the second
-    let off = unsafe {
-        let mut t: libc::tm = std::mem::zeroed();
-        libc::localtime_r(&now, &mut t);
-        t.tm_gmtoff
+    let now = crate::copies::now() as i64;
+    #[cfg(unix)]
+    let off = {
+        // SAFETY: both are ours, and it fills the second
+        unsafe {
+            let mut t: libc::tm = std::mem::zeroed();
+            libc::localtime_r(&(now as libc::time_t), &mut t);
+            t.tm_gmtoff
+        }
     };
+    #[cfg(windows)]
+    let off = crate::pc::off_utc();
     (now + off).div_euclid(86400)
 }
 

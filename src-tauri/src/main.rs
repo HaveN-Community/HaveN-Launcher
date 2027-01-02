@@ -41,6 +41,7 @@ mod shaders;
 mod starts;
 mod stays;
 mod talk;
+mod tools;
 mod update;
 mod vanilla;
 mod versions;
@@ -726,6 +727,14 @@ async fn save_inside(wish: Map<String, Value>) -> Answer<()> {
     .await
 }
 
+/// opens a link with whatever takes it. False: nothing does
+pub(crate) fn open_link(link: &str) -> bool {
+    Command::new("/usr/bin/open").arg(link).stderr(std::process::Stdio::null()).status().is_ok_and(|s| s.success())
+}
+/// fills it with numbers nobody can guess
+pub(crate) fn chance(into: &mut [u8]) -> Option<()> {
+    std::io::Read::read_exact(&mut std::fs::File::open("/dev/urandom").ok()?, into).ok()
+}
 fn home() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default()
 }
@@ -846,6 +855,10 @@ fn show(args: &[&std::ffi::OsStr]) -> Answer<()> {
     Command::new("/usr/bin/open").args(args).status().ok().filter(|s| s.success()).map(|_| ()).ok_or("I couldn't open that.".into())
 }
 
+/// a file, marked in its folder; or a folder, open
+pub(crate) fn reveal(at: &Path) -> Answer<()> {
+    if at.is_dir() { show(&[at.as_os_str()]) } else { show(&["-R".as_ref(), at.as_os_str()]) }
+}
 #[tauri::command]
 async fn dev_look(app: AppHandle) -> Answer<Value> {
     off_main(move || {

@@ -286,7 +286,7 @@ pub fn trash(p: &Path) -> bool {
     points::to_trash(p)
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 
