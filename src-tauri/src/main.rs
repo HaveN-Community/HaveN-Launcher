@@ -1237,7 +1237,7 @@ async fn news_send(title: String, text: String, channel: bool, dms: bool) -> Ans
 }
 
 /// the only places the launcher opens; a page can't send a player anywhere else
-const LINKS: [(&str, &str); 12] = [
+const LINKS: [(&str, &str); 13] = [
     ("devices", "https://account.microsoft.com/devices/content"),
     ("newest", update::PAGE),
     ("cinnabar", "https://github.com/cinnabar-mc/cinnabar"),
@@ -1247,6 +1247,7 @@ const LINKS: [(&str, &str); 12] = [
     ("realms pro", "https://www.minecraft.net/en-us/store/realms-pro"),
     ("my realms", "https://www.minecraft.net/en-us/msaprofile/mygames"),
     ("discord", "https://discord.gg/b3a3xSM4A9"),
+    ("pack", "https://github.com/HaveN-Community/HaveN-Resource-Pack"),
     ("blockintosh", "https://blockintosh.org"),
     ("source", "https://github.com/multision/BedrockOnMacOS"),
     ("minecraft", "https://www.minecraft.net/en-us"),
@@ -1366,7 +1367,7 @@ fn main() {
             READY.store(true, Ordering::SeqCst);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![safe::oops, safe::mine_look, safe::mine_keep, checkup::check, checkup::check_fix, handed, versions::versions, servers::servers, servers::server_look, servers::server_add, servers::server_drop, talk::talk_now, talk::talk_say, talk::talk_touch, dock_face, talk::talk_join, talk::crowd, game_open, whole, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, packs_look, pack_turn, pack_fit, pack_throw, pack_save, pack_pick, java_bring, pack_off, vanilla_look, vanilla_on, vanilla_get, vanilla_file, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
+        .invoke_handler(tauri::generate_handler![safe::oops, safe::mine_look, safe::mine_keep, checkup::check, checkup::check_fix, handed, versions::versions, servers::servers, servers::server_look, servers::server_add, servers::server_drop, talk::talk_now, talk::talk_say, talk::talk_touch, talk::discord_look, talk::discord_event, talk::photo_send, dock_face, talk::talk_join, talk::crowd, game_open, whole, wardrobe, wardrobe_read, wardrobe_skin, wardrobe_cape, wardrobe_throw, wardrobe_wear, shaders, packs_look, pack_turn, pack_fit, pack_throw, pack_save, pack_pick, java_bring, pack_off, vanilla_look, vanilla_on, vanilla_get, vanilla_file, shader_add, shader_on, shader_mend, shader_drop, activity::activity, bench::bench, bench::bench_drop, fit::fit, start, my_worlds, copies::world, copies::world_do, copies::keep_worlds, disk::disk, disk::disk_clear, photos::photos, photos::photo, photos::photo_do, update::update_look, update::update_get, update::update_change, cover::cover_now, cover::cover_off, get_cinnabar, play_cinnabar, get_engine, engine_of, ready, net_look, report, realm, news_look, news_connect, news_forget, news_send, room, session, my_face, friends, sign_in, sign_out, get_game, mend, newer, stop_load, play, how_it_ran, stop, save, save_inside, open, display::meter, display::meter_look, dev_look, dev_open, dev_export, dev_raise, bring_in, dev_link, dev_reload])
         .build(context)
         .expect("HaveN Launcher could not open its window")
         .run(|app, event| match event {

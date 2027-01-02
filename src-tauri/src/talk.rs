@@ -46,15 +46,24 @@ fn key_in(file: PathBuf) -> Option<String> {
 }
 
 /// what curl is told, on its input: so the key is in no program's arguments
-fn wish(to: &str, key: &str, body: Option<&Value>, longest: u64) -> String {
+enum Body<'a> {
+    Words(&'a Value),
+    File(&'a std::path::Path),
+}
+fn wish(to: &str, key: &str, body: Option<Body>, longest: u64) -> String {
     let quoted = |t: &str| format!("\"{}\"", t.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', " "));
     let mut how = format!("url = {}\nsilent\nmax-time = {longest}\nconnect-timeout = 10\nuser-agent = \"HaveN-Launcher\"\nheader = {}\n", quoted(to), quoted(&format!("X-Haven-Key: {key}")));
-    if let Some(b) = body {
-        how += &format!("header = \"Content-Type: application/json\"\ndata-raw = {}\n", quoted(&b.to_string()));
+    match body {
+        Some(Body::Words(b)) => how += &format!("header = \"Content-Type: application/json\"\ndata-raw = {}\n", quoted(&b.to_string())),
+        Some(Body::File(f)) => how += &format!("header = \"Content-Type: image/jpeg\"\ndata-binary = {}\n", quoted(&format!("@{}", f.to_string_lossy()))),
+        None => {}
     }
     how
 }
 fn call(path: &str, body: Option<&Value>, longest: u64) -> Option<Value> {
+    call_with(path, body.map(Body::Words), longest)
+}
+fn call_with(path: &str, body: Option<Body>, longest: u64) -> Option<Value> {
     let how = wish(&format!("{}{path}", place()?), &key_in(note())?, body, longest);
     let mut c = Command::new("/usr/bin/curl").args(["-q", "--config", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
     c.stdin.take()?.write_all(how.as_bytes()).ok()?;
@@ -102,6 +111,48 @@ pub fn crowd() -> Option<Value> {
 fn counted(v: &Value) -> Option<Value> {
     let (here, most) = (v["here"].as_u64()?, v["most"].as_u64()?);
     (most > 0 && most < 1000 && here < 1000).then(|| json!({ "here": here, "most": most }))
+}
+
+/// our server in Discord, as the bot sees it: how many are online, names where its owner lets Discord show them, and what is planned
+#[tauri::command(async)]
+pub fn discord_look() -> Option<Value> {
+    ours(&call("/server", None, 15)?)
+}
+/// only what it should be: words as short as they are shown, and links to an event of Discord and to nothing else
+fn ours(v: &Value) -> Option<Value> {
+    let word = |v: &Value, most: usize| v.as_str().unwrap_or("").chars().filter(|c| !c.is_control()).take(most).collect::<String>();
+    let (online, members) = (v["online"].as_u64()?, v["members"].as_u64()?);
+    let names: Vec<String> = v["names"].as_array().into_iter().flatten().map(|n| word(n, 24)).filter(|n| !n.is_empty()).take(24).collect();
+    let events: Vec<Value> = v["events"].as_array().into_iter().flatten().filter_map(|e| {
+        let link = e["link"].as_str().filter(|l| is_event(l))?;
+        (e["at"].is_u64() && !word(&e["name"], 80).is_empty()).then(|| json!({ "name": word(&e["name"], 80), "at": e["at"], "live": e["live"] == true, "where": word(&e["where"], 60), "coming": e["coming"].as_u64().unwrap_or(0), "link": link }))
+    }).take(5).collect();
+    (v["on"] == true).then(|| json!({ "name": word(&v["name"], 40), "online": online, "members": members, "names": names, "events": events }))
+}
+fn is_event(link: &str) -> bool {
+    let number = |n: &str| (1..=20).contains(&n.len()) && n.bytes().all(|b| b.is_ascii_digit());
+    link.strip_prefix("https://discord.com/events/").and_then(|r| r.split_once('/')).is_some_and(|(a, b)| number(a) && number(b))
+}
+#[tauri::command]
+pub fn discord_event(link: String) -> Result<(), String> {
+    if !is_event(&link) {
+        return Err("There is no such link.".into());
+    }
+    Command::new("/usr/bin/open").arg(link).status().map(|_| ()).map_err(|_| "I couldn't open that.".into())
+}
+/// a screenshot for our Discord. It goes as a smaller JPEG, made anew, so nothing hidden in the file goes along; the bot says who may
+#[tauri::command(async)]
+pub fn photo_send(id: String) -> Value {
+    let wrong = |why: &str| json!({ "wrong": why });
+    let Ok(p) = crate::engine::users().and_then(|u| crate::photos::find(&u, &id)) else { return wrong("This picture is not there any more.") };
+    let dir = std::env::temp_dir().join(format!("haven-send-{}", std::process::id()));
+    let sent = crate::photos::small(&p, 1920, &dir).filter(|b| b.len() < 6 << 20).and_then(|b| {
+        let file = dir.join("send.jpg");
+        std::fs::write(&file, b).ok()?;
+        call_with("/chat/photo", Some(Body::File(&file)), 60)
+    });
+    let _ = std::fs::remove_dir_all(&dir);
+    sent.unwrap_or(wrong("I couldn't send it. Check your internet."))
 }
 
 #[tauri::command]
@@ -154,8 +205,19 @@ mod tests {
         }
     }
     #[test]
+    fn our_server_and_nothing_else() {
+        let v = |link: &str| json!({ "on": true, "name": "HaveN\u{0}", "online": 3, "members": 9, "names": ["a", "", 5], "x": "secret", "events": [{ "name": "Raid", "at": 5, "live": true, "where": "w", "coming": 2, "link": link, "text": "t" }] });
+        let good = ours(&v("https://discord.com/events/12/34")).unwrap();
+        assert_eq!(good, json!({ "name": "HaveN", "online": 3, "members": 9, "names": ["a"], "events": [{ "name": "Raid", "at": 5, "live": true, "where": "w", "coming": 2, "link": "https://discord.com/events/12/34" }] }));
+        for bad in ["https://evil.example/events/1/2", "https://discord.com/events/1/2/../x", "https://discord.com/events/1", "file:///etc/passwd", "https://discord.com/events/a/b", "https://discord.com/events/1/2?x"] {
+            assert_eq!(ours(&v(bad)).unwrap()["events"], json!([]), "{bad}");
+            assert!(discord_event(bad.into()).is_err());
+        }
+        assert_eq!(ours(&json!({ "on": false })), None);
+    }
+    #[test]
     fn words_stay_words() {
-        let w = wish("https://x/chat", "ab", Some(&json!({ "text": "a \"b\"\nurl = \"file:///etc/x\" \\" })), 20);
+        let w = wish("https://x/chat", "ab", Some(Body::Words(&json!({ "text": "a \"b\"\nurl = \"file:///etc/x\" \\" }))), 20);
         assert_eq!(w.lines().filter(|l| l.starts_with("url")).count(), 1, "{w}");
         assert!(w.lines().last().unwrap().starts_with("data-raw = \"{\\\"text\\\":\\\"a \\\\\\\"b\\\\\\\"\\\\nurl"), "{w}");
     }

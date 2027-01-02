@@ -583,5 +583,15 @@
   "text": "The picture of the launcher in the Dock of your Mac. It changes while the launcher is open. Closed, the Dock shows its own one again.",
   "speed": "no change",
   "kind": "none"
+ },
+ "sayline": {
+  "text": "Under your name, your friends see your own words instead of the launcher's name. Off: they see Playing HaveN Launcher.",
+  "speed": "no change",
+  "kind": "none"
+ },
+ "small": {
+  "text": "A small round picture in the corner of the big one. The first field takes it away again.",
+  "speed": "no change",
+  "kind": "none"
  }
 }

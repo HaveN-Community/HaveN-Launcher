@@ -1,4 +1,9 @@
 {
+  "0.11.5": [
+    ["chat", "a page for Discord", "Press Ping above the settings. See who is online in our Discord and what is going on there, and choose what your friends see."],
+    ["sparkle", "a picture in the corner", "Your activity on Discord can have a second, small picture."],
+    ["film", "screenshots to Discord", "Open one of your pictures and press To Discord. You connect your Discord once, in the chat."]
+  ],
   "0.11.4": [
     ["gem", "the blue H", "The launcher has a new icon: the blue H on purple. The gray box round the old one is gone. Other pictures are in Settings, Launcher."],
     ["person", "the whole town on Discord", "Pick a face, a sticker or a thing for your activity on Discord. Settings, Discord."],

@@ -37,6 +37,12 @@ pub struct Wish {
     text: String,
     game: String,
     picture: String,
+    /// a small one in its corner; empty: none
+    #[serde(default)]
+    small: String,
+    /// under the player's name, friends read the line instead of the launcher's name
+    #[serde(default)]
+    line: bool,
 }
 static WISH: Mutex<Option<Wish>> = Mutex::new(None);
 static RUNS: AtomicBool = AtomicBool::new(false);
@@ -54,12 +60,17 @@ fn shown(w: &Wish, since: u64, game: Option<u64>) -> Value {
     let own = line(if game.is_some() { &w.game } else { &w.text });
     let picture = PICTURES.iter().find(|name| **name == w.picture).unwrap_or(&PICTURES[0]);
     let mut all = json!({
-        "name": NAME, "type": 0, "status_display_type": 0, "instance": false,
+        "name": NAME, "type": 0, "status_display_type": if w.line { 2 } else { 0 }, // (0: the name, 2: the line "details")
+        "instance": false,
         "details": own.as_deref().unwrap_or(doing),
         "timestamps": { "start": game.unwrap_or(since) },
         "assets": { "large_image": format!("{FILES}ui/art/discord/{picture}.png"), "large_text": NAME },
         "buttons": [{ "label": "Get HaveN Launcher", "url": "https://github.com/HaveN-Community/HaveN-Launcher/releases/latest" }, { "label": "HaveN on Discord", "url": "https://discord.gg/b3a3xSM4A9" }],
     });
+    if let Some(small) = PICTURES.iter().find(|name| **name == w.small) {
+        all["assets"]["small_image"] = json!(format!("{FILES}ui/art/discord/{small}.png"));
+        all["assets"]["small_text"] = json!("HaveN");
+    }
     if own.is_some() {
         all["state"] = json!(doing);
     }
@@ -230,13 +241,16 @@ mod tests {
 
     #[test]
     fn tells_only_what_it_should() {
-        let w = |text: &str, picture: &str| Wish { on: true, text: text.into(), game: text.into(), picture: picture.into() };
+        let w = |text: &str, picture: &str| Wish { on: true, text: text.into(), game: text.into(), picture: picture.into(), ..Default::default() };
         let plain = shown(&w("", "logo"), 100, None);
         assert_eq!((&plain["name"], &plain["details"], &plain["state"], &plain["timestamps"]["start"]), (&json!("HaveN Launcher"), &json!("In the launcher"), &Value::Null, &json!(100)));
         let game = shown(&w("  building my\n island ", "portal"), 100, Some(200));
         assert_eq!((&game["details"], &game["state"], &game["timestamps"]["start"]), (&json!("building my island"), &json!("Playing Minecraft"), &json!(200)));
         assert!(game["assets"]["large_image"].as_str().unwrap().ends_with("portal.png"));
         assert!(shown(&w("", "../../secret"), 1, None)["assets"]["large_image"].as_str().unwrap().ends_with("/haven.png"), "only its own pictures");
+        let two = shown(&Wish { small: "haven".into(), line: true, ..w("digging", "hal") }, 1, None);
+        assert!(two["assets"]["small_image"].as_str().unwrap().ends_with("/haven.png") && two["status_display_type"] == 2 && plain["status_display_type"] == 0);
+        assert!(plain["assets"]["small_image"].is_null() && shown(&Wish { small: "../x".into(), ..w("", "hal") }, 1, None)["assets"]["small_image"].is_null());
         assert_eq!(line("a"), None);
         assert!(line(&"ä".repeat(500)).unwrap().len() <= 128);
         for b in plain["buttons"].as_array().unwrap() {
@@ -269,7 +283,7 @@ mod tests {
             WISH.lock().unwrap().as_mut().unwrap().on = false;
             (serde_json::from_slice::<Value>(&hello).unwrap(), first, line.hear())
         });
-        *WISH.lock().unwrap() = Some(Wish { on: true, text: "in the launcher".into(), game: "hello there".into(), picture: "ship".into() });
+        *WISH.lock().unwrap() = Some(Wish { on: true, text: "in the launcher".into(), game: "hello there".into(), picture: "ship".into(), ..Default::default() });
         let told = Mutex::new(vec![]);
         run("123", &[file.with_extension("not there"), file.clone()], || true, |s| told.lock().unwrap().push(s));
         let (hello, first, last) = discord.join().unwrap();

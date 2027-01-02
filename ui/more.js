@@ -104,6 +104,16 @@ async function openPhoto(id) {
 async function photoDo(b) {
   const what = b.dataset.photoDo, id = state.photo;
   if (what === "trash" && !b.dataset.sure) { b.dataset.sure = 1; return void (b.textContent = "sure?"); }
+  if (what === "send") {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "send it?"; return tell("Everybody in our Discord can see it then."); }
+    b.disabled = true;
+    b.textContent = "sending...";
+    const said = await ask("photo_send", { id }).catch((e) => ({ wrong: String(e) }));
+    if (state.photo === id) show("photos", true);
+    tell(said.ok ? `It is in #${said.where} in our Discord.` : said.wrong ?? "That did not work.");
+    if (said.join && !state.mine.talk) onAct("talk");
+    return;
+  }
   const went = await ask("photo_do", { id, what }).then(() => true).catch((e) => void tell(String(e)));
   if (!went || what === "show") return;
   tell(what === "copy" ? "Copied! You can paste it into a message." : "It is in your Trash.");
@@ -194,7 +204,7 @@ const MORE = {
   photos() {
     const all = state.photos, one = all?.find((p) => p.id === state.photo), at = one && all.indexOf(one);
     if (one) return window_("Pictures", `<div class="photo panel">${state.big ? `<img src="${state.big}" alt="">` : squares()}</div>
-      <div class="foot">${btn("", "Back", 'data-photo=""')}${btn("blue", "Older", `data-photo="${safe(all[at + 1]?.id ?? "")}" ${all[at + 1] ? "" : "disabled"}`)}${btn("blue", "Newer", `data-photo="${safe(all[at - 1]?.id ?? "")}" ${at ? "" : "disabled"}`)}${btn("green", "Copy", 'data-photo-do="copy"')}${btn("gold", "Show the file", 'data-photo-do="show"')}${btn("red", "Trash", 'data-photo-do="trash"')}</div>
+      <div class="foot">${btn("", "Back", 'data-photo=""')}${btn("blue", "Older", `data-photo="${safe(all[at + 1]?.id ?? "")}" ${all[at + 1] ? "" : "disabled"}`)}${btn("blue", "Newer", `data-photo="${safe(all[at - 1]?.id ?? "")}" ${at ? "" : "disabled"}`)}${btn("green", "Copy", 'data-photo-do="copy"')}${btn("darkblue", "To Discord", 'data-photo-do="send"')}${btn("gold", "Show the file", 'data-photo-do="show"')}${btn("red", "Trash", 'data-photo-do="trash"')}</div>
       <p class="under">you took it ${ago(one.at)}.</p>`);
     const shot = (p) => `<button data-photo="${safe(p.id)}" aria-label="picture, ${ago(p.at)}"><img data-shot="${safe(p.id)}" ${shots.has(p.id) ? `src="${shots.get(p.id)}"` : ""} alt=""></button>`;
     return window_("Pictures", !all ? panel(looking("Looking for your pictures...")) : all.length ? panel(all.map(shot).join(""), "photos") : panel(empty(":film", "No pictures yet", "Press F2 while you play, and the picture is here. On most Macs you hold fn for it.", btn("green", "Play", 'data-to="home"'))));

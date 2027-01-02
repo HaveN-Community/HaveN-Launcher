@@ -169,6 +169,7 @@ const PARTS = [
     S("mine", "discord", "eye", "show on discord", "that you are playing"),
     S("mine", "say", "pencil", "in the launcher", "", null, null, { write: "In the launcher", if: () => state.mine.discord }),
     S("mine", "saygame", "pencil", "in the game", "", null, null, { write: "Playing Minecraft", if: () => state.mine.discord }),
+    S("mine", "sayline", "person", "my line in the friends list", "instead of the name", null, null, { if: () => state.mine.discord }),
     S("mine", "pic", "sparkle", "picture", "", null, null, { if: () => state.mine.discord }),
   ]]]],
   ["more", "person", [["when something is wrong", [
@@ -188,11 +189,11 @@ const PARTS = [
   ]]]],
 ];
 /** the list at the left, in three shelves with a name that can be folded, as those of the bar at the side. Vibrant stands above them, in none */
-const SHELVES = [[null, "", ["vibrant"]], ["set-game", "Minecraft", ["speed", "picture", "sound", "controls"]], ["set-mac", "Your Mac", ["my mac", "check-up", "benchmark", "debug"]], ["set-own", "Launcher", ["start", "launcher", "discord", "more"]]];
+const SHELVES = [[null, "", ["vibrant"]], ["set-game", "Minecraft", ["speed", "picture", "sound", "controls"]], ["set-mac", "Your Mac", ["my mac", "check-up", "benchmark", "debug"]], ["set-own", "Launcher", ["start", "launcher", "more"]]];
 /** these show at once what they do, so they do not wait for the save button */
 /** how Minecraft comes, for whoever wants it back (only what is not about speed: for that there are the plans) */
 const NORMAL = { sway: 1, fov: 60, bright: 0.5, gui: 0, hud: 1, nodoll: 0, nohand: 0, hurt: 1, shake: 1, wobble: 1, dark: 1, noflash: 0, glint: 0.75, loud: 1, music: 1, blocks: 1, monsters: 1, animals: 1, players: 1, weather: 1, caves: 1, jukebox: 1, captions: 0, aloud: 0, mouse: 0.5, invert: 0, jump: 0, sneak: 0, chatback: 0.7, trusted: 1, leave: 1 };
-const LIVE = ["dock", "chatlook", "chatsize", "chatnew", "ding", "dingloud", "style", "ink", "letters", "view", "bench", "meter", "corner", "dev", "auto", "link", "discord", "say", "saygame", "pic", "size", "side", "still", "direct", "cover", "copies", "newest", "updates"];
+const LIVE = ["dock", "chatlook", "chatsize", "chatnew", "ding", "dingloud", "style", "ink", "letters", "view", "bench", "meter", "corner", "dev", "auto", "link", "discord", "say", "saygame", "sayline", "pic", "small", "size", "side", "still", "direct", "cover", "copies", "newest", "updates"];
 /** the rows of the debug display (face.rs), to pick from */
 const LINES = { average: "average", slowest: "slowest frame", stops: "short stops", delay: "screen delay", picture: "picture", chip: "graphics chip", work: "game's work", cores: "all cores", helper: "wine helper", memory: "memory", disk: "disk", packets: "packets", lost: "packets lost", battery: "battery", heat: "heat", tip: "tips" };
 const picks = () => `<div class="picks" data-help="out">${Object.entries(LINES).map(([id, name]) => { const on = !state.look.out.includes(id); return `<button class="btn ${on ? "green" : ""}" data-line="${id}" aria-pressed="${on}">${name}</button>`; }).join("")}</div>`;

@@ -1,7 +1,7 @@
 // The pages. What they say is in content/*.json, so new chapters, features or the realm's code need no change here. How they look: the realm's windows (style.css).
 const $ = (id) => document.getElementById(id);
 const content = (name) => fetch(`content/${name}.json`).then((r) => r.json()).catch((e) => { oops(`content ${name}: ${e}`); return {}; });
-const PAGES = [["home", "Play", "sky_ship"], ["packs", "Packs", "packs"], ["realm", "Realms", "portal"], ["friends", "Friends", "friends"], ["photos", "Pictures", "pictures"], ["story", "Season 1", "skerry"], ["book", "The book", "book"], ["learn", "How to play", "generator"], ["settings", "Settings", "gear"]];
+const PAGES = [["home", "Play", "sky_ship"], ["packs", "Packs", "packs"], ["realm", "Realms", "portal"], ["friends", "Friends", "friends"], ["photos", "Pictures", "pictures"], ["story", "Season 1", "skerry"], ["book", "The book", "book"], ["learn", "How to play", "generator"], ["discord", "Discord", "ping_head"], ["settings", "Settings", "gear"]];
 const DEV = ["dev", "Developer", "hal"]; // (only with Developer mode switched on)
 /** the bar at the side: two shelves with a name that can be folded, as the categories of Discord. The settings stand at its foot, without one */
 const SIDE = () => [["launcher", "HaveN Launcher", ["home", "packs", "realm", "friends", "photos", ...(state.mine.dev ? ["dev"] : [])]], ["clash", "HaveN Clash", ["story", "book", "learn"]]];
@@ -11,8 +11,8 @@ const pageOf = (id) => ROOMS[id] ?? (id === "dev" ? DEV : PAGES.find((p) => p[0]
 const tabOf = (page) => ({ wardrobe: "friends", worlds: "settings", versions: "home" })[page] ?? page;
 /** these fill the whole window, as a menu of the game does: no bar at the side */
 const WHOLE = ["going"];
-const BEHIND = { packs: "market", friends: "friends", story: "dock", book: "evening", learn: "farm", realm: "island", settings: "auction", wardrobe: "chests", dev: "market", photos: "chests", fresh: "island", worlds: "chests", versions: "dock" };
-const state = { page: "home", packs: null, brings: null, health: null, servers: null, versions: null, crowd: null, ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, leave: null, vanilla: null, gets: null, part: "speed", mine: { cool: true, room: true, hush: true, ding: "pop", dingloud: 0.6, rest: true, discord: true, say: "", saygame: "", pic: "logo", meter: false, corner: "top right", apple: false, sync: "balanced", dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", dock: "classic", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
+const BEHIND = { packs: "market", friends: "friends", story: "dock", book: "evening", learn: "farm", realm: "island", settings: "auction", wardrobe: "chests", dev: "market", photos: "chests", fresh: "island", worlds: "chests", versions: "dock", discord: "friends" };
+const state = { page: "home", packs: null, brings: null, health: null, servers: null, versions: null, crowd: null, ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, leave: null, vanilla: null, gets: null, part: "speed", mine: { cool: true, room: true, hush: true, ding: "pop", dingloud: 0.6, rest: true, discord: true, say: "", saygame: "", pic: "logo", small: "", sayline: true, meter: false, corner: "top right", apple: false, sync: "balanced", dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", dock: "classic", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
 /** the launcher's own switches are remembered here; what the player wished for inside Minecraft waits until the game is closed.
  *  draft: what was changed in the settings and is not saved yet. It is still there after the launcher was closed */
 let second;
@@ -172,7 +172,7 @@ function side() {
   const card = !n ? "" : n.to || n.act ? `<button class="news" ${n.to ? `data-to="${n.to}"` : `data-act="${n.act}"`}>${inside}</button>` : `<div class="news" role="status">${inside}</div>`;
   // (a folded shelf still shows the page that is open: so nobody loses where they are)
   const shelf = ([id, name, ids]) => { const shut = state.mine.folded.includes(id); return `<div class="part" role="group" aria-label="${name}"><button class="cat ${shut ? "closed" : ""}" data-act="shelf" data-shelf="${id}" aria-expanded="${!shut}">${sign("right")}<span class="name">${words(name)}</span><span class="tip" aria-hidden="true">${words(name)}</span></button>${ids.filter((x) => !shut || x === tabOf(state.page)).map(tab).join("")}</div>`; };
-  return [SIDE().map(shelf).join(""), `${card}${tab("settings")}<button class="fold" data-act="fold" aria-label="${fold}" title="${fold}">${sign(slim ? "right" : "left")}</button>`];
+  return [SIDE().map(shelf).join(""), `${card}${tab("discord")}${tab("settings")}<button class="fold" data-act="fold" aria-label="${fold}" title="${fold}">${sign(slim ? "right" : "left")}</button>`];
 }
 /** the chat at the right and the wide side at the left share one place: while one of them is open, the other is small */
 const talks = () => !!state.mine.talk && !WHOLE.includes(state.page);
@@ -186,7 +186,10 @@ const WHO = ["skerry", "twill", "bramble", "quill", "clover", "latch", "hal", "d
 const FACES = { icons: ["haven", "clash"], faces: WHO, stickers: ["skerry_wave", "twill_love", "bramble_deal", "quill_sold", "clover_yay", "latch_psst", "hal_charge", "dot_bread", "cobb_jackpot", "fenn_brew", "rocky_cool", "ping_hello"], things: ["ship", "portal", "generator", "core", "swords", "chest", "key", "coins", "treasure"] };
 /** the picture on Discord: what was picked, or the usual one (also where one was picked that is not there any more) */
 const seenAs = () => (Object.values(FACES).flat().includes(state.mine.pic) ? state.mine.pic : "haven");
-const faces = () => `<div class="faces" data-help="pic">${Object.entries(FACES).map(([name, all]) => `<h3>${name}</h3><div class="picks">${all.map((id) => `<button class="slot ${id === seenAs() ? "green" : ""}" data-face="${id}" aria-pressed="${id === seenAs()}" aria-label="${id.replace("_", " ")}"><img src="art/discord/${id}.png" alt="" loading="lazy" decoding="async"></button>`).join("")}</div>`).join("")}</div>`;
+/** the little one in its corner, or none */
+const corner = () => (Object.values(FACES).flat().includes(state.mine.small) ? state.mine.small : "");
+const faces = () => { const now = state.corners ? corner() : seenAs(), one = (id) => `<button class="slot ${id === now ? "green" : ""}" data-face="${id}" aria-pressed="${id === now}" aria-label="${id.replace("_", " ") || "none"}">${id ? `<img src="art/discord/${id}.png" alt="" loading="lazy" decoding="async">` : sign("no")}</button>`;
+  return `<div class="faces" data-help="${state.corners ? "small" : "pic"}"><div class="places two">${btn(state.corners ? "blue" : "green", "Picture", 'data-which="pic"')}${btn(state.corners ? "green" : "blue", "Corner", 'data-which="small"')}</div>${Object.entries(FACES).map(([name, all]) => `<h3>${name}</h3><div class="picks">${state.corners && name === "icons" ? one("") : ""}${all.map(one).join("")}</div>`).join("")}</div>`; };
 /** how friends see it there */
 const SAID = { off: "not shown right now", looking: "discord is not open on this mac", shown: "shown on your discord now", refused: "discord did not take it" };
 /** since when: as Discord counts it, from the start of the launcher or of the game */
@@ -194,7 +197,7 @@ const since = { game: false, at: performance.timeOrigin };
 const counted = () => { if (since.game !== !!state.game) { since.game = !!state.game; since.at = since.game ? Date.now() : performance.timeOrigin; } const s = Math.max(0, Math.floor((Date.now() - since.at) / 1000)), two = (n) => String(n).padStart(2, "0"); return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; };
 setInterval(() => { const t = document.querySelector(".seen time"); if (t && !document.hidden) t.textContent = counted(); }, 1000);
 /** the card as Discord draws it (the user's picture of it, 1 January 2027: "make the preview look 1:1 to discord"): its sizes, its colours, plain letters as there, and each line on one row */
-const shownThere = () => { const own = (state.game ? state.mine.saygame : state.mine.say).trim(), doing = state.game ? "Playing Minecraft" : "In the launcher"; return `<div class="seen"><div class="head"><span>Playing</span><i></i></div><img src="art/discord/${seenAs()}.png" alt=""><div class="lines"><b>HaveN Launcher</b><span>${safe(own.length > 1 ? own : doing)}</span>${own.length > 1 ? `<span>${doing}</span>` : ""}<span class="timed"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7 5a5 5 0 0 0-4.9 4L.6 16.300a3 3 0 0 0 5.300 2.400L8.500 15.500h7l2.600 3.200a3 3 0 0 0 5.300-2.400L21.900 9A5 5 0 0 0 17 5Zm0 3h1.500v1.750h1.750v1.500H8.500V13H7v-1.750H5.250v-1.500H7Zm9.250 0a1.150 1.150 0 1 1 0 2.300 1.150 1.150 0 0 1 0-2.300Zm2 2.700a1.150 1.150 0 1 1 0 2.300 1.150 1.150 0 0 1 0-2.300Z"/></svg><time>${counted()}</time></span></div></div><p class="soft there">${lamp(state.discord === "shown")}${SAID[state.discord] ?? ""}</p>`; };
+const shownThere = () => { const own = (state.game ? state.mine.saygame : state.mine.say).trim(), doing = state.game ? "Playing Minecraft" : "In the launcher"; return `<div class="seen"><div class="head"><span>Playing</span><i></i></div><span class="pics"><img src="art/discord/${seenAs()}.png" alt="">${corner() ? `<img class="small" src="art/discord/${corner()}.png" alt="">` : ""}</span><div class="lines"><b>HaveN Launcher</b><span>${safe(own.length > 1 ? own : doing)}</span>${own.length > 1 ? `<span>${doing}</span>` : ""}<span class="timed"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7 5a5 5 0 0 0-4.9 4L.6 16.300a3 3 0 0 0 5.300 2.400L8.500 15.500h7l2.600 3.200a3 3 0 0 0 5.300-2.400L21.900 9A5 5 0 0 0 17 5Zm0 3h1.500v1.750h1.750v1.500H8.500V13H7v-1.750H5.250v-1.500H7Zm9.250 0a1.150 1.150 0 1 1 0 2.300 1.150 1.150 0 0 1 0-2.300Zm2 2.700a1.150 1.150 0 1 1 0 2.300 1.150 1.150 0 0 1 0-2.300Z"/></svg><time>${counted()}</time></span></div></div><p class="inlist"><span class="soft">in the friends list:</span> <span>Playing ${state.mine.sayline ? safe(own.length > 1 ? own : doing) : "HaveN Launcher"}</span></p><p class="soft there">${lamp(state.discord === "shown")}${SAID[state.discord] ?? ""}</p>`; };
 /** how the last game ran (ran.rs): three numbers, once there was one of a minute or more */
 const lastGame = () => { const l = state.ran?.last, one = (n, word, good) => `<span><b class="${good ? "high" : "medium"}">${n}</b>${word}</span>`, most_ = l && Math.min(l.with?.most || l.most || 60, l.hz || 60); return l ? `<div class="last" data-help="last" data-name="your last game"><span class="soft">last game</span>${one(l.fps, "fps", l.fps >= most_ * 0.9)}${one(l.low, "when slow", l.low >= most_ * 0.75)}${one(l.stops, l.stops === 1 ? "stop a minute" : "stops a minute", l.stops < 3)}${l.freezes ? one(l.freezes, `freeze${l.freezes === 1 ? "" : "s"}, ${(l.longest / 1000).toFixed(1)} s`, false) : ""}</div>` : ""; };
 const ROWS = Object.fromEntries(PARTS.flatMap(([, , groups]) => groups.flatMap(([, rows]) => rows)).map((r) => [r.id, r]));
@@ -280,7 +283,7 @@ function part_(part) {
   return before + groups + after + (part in USUAL && Object.keys(unusual(part)).length ? group("back to normal", `<button class="row set" data-usual="${part}">${line_("back", USUAL[part], "as minecraft has them", `<span class="value">put back</span>`)}</button>`) : "");
 }
 /** these stand in the parts, but are no rows of PARTS */
-const EXTRA = [["check-up", "checkup", "check everything", (name = "check everything") => `<button class="row set" data-act="checkup">${line_("heart", name, "and repair it", `<span class="value">open</span>`)}</button>`, () => true], ["speed", "all", "everything", everything, isSet], ["more", "account", "account", account, () => true], ["vibrant", "shaders", "shader packs", () => shaderRows(), () => !!state.start?.engine.found], ["picture", "packs", "HaveN resource pack and other packs", (name = "HaveN resource pack and other packs") => `<button class="row set" data-to="packs">${line_("castle", name, "texture packs, add-ons", `<span class="value">open</span>`)}</button>`, () => !!state.start?.engine.found], ["my mac", "disk", "room on your disk", () => { if (!state.disk) lookDisk(); return diskRows(); }, () => !!state.start?.engine.found]];
+const EXTRA = [["more", "todiscord", "discord", (name = "discord") => `<button class="row set" data-to="discord">${line_("chat", name, "it has its own page", `<span class="value">open</span>`)}</button>`, () => !!state.find], ["check-up", "checkup", "check everything", (name = "check everything") => `<button class="row set" data-act="checkup">${line_("heart", name, "and repair it", `<span class="value">open</span>`)}</button>`, () => true], ["speed", "all", "everything", everything, isSet], ["more", "account", "account", account, () => true], ["vibrant", "shaders", "shader packs", () => shaderRows(), () => !!state.start?.engine.found], ["picture", "packs", "HaveN resource pack and other packs", (name = "HaveN resource pack and other packs") => `<button class="row set" data-to="packs">${line_("castle", name, "texture packs, add-ons", `<span class="value">open</span>`)}</button>`, () => !!state.start?.engine.found], ["my mac", "disk", "room on your disk", () => { if (!state.disk) lookDisk(); return diskRows(); }, () => !!state.start?.engine.found]];
 /** how well a setting answers what was typed: every word has to be somewhere. 0: not at all */
 function suits(typed, name, note, id) {
   const help = (state.text.help[id]?.text ?? "").toLowerCase(), has = (list, w) => list.split(/[^a-z0-9-]+/).some((x) => x.startsWith(w)), also = ALSO[id] ?? "";
@@ -300,14 +303,15 @@ function lit(name, typed) {
 const typed_ = (text) => text.toLowerCase().split(/\s+/).filter(Boolean);
 function hits(text) {
   const typed = typed_(text);
-  return PARTS.map(([part, , groups]) => {
+  // (Discord has a page of its own; a search for it leads there: EXTRA)
+  return PARTS.filter(([part]) => part !== "discord").map(([part, , groups]) => {
     const rows = groups.flatMap(([, list]) => list).map((r) => [suits(typed, called(r), r.note, r.id), r]).filter(([n, r]) => n && (seen(r) || (r.needs && isSet())));
     const more = EXTRA.filter(([p, , , , there]) => p === part && there()).map(([, id, name, html]) => [suits(typed, name, "", id), { id, html, name }]).filter(([n]) => n);
     return { part, rows: [...more, ...rows].sort((a, b) => b[0] - a[0]) };
   }).filter((p) => p.rows.length).sort((a, b) => b.rows[0][0] - a.rows[0][0]);
 }
 /** the game is open, and what stands at the right could touch it. These two parts only change the launcher: they are never locked */
-const FREE = ["launcher", "discord"];
+const FREE = ["launcher"];
 const locked = () => state.game && !(state.find ? hits(state.find).map((p) => p.part) : [state.part]).every((p) => FREE.includes(p));
 function found(text) {
   const typed = typed_(text), parts = hits(text);
@@ -331,6 +335,7 @@ function sift(text) {
 const both = (now) => `<div class="places two">${[["friends", "friends"], ["wardrobe", "dressing room"]].map(([id, name]) => `<button class="btn ${id === now ? "green" : "blue"}" data-to="${id}" ${id === now ? 'aria-current="page"' : ""}><span class="name">${name}</span></button>`).join("")}</div>`;
 const draw = {
   ...MORE,
+  ...DISCORD,
   home() {
     const s = step(), here = state.friends?.friends?.filter((f) => f.online).length ?? 0, { tips } = state.text, places = s.ready && !state.note ? into() : "", heed_ = !s.ready ? "" : state.note ? helps() : heed();
     // (a tip is for whoever has to wait, or has nothing else here yet)
@@ -446,7 +451,7 @@ const draw = {
 };
 
 // ------------------------------------------------------------------ the realm page's three parts
-const ago = (ms) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`; };
+const ago = (ms) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} ${Math.round(m / 60) === 1 ? "hour" : "hours"} ago` : `${Math.round(m / 1440)} days ago`; };
 /** is this one HaveN Clash itself? By its number, once the realm is open; before that its owner sees it by its name */
 const isHaven = (x) => (state.text.realm.id ? x.id === state.text.realm.id : x.mine && /haven/i.test(x.name));
 const realms = {
@@ -782,6 +787,7 @@ function paint(page, quiet) {
   if (page === "packs" && state.vanilla === null && state.start?.engine.found) { state.vanilla = undefined; lookVanilla(); }
   if (moved && page === "packs" && state.start?.engine.found) lookPacks();
   if (moved && page === "dev") look();
+  if (moved && page === "discord") lookServer();
   if (moved && page === "realm") enter(state.tab);
   if (moved && page === "worlds") { state.open = null; look_up(); }
 }
@@ -810,7 +816,7 @@ async function nextView() {
 let mouse = null;
 function hint(gone = false) {
   const box = $("hint"), under = !gone && mouse && document.elementFromPoint(mouse.x, mouse.y), key = !mouse && document.activeElement;
-  const row = state.page === "settings" && (under || key)?.closest?.("[data-set],[data-help]"), help = row && state.text.help[row.dataset.set ?? row.dataset.help];
+  const row = ["settings", "discord"].includes(state.page) && (under || key)?.closest?.("[data-set],[data-help]"), help = row && state.text.help[row.dataset.set ?? row.dataset.help];
   box.classList.toggle("on", !!help);
   if (!help) return;
   const id = row.dataset.set ?? row.dataset.help;
@@ -1108,7 +1114,7 @@ function change(id, b) {
   const mine = r.vibrant && (id !== "preset" || v === 2) ? { preset: 2, ...(id !== "vsize" && !value(ROWS.vsize) ? { vsize: 100 } : {}) } : {};
   put({ [id]: r.vibrant && id === "vsize" && v === 0 ? 50 : v, ...mine });
   if (id === "dev" && state.mine.dev) listen();
-  if (id === "discord") activity();
+  if (id === "discord" || id === "sayline") activity();
   if (id === "dock") ask("dock_face", { icon: state.mine.dock }).catch(() => {});
   if (["style", "ink", "letters", "chatlook", "chatsize"].includes(id)) { dress(); chat.low(); }
   if (id === "view" && v !== "all") state.view = VIEWS.indexOf(v);
@@ -1116,8 +1122,8 @@ function change(id, b) {
   if (id === "updates" && state.mine.updates) askUpdate();
 }
 /** Discord's own program on this Mac gets it, if it is open (activity.rs) */
-const activity = () => ask("activity", { wish: { on: state.mine.discord, text: state.mine.say, game: state.mine.saygame, picture: seenAs() } }).then(noted).catch(() => {});
-const noted = (now) => { state.discord = now; if (state.page === "settings") show("settings", true); };
+const activity = () => ask("activity", { wish: { on: state.mine.discord, text: state.mine.say, game: state.mine.saygame, picture: seenAs(), small: corner(), line: !!state.mine.sayline } }).then(noted).catch(() => {});
+const noted = (now) => { state.discord = now; if (state.page === "discord") show("discord", true); };
 /** how the debug display looks lives on the Rust side: the display itself and the menu bar change it too */
 const shape = (change) => ask("meter_look", { change }).then((look) => { state.look = look; if (state.page === "settings") show("settings", true); }).catch((e) => tell(String(e)));
 /** how the player likes the launcher itself: the bar's look and colour, and the letters. All of it is the style sheet's work */
@@ -1249,7 +1255,9 @@ document.addEventListener("click", async (e) => {
   if (b.dataset.usual) { put(unusual(b.dataset.usual)); return done("Back to normal."); }
   if (b.dataset.run) { state.run = +b.dataset.run; show("settings", true); return void ($("rows").scrollTop = 0); }
   if (b.dataset.take) { const [id, v] = b.dataset.take.split(":"); return String(value(ROWS[id])) === v ? undefined : change(id); }
-  if (b.dataset.face) return put({ pic: b.dataset.face }, true), activity();
+  if (b.dataset.face !== undefined) return put({ [state.corners ? "small" : "pic"]: b.dataset.face }, true), activity();
+  if (b.dataset.which) { state.corners = b.dataset.which === "small"; return show("discord", true); }
+  if (b.dataset.event) return void ask("discord_event", { link: b.dataset.event }).catch((e) => tell(String(e)));
   if (b.dataset.line) { const id = b.dataset.line, { out } = state.look; return shape({ out: out.includes(id) ? out.filter((x) => x !== id) : [...out, id] }); }
   if (b.dataset.place) return ask("dev_open", { what: b.dataset.place, folder: null, edit: false }).catch((x) => tell(String(x)));
   if (b.dataset.pack) {
@@ -1283,7 +1291,7 @@ document.addEventListener("click", async (e) => {
   if (b.id === "stop") { if (b.dataset.sure) return ask("stop").catch((x) => tell(String(x))); b.dataset.sure = 1; b.textContent = "sure?"; }
 });
 document.addEventListener("pointermove", (e) => { mouse = { x: e.clientX, y: e.clientY }; if (state.page === "settings") hint(); });
-document.addEventListener("scroll", () => { more(); if (state.page === "settings") hint(); if (state.page === "photos") fillPhotos(); }, { passive: true, capture: true });
+document.addEventListener("scroll", () => { more(); if (["settings", "discord"].includes(state.page)) hint(); if (state.page === "photos") fillPhotos(); }, { passive: true, capture: true });
 document.documentElement.addEventListener("pointerleave", () => hint(true));
 document.addEventListener("focusin", () => state.page === "settings" && !mouse && hint());
 /** a slider while it moves: only its own line changes. Let go, its value is taken like any other */
