@@ -1,4 +1,4 @@
-//! The pack HaveN Vanilla: Minecraft's own menus in our look. It is a resource pack like any other, on or off, as the player likes. From here it can be got (from our
+//! The HaveN Resource Pack: Minecraft's own menus in our look. It is a resource pack like any other, on or off, as the player likes. From here it can be got (from our
 //! page on GitHub, by its checksum), switched on and off, and renewed. What the launcher adds to it (menus.rs) comes and goes with it: there is no second switch.
 
 use crate::own::Release;
@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 type Answer<T> = Result<T, String>;
-pub const PAGE: &str = "https://github.com/HaveN-Community/HaveN-Vanilla/releases/latest";
+pub const PAGE: &str = "https://github.com/HaveN-Community/HaveN-Resource-Pack/releases/latest";
 /// asked again after so many seconds
 const OFTEN: u64 = 20 * 3600;
 const MOST: u64 = 60 << 20;
@@ -35,7 +35,7 @@ impl News {
         number(&self.version).is_some() && self.version.bytes().all(|b| b.is_ascii_digit() || b == b'.') && self.sum.len() == 64 && self.sum.bytes().all(|b| b.is_ascii_hexdigit()) && (1000..MOST).contains(&self.size)
     }
     fn release(&self) -> Release {
-        Release { link: format!("https://github.com/HaveN-Community/HaveN-Vanilla/releases/download/v{0}/HaveN-Vanilla-{0}.mcpack", self.version), sum: self.sum.to_lowercase(), size: self.size }
+        Release { link: format!("https://github.com/HaveN-Community/HaveN-Resource-Pack/releases/download/v{0}/HaveN-Resource-Pack-{0}.mcpack", self.version), sum: self.sum.to_lowercase(), size: self.size }
     }
 }
 fn file() -> PathBuf {
@@ -78,7 +78,7 @@ pub fn get(place: &Path, list: &Path, kept: &Path, mut tell: impl FnMut(u64)) ->
     let news = newest(true).ok_or("I couldn't reach our page. Try again in a moment.")?;
     let load = safe::folder().join("update");
     std::fs::create_dir_all(&load).map_err(|_| "I couldn't save that.".to_string())?;
-    let pack = load.join("HaveN Vanilla.mcpack");
+    let pack = load.join("HaveN Resource Pack.mcpack");
     crate::own::load(&news.release(), &pack, &mut |done| tell((100 * done / news.size.max(1)).min(100)))?;
     let done = put_in(place, &pack, kept);
     let _ = std::fs::remove_file(&pack);
@@ -98,10 +98,10 @@ pub fn put_in(place: &Path, pack: &Path, kept: &Path) -> Answer<()> {
         let mut all = Vec::new();
         dev::found(&stage, 0, &mut all)?;
         let one = all.iter().find_map(|p| Some((p, dev::manifest(p).filter(|m| m["header"]["uuid"].as_str().is_some_and(|u| u.eq_ignore_ascii_case(menus::PACK)))?)));
-        let (new, m) = one.ok_or("This file is not HaveN Vanilla, so I threw it away.")?;
+        let (new, m) = one.ok_or("This file is not the HaveN Resource Pack, so I threw it away.")?;
         let home = place.join("resource_packs");
         std::fs::create_dir_all(&home).map_err(|_| "I couldn't write into com.mojang.".to_string())?;
-        dev::settle(&home, new, "HaveN Vanilla", &m, kept).map(|_| ())
+        dev::settle(&home, new, "HaveN Resource Pack", &m, kept).map(|_| ())
     })();
     let _ = std::fs::remove_dir_all(&stage);
     done
@@ -125,11 +125,11 @@ mod tests {
         fn pack(&self, at: &str, version: &str, more: &str) -> PathBuf {
             let p = self.0.join(at);
             std::fs::create_dir_all(&p).unwrap();
-            std::fs::write(p.join("manifest.json"), format!(r#"{{"format_version":2,"header":{{"name":"HaveN Vanilla","uuid":"{}","version":[{version}]}},"modules":[{{"type":"resources","uuid":"5f9d14e6-82b7-4a03-b6c1-7e30a9d4582f","version":[{version}]}}]{more}}}"#, menus::PACK)).unwrap();
+            std::fs::write(p.join("manifest.json"), format!(r#"{{"format_version":2,"header":{{"name":"HaveN Resource Pack","uuid":"{}","version":[{version}]}},"modules":[{{"type":"resources","uuid":"5f9d14e6-82b7-4a03-b6c1-7e30a9d4582f","version":[{version}]}}]{more}}}"#, menus::PACK)).unwrap();
             p
         }
         fn zipped(&self, version: &str) -> PathBuf {
-            let (from, to) = (self.pack("new", version, r#","capabilities":["pbr"]"#), self.0.join("HaveN Vanilla.mcpack"));
+            let (from, to) = (self.pack("new", version, r#","capabilities":["pbr"]"#), self.0.join("HaveN Resource Pack.mcpack"));
             assert!(Command::new("/usr/bin/ditto").args(["-c", "-k"]).arg(from).arg(&to).status().unwrap().success());
             to
         }
@@ -165,13 +165,13 @@ mod tests {
         std::fs::write(r.0.join("o/manifest.json"), r#"{"format_version":2,"header":{"name":"o","uuid":"zz","version":[1,0,0]},"modules":[{"type":"resources","uuid":"y","version":[1,0,0]}]}"#).unwrap();
         assert!(Command::new("/usr/bin/ditto").args(["-c", "-k"]).arg(r.0.join("o")).arg(&wrong).status().unwrap().success());
         assert!(put_in(&r.place(), &wrong, &r.0.join("kept")).is_err() && std::fs::read_dir(r.place().join("resource_packs")).unwrap().count() == 0);
-        r.pack("mojang/development_resource_packs/HaveN Vanilla", "0,1,0", "");
+        r.pack("mojang/development_resource_packs/HaveN Resource Pack", "0,1,0", "");
         let now = told(&r.place(), &r.list(), Some(news("9.0.0")));
         assert_eq!((now["there"].clone(), now["newer"].clone(), now["light"].clone()), (json!(true), Value::Null, json!(false)));
     }
     #[test]
     fn only_a_whole_word_of_our_page_counts() {
-        assert!(news("0.2.0").fits() && news("0.2.0").release().link.ends_with("/v0.2.0/HaveN-Vanilla-0.2.0.mcpack"));
+        assert!(news("0.2.0").fits() && news("0.2.0").release().link.ends_with("/v0.2.0/HaveN-Resource-Pack-0.2.0.mcpack"));
         for bad in [News { version: "1.0/../x".into(), ..news("1.0.0") }, News { version: "1.0.0-b".into(), ..news("1.0.0") }, News { sum: "x".into(), ..news("1.0.0") }, News { size: MOST, ..news("1.0.0") }] {
             assert!(!bad.fits(), "{bad:?}");
         }

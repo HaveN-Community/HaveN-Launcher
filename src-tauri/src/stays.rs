@@ -1,4 +1,4 @@
-//! The pack HaveN Vanilla stays on. When Minecraft is closed while it loads its packs, it takes them out of its list: the next time its own menu stands there, and
+//! The HaveN Resource Pack stays on. When Minecraft is closed while it loads its packs, it takes them out of its list: the next time its own menu stands there, and
 //! nobody knows why (seen 1 January 2027). So the launcher remembers that the pack was on, and puts it back into the list before the next start. Whoever switches it
 //! off in Minecraft's Settings has a game that was done loading: then it stays off. And a pack that never gets through the loading is not put back for ever.
 
@@ -73,9 +73,9 @@ mod tests {
         fn new(name: &str) -> Room {
             let p = std::env::temp_dir().join(format!("haven-stays-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&p);
-            let pack = p.join("mojang/development_resource_packs/HaveN Vanilla 0.1.0");
+            let pack = p.join("mojang/development_resource_packs/HaveN Resource Pack 0.1.0");
             std::fs::create_dir_all(&pack).unwrap();
-            std::fs::write(pack.join("manifest.json"), format!(r#"{{"format_version":2,"header":{{"name":"HaveN Vanilla","uuid":"{}","version":[0,1,7]}},"modules":[{{"type":"resources","uuid":"x","version":[0,1,7]}}]}}"#, menus::PACK)).unwrap();
+            std::fs::write(pack.join("manifest.json"), format!(r#"{{"format_version":2,"header":{{"name":"HaveN Resource Pack","uuid":"{}","version":[0,1,7]}},"modules":[{{"type":"resources","uuid":"x","version":[0,1,7]}}]}}"#, menus::PACK)).unwrap();
             let r = Room(p);
             r.switch(true);
             r

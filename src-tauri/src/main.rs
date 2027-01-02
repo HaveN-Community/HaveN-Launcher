@@ -468,7 +468,7 @@ async fn play(app: AppHandle, extras: Extras) -> Answer<()> {
         }
         // (Minecraft switches the packs off when it was closed while it loaded them: ours goes back on)
         let mut stays = shader_place().ok().map(|(place, list)| stays::Stays::begin(safe::folder().join("stays.json"), &place, list)).map(|(stays, back)| {
-            if back { say(&app, "Switching HaveN Vanilla back on..."); }
+            if back { say(&app, "Switching the HaveN Resource Pack back on..."); }
             stays
         });
         // (never in full screen: neither the engine's own, nor the one the game remembers from F11. The player asked for a window, always)
@@ -614,7 +614,7 @@ const ANOTHER_WAY: &str = "Minecraft did not start. Press Play again: then I try
 fn menus_folder() -> PathBuf {
     home().join("Library/Application Support/HaveN Launcher/menus")
 }
-/// the newer menus go with the pack HaveN Vanilla, and only our own engine can show them
+/// the newer menus go with the HaveN Resource Pack, and only our own engine can show them
 fn has_menus(engine: &Engine) -> bool {
     engine.own && shader_place().is_ok_and(|(_, list)| menus::fits(&list))
 }
@@ -1073,7 +1073,7 @@ async fn java_bring(app: AppHandle, file: PathBuf) -> Answer<Option<Value>> {
     })
     .await
 }
-/// the pack HaveN Vanilla (vanilla.rs). `ask`: our page may be asked whether there is a newer one
+/// the HaveN Resource Pack (vanilla.rs). `ask`: our page may be asked whether there is a newer one
 #[tauri::command]
 async fn vanilla_look(ask: bool) -> Answer<Value> {
     off_main(move || shader_place().map(|(place, list)| vanilla::look(&place, &list, ask))).await
@@ -1082,7 +1082,7 @@ async fn vanilla_look(ask: bool) -> Answer<Value> {
 async fn vanilla_on(on: bool) -> Answer<()> {
     off_main(move || only_closed().and_then(|_| shader_place()).and_then(|(place, list)| vanilla::turn(&place, &list, on, &menus_folder()))).await
 }
-/// the player brought a file. True: it was HaveN Vanilla, and it is in and on now
+/// the player brought a file. True: it was HaveN Resource Pack, and it is in and on now
 #[tauri::command]
 async fn vanilla_file(file: PathBuf) -> Answer<bool> {
     off_main(move || {

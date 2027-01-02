@@ -1,20 +1,24 @@
 {
+  "0.11.1": [
+    ["layers", "haven resource pack", "That is the new name of HaveN Vanilla. It has a new icon too. Your pack stays on."],
+    ["gem", "just HaveN clash", "The picture of HaveN Clash for the dock has no extra plate any more."]
+  ],
   "0.11.0": [
-    ["layers", "your packs", "A new page below Play. Switch HaveN Vanilla on, drop texture packs and add-ons on it, and see what is on."],
+    ["layers", "your packs", "A new page below Play. Switch the HaveN Resource Pack on, drop texture packs and add-ons on it, and see what is on."],
     ["sparkle", "texture packs from java", "Drop any Java pack on that page, old or new. It becomes a real Bedrock pack: blocks, items, creatures, sky, menus, sounds, texts and 3D items."],
-    ["sun", "light with our menus", "HaveN Vanilla, Vibrant Visuals and shader packs work together now. A texture pack that gets in the way can be mended with one click."],
+    ["sun", "light with our menus", "The HaveN Resource Pack, Vibrant Visuals and shader packs work together now. A texture pack that gets in the way can be mended with one click."],
     ["windows", "always a window", "Minecraft does not start in full screen any more."],
     ["pencil", "save or not?", "You leave the settings and something is not saved yet? The launcher asks you."],
     ["note", "a sound for the chat", "Hear it when somebody writes. Pick your sound, or none. Settings, Launcher."],
     ["heart", "a kinder chat", "Spam and words that hurt are held back. You can report a message with one click."],
-    ["castle", "it stays on", "Minecraft switches packs off when it is closed while it still loads. The launcher switches HaveN Vanilla back on."],
+    ["castle", "it stays on", "Minecraft switches packs off when it is closed while it still loads. The launcher switches the HaveN Resource Pack back on."],
     ["gem", "a new picture in the dock", "The old one stays. If you like, pick another one. Settings, Launcher."]
   ],
   "0.10.2": [
     ["cube", "jump back in", "Your own worlds open right away again. Minecraft had stopped listening to the old way."],
     ["castle", "a new title", "The launcher has a new HaveN title, and a small name plate beside your name."],
     ["cog", "mended", "Signing in, the HaveN Clash panel and many small things work better."],
-    ["castle", "ready for haven vanilla", "Our pack for Minecraft's menus comes later. The launcher already knows it: then Minecraft's newest pages look like HaveN too, and open HaveN realms stand on top of your worlds."]
+    ["castle", "ready for our resource pack", "Our pack for Minecraft's menus comes later. The launcher already knows it: then Minecraft's newest pages look like HaveN too, and open HaveN realms stand on top of your worlds."]
   ],
   "0.10.1": [
     ["cube", "all versions", "Click the number under Play. You see the previews that come next, live, and every version there was. Old ones are locked: realms only work with the newest one."],

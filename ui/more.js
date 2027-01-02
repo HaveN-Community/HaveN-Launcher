@@ -59,7 +59,7 @@ async function bring(file) {
 async function bringOne(file) {
   // (our own pack for Minecraft's menus goes straight in, and is on)
   if (file && /\.(mcpack|mcaddon|zip)$/i.test(file) && (await ask("vanilla_file", { file }).catch((e) => void tell(String(e))))) {
-    tell("HaveN Vanilla is in and on. You see it from your next start.");
+    tell("The HaveN Resource Pack is in and on. You see it from your next start.");
     return lookVanilla();
   }
   const oops = (e) => void tell(String(e));

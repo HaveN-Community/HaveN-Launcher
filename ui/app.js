@@ -99,7 +99,7 @@ function ring() {
   Object.assign(bell_, { src: `sounds/${ding}.wav`, volume: Math.min(1, Math.max(0, dingloud)) });
   bell_.play().catch(() => {});
 }
-/** the pack HaveN Vanilla (vanilla.rs): is it there, is it on */
+/** the HaveN Resource Pack (vanilla.rs): is it there, is it on */
 async function lookVanilla(page = false) {
   state.vanilla = await ask("vanilla_look", { ask: page }).catch(() => false);
   state.shaders = null;
@@ -111,7 +111,7 @@ async function getVanilla() {
   show(state.page, true);
   const got = await ask("vanilla_get").catch((e) => void tell(String(e)));
   state.gets = null;
-  if (got) tell(`HaveN Vanilla ${got} is in and on. You see it from your next start.`);
+  if (got) tell(`HaveN Resource Pack ${got} is in and on. You see it from your next start.`);
   await lookVanilla();
 }
 /** the last game stood still again and again, and nothing held its frames back: then the Mac works as hard as it can for pictures nobody sees, gets hot, and stutters (measured 1 January 2027:
@@ -272,7 +272,7 @@ function part_(part) {
   return before + groups + after + (part in USUAL && Object.keys(unusual(part)).length ? group("back to normal", `<button class="row set" data-usual="${part}">${line_("back", USUAL[part], "as minecraft has them", `<span class="value">put back</span>`)}</button>`) : "");
 }
 /** these stand in the parts, but are no rows of PARTS */
-const EXTRA = [["check-up", "checkup", "check everything", (name = "check everything") => `<button class="row set" data-act="checkup">${line_("heart", name, "and repair it", `<span class="value">open</span>`)}</button>`, () => true], ["speed", "all", "everything", everything, isSet], ["more", "account", "account", account, () => true], ["vibrant", "shaders", "shader packs", () => shaderRows(), () => !!state.start?.engine.found], ["picture", "packs", "HaveN vanilla and other packs", (name = "HaveN vanilla and other packs") => `<button class="row set" data-to="packs">${line_("castle", name, "texture packs, add-ons", `<span class="value">open</span>`)}</button>`, () => !!state.start?.engine.found], ["my mac", "disk", "room on your disk", () => { if (!state.disk) lookDisk(); return diskRows(); }, () => !!state.start?.engine.found]];
+const EXTRA = [["check-up", "checkup", "check everything", (name = "check everything") => `<button class="row set" data-act="checkup">${line_("heart", name, "and repair it", `<span class="value">open</span>`)}</button>`, () => true], ["speed", "all", "everything", everything, isSet], ["more", "account", "account", account, () => true], ["vibrant", "shaders", "shader packs", () => shaderRows(), () => !!state.start?.engine.found], ["picture", "packs", "HaveN resource pack and other packs", (name = "HaveN resource pack and other packs") => `<button class="row set" data-to="packs">${line_("castle", name, "texture packs, add-ons", `<span class="value">open</span>`)}</button>`, () => !!state.start?.engine.found], ["my mac", "disk", "room on your disk", () => { if (!state.disk) lookDisk(); return diskRows(); }, () => !!state.start?.engine.found]];
 /** how well a setting answers what was typed: every word has to be somewhere. 0: not at all */
 function suits(typed, name, note, id) {
   const help = (state.text.help[id]?.text ?? "").toLowerCase(), has = (list, w) => list.split(/[^a-z0-9-]+/).some((x) => x.startsWith(w)), also = ALSO[id] ?? "";
@@ -1183,7 +1183,7 @@ const ACTS = {
     if (state.gets !== null) return;
     if (!v.there) return getVanilla();
     const went = await ask("vanilla_on", { on: !v.on }).then(() => true).catch((e) => void tell(String(e)));
-    if (went) tell(v.on ? "HaveN Vanilla is off. From your next start Minecraft has its own menus." : "HaveN Vanilla is on. You see it from your next start.");
+    if (went) tell(v.on ? "The HaveN Resource Pack is off. From your next start Minecraft has its own menus." : "The HaveN Resource Pack is on. You see it from your next start.");
     await lookVanilla();
   },
   vanillanew: () => getVanilla(),

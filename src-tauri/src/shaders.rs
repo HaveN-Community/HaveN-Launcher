@@ -157,7 +157,7 @@ pub(crate) fn strength(w: &Weight, memory: u64) -> u8 {
 }
 
 /// Minecraft takes its vibrant visuals away as soon as ONE pack in the list does not say that it gets along with them. (Whatever else its manifest says: "addon"
-/// as its kind does not help, seen with HaveN Vanilla on 1 January 2027)
+/// as its kind does not help, seen with HaveN Resource Pack on 1 January 2027)
 pub fn lets_light(m: &Value) -> bool {
     m["capabilities"].as_array().is_some_and(|c| c.iter().any(|x| x == "pbr" || x == "raytraced"))
 }

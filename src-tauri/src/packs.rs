@@ -1,6 +1,6 @@
 //! The page "Packs" (the user, 1 January 2027: "below play in the sidebar is Packs ... importing or uploading addon packs, texture packs"): every pack that lies in Minecraft's own folders, what it is, whether it is on,
 //! and the ways in and out. Texture packs are switched on here, in the game's list of packs that count everywhere. An add-on can't be: Minecraft only takes it inside of a world, so the page says that.
-//! What a shader pack is and how heavy it is: shaders.rs. HaveN Vanilla has the place at the top of the page for itself: vanilla.rs. Java's texture packs: java.rs.
+//! What a shader pack is and how heavy it is: shaders.rs. HaveN Resource Pack has the place at the top of the page for itself: vanilla.rs. Java's texture packs: java.rs.
 
 use crate::{dev, java, menus, shaders};
 use serde_json::{json, Value};
@@ -64,7 +64,7 @@ fn one(place: &Path, kind: &str, name: &str) -> Answer<(PathBuf, Value)> {
     let m = dev::manifest(&p).ok_or("This pack's manifest.json can't be read.")?;
     Ok((p, m))
 }
-/// switches a texture pack on or off. It lies over the others, but never over the menus of HaveN Vanilla
+/// switches a texture pack on or off. It lies over the others, but never over the menus of HaveN Resource Pack
 pub fn turn(place: &Path, list: &Path, name: &str, on: bool) -> Answer<()> {
     let (p, m) = one(place, "rp", name)?;
     let is = shaders::what(&p, &m);

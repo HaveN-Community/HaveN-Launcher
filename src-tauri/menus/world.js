@@ -3,7 +3,7 @@
 // presses the player's world with the page's own commands. Whatever Minecraft would ask about first (a world from an older version, packs that
 // are missing ...) the player answers on that page: then nothing is pressed, and the worlds are there to choose from.
 // The launcher writes two lines in front of this. haven_world: the world this start goes to, once, and until when that counts. haven_again: the world that
-// the main menu of the pack HaveN Vanilla offers; its button leads to the page with the servers, where nothing else in that menu leads.
+// the main menu of the HaveN Resource Pack offers; its button leads to the page with the servers, where nothing else in that menu leads.
 (function () {
   var first = window.haven_world, again = window.haven_again, engine = window.engine, root = document.documentElement, number = 987660000;
   if (first && !(Date.now() < first.until)) first = null;

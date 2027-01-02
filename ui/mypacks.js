@@ -13,8 +13,8 @@ function ourPack() {
   const facts = gets ? "" : !v ? `<span class="soft">looking...</span>` : !v.there ? `<span class="soft">11 mb, free</span>` : [`<span class="soft">${safe(v.version ?? "")}</span>`,
     !v.light ? `<span class="medium">this old one keeps vibrant visuals and shaders off</span>` : v.on ? `<span class="high">works with vibrant visuals and shaders</span>` : "",
     v.newer ? `<button class="code" data-act="vanillanew">get ${safe(v.newer)}</button>` : ""].filter(Boolean).join("");
-  const end = gets ? `<span class="value">${state.gets}%</span>` : !v ? "" : v.there ? `<button data-act="vanilla" aria-pressed="${v.on}" aria-label="HaveN vanilla">${flip(v.on)}</button>` : btn("green", "Get it", 'data-act="vanilla"');
-  return `<section class="panel ours"><span class="slot pack"><img src="art/vanilla.png" alt=""></span><span class="what"><b>${tinted("HaveN vanilla", "brand")}</b><span>our look for minecraft's own menus</span><span class="facts">${facts}</span>${gets ? `<span class="xp" role="progressbar" aria-label="loading"><i style="transform:scaleX(${Math.max(0.02, state.gets / 100)})"></i></span>` : ""}</span><span class="end">${end}</span></section>`;
+  const end = gets ? `<span class="value">${state.gets}%</span>` : !v ? "" : v.there ? `<button data-act="vanilla" aria-pressed="${v.on}" aria-label="HaveN resource pack">${flip(v.on)}</button>` : btn("green", "Get it", 'data-act="vanilla"');
+  return `<section class="panel ours"><span class="slot pack"><img src="art/resource_pack.png" alt=""></span><span class="what"><b>${tinted("HaveN resource pack", "brand")}</b><span>our look for minecraft's own menus</span><span class="facts">${facts}</span>${gets ? `<span class="xp" role="progressbar" aria-label="loading"><i style="transform:scaleX(${Math.max(0.02, state.gets / 100)})"></i></span>` : ""}</span><span class="end">${end}</span></section>`;
 }
 /** what a Java pack goes through, by how far it is */
 const JAVA = [[0, "opening it"], [3, "blocks and items get their bedrock names"], [55, "creatures, chests and clocks get their shape"], [90, "writing the new pack"]];

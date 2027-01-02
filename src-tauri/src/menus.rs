@@ -1,6 +1,6 @@
 //! Minecraft's newer menus (Play, Friends, the first page of Settings ...) in the look of HaveN. They are web pages inside the game, and no
 //! resource pack can change them. So the launcher makes its own copies of the player's own files, with other colours and our font, and a
-//! small script that lets Settings open straight at the pages the pack HaveN Vanilla draws. The engine lays them beside the game's files for
+//! small script that lets Settings open straight at the pages the HaveN Resource Pack draws. The engine lays them beside the game's files for
 //! one start (own.rs, "menus"). The game's folder stays as it is, and nothing of Mojang's comes with this launcher.
 //!
 //! It goes by the colours' values and not by the names in those files, so it still fits after most updates. Where it does not fit, or a game
@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-/// the pack HaveN Vanilla: the menus go with it
+/// the HaveN Resource Pack: the menus go with it
 pub const PACK: &str = "b7a2c5d0-3e1f-4c68-9a54-0d6e8f21c7b3";
 /// goes up when what is made here changes
 const ROUND: u64 = 7;
@@ -343,7 +343,7 @@ pub fn well(folder: &Path) {
 /// what a start takes along
 #[derive(Default, Clone, Copy)]
 pub struct With<'a> {
-    /// the pack HaveN Vanilla is on: its title is told that this is a Mac, and that the launcher is there
+    /// the HaveN Resource Pack is on: its title is told that this is a Mac, and that the launcher is there
     pub pack: bool,
     /// and this game gets its newer pages in our look too. They go with the pack: there is no switch of their own since 0.11. (In a Minecraft whose pages we don't know a Mac is still a Mac)
     pub menus: bool,
