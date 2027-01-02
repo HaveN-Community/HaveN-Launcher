@@ -1,4 +1,14 @@
 {
+  "0.13.0": [
+    ["download", "it renews itself", "A new launcher comes by itself now. The next time you open it, it is the new one. You can switch that off in Settings, Start."],
+    ["layers", "find packs", "On the page Packs, press Find packs. Search more than 1500 free texture packs, and get one with a click. They are made for Java, and the launcher turns them into Bedrock packs."]
+  ],
+  "pc 0.2.0": [
+    ["download", "it renews itself", "A new launcher comes by itself now. The next time you open it, it is the new one."],
+    ["sparkle", "make it smooth", "In Settings, Speed. The launcher tries one setting at a time, counts your frames, and keeps what really helps on your PC."],
+    ["layers", "find packs", "On the page Packs, press Find packs. Search more than 1500 free texture packs, and get one with a click."],
+    ["chart", "debug display", "Press Ctrl + Alt + D in the game to see your fps and more."]
+  ],
   "0.12.0": [
     ["chat", "a new discord page", "Two tabs: our server and your activity. See who talks right now, get a reminder before an event, and look at your Clicker score. Links open in your Discord app if you have it."],
     ["speed", "as smooth as 0.6.0", "Did you go back to 0.6.0 because it ran better? You don't have to any more. Every picture comes right on time again. It is on already: Settings, Speed, VSync style, steady."],

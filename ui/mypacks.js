@@ -21,7 +21,7 @@ const JAVA = [[0, "opening it"], [3, "blocks and items get their bedrock names"]
 /** the way in: a place to drop a file on, or the loader while one is on its way */
 function wayInto() {
   const b = state.brings;
-  if (!b) return `<section class="panel drops"><span class="sign-in">${icon("download")}</span><span class="what"><b>add a pack</b><span class="soft">drop it here: add-ons, texture packs, shaders and worlds. java packs work too, old or new: i turn them into bedrock packs.</span></span><span class="end">${btn("blue", "Pick a file", 'data-act="bringin"')}</span></section>`;
+  if (!b) return `<section class="panel drops"><span class="sign-in">${icon("download")}</span><span class="what"><b>add a pack</b><span class="soft">drop it here: add-ons, texture packs, shaders and worlds. java packs work too, old or new: i turn them into bedrock packs.</span></span><span class="end">${btn("green", "Find packs", 'data-to="find"')}${btn("blue", "Pick a file", 'data-act="bringin"')}</span></section>`;
   const java = b.percent !== null, line = java ? JAVA.filter(([from]) => b.percent >= from).at(-1)[1] : "looking what is in it";
   return `<section class="panel drops busy">${squares()}<span class="what"><b class="name">${safe(b.name.toLowerCase())}</b><span class="soft">${line}</span>${java ? `<span class="xp" role="progressbar" aria-label="loading" aria-valuenow="${b.percent}"><i style="transform:scaleX(${Math.max(0.02, b.percent / 100)})"></i></span>` : ""}</span><span class="end">${java ? `<span class="value">${b.percent}%</span>` : ""}</span></section>`;
 }
@@ -50,7 +50,7 @@ function packsPage() {
   return window_("Packs", `<div class="crate side-by">${ourPack()}${wayInto()}${panel(rows, "list")}${lock}</div><p class="under">you see a new pack from your next start. add-ons are switched on in the settings of a world, by minecraft itself.</p>`);
 }
 /** the name of a file, without its folder and its end */
-const fileName = (file) => String(file).split("/").at(-1).replace(/\.[a-z0-9]+$/i, "");
+const fileName = (file) => String(file).split(/[\\/]/).at(-1).replace(/\.[a-z0-9]+$/i, "");
 const ONE = { "blocks with several looks": "block with several looks", "items with a shape": "item with a shape" };
 /** a texture pack of Minecraft Java. false: it is something else */
 async function bringJava(file) {

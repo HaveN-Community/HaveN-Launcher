@@ -20,7 +20,7 @@ const MINE: &str = env!("CARGO_PKG_VERSION");
 const NAME: &str = "HaveN Launcher.app";
 const ID: &str = "gg.havenclash.launcher";
 /// asked again after so many seconds
-const OFTEN: u64 = 20 * 3600;
+const OFTEN: u64 = 3 * 3600;
 const MOVE: &str = "Move HaveN Launcher into your Applications folder first. Then it can renew itself.";
 const WRONG: &str = "The new version is not whole, so I threw it away. Please try again later.";
 
@@ -59,6 +59,8 @@ struct Kept {
     asked: u64,
     news: Option<News>,
     left: Option<String>,
+    /// the version that was put in place by itself: it gets this chance once, so that one which does not open can't come again and again
+    tried: Option<String>,
 }
 fn folder() -> PathBuf {
     crate::home().join("Library/Application Support/HaveN Launcher")
@@ -179,6 +181,19 @@ pub async fn update_change(app: AppHandle, back: bool) -> Answer<()> {
         Ok(())
     })
     .await
+}
+/// the launcher is being opened, and a new version waits: it takes this one's place before anything is seen. True: then this one ends
+pub fn begin() -> bool {
+    let wished = crate::safe::read::<Value>(&folder().join("settings.json")).is_none_or(|v| v["updates"] != false);
+    let (k, system) = (kept(), mac::system());
+    let Some(new) = k.news.as_ref().filter(|n| wished && n.fits(MINE, &system) && k.left.as_ref() != Some(&n.version) && k.tried.as_ref() != Some(&n.version)).map(|n| n.version.clone()) else { return false };
+    let Ok(here) = place() else { return false };
+    let file = beside(&here).join(NAME);
+    if !file.is_dir() || meter::running() || !whole(&file, &new) {
+        return false;
+    }
+    keep(&Kept { tried: Some(new), ..k });
+    change(&here, &file, &folder().join("update"), &before(), false).is_ok()
 }
 /// both change places in one step; then a little helper waits for this program to end, opens the new one, and goes back if it does not come
 fn change(app: &Path, new: &Path, marks: &Path, kept: &Path, quiet: bool) -> Answer<()> {

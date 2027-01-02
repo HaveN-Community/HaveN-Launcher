@@ -8,10 +8,10 @@ const SIDE = () => [["launcher", "HaveN Launcher", ["home", "packs", "realm", "f
 const ROOMS = { wardrobe: ["wardrobe", "Dressing room", "chat"] };
 const pageOf = (id) => ROOMS[id] ?? (id === "dev" ? DEV : PAGES.find((p) => p[0] === id));
 /** the tab a page belongs to: the dressing room is the other half of the friends' one */
-const tabOf = (page) => ({ wardrobe: "friends", worlds: "settings", versions: "home" })[page] ?? page;
+const tabOf = (page) => ({ wardrobe: "friends", find: "packs", worlds: "settings", versions: "home" })[page] ?? page;
 /** these fill the whole window, as a menu of the game does: no bar at the side */
 const WHOLE = ["going"];
-const BEHIND = { packs: "market", friends: "friends", story: "lantern", book: "evening", learn: "barn", realm: "portal", settings: "roofs", wardrobe: "square", dev: "market", photos: "night", fresh: "square", worlds: "lane", versions: "barn", discord: "night" };
+const BEHIND = { packs: "market", find: "market", friends: "friends", story: "lantern", book: "evening", learn: "barn", realm: "portal", settings: "roofs", wardrobe: "square", dev: "market", photos: "night", fresh: "square", worlds: "lane", versions: "barn", discord: "night" };
 const state = { page: "home", packs: null, brings: null, health: null, servers: null, versions: null, crowd: null, ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, leave: null, vanilla: null, gets: null, part: "speed", mine: { cool: true, room: true, hush: true, ding: "pop", dingloud: 0.6, rest: true, discord: true, say: "", saygame: "", pic: "logo", small: "", sayline: true, saywhere: true, meter: false, corner: "top right", apple: false, sync: "steady", calm: false, paced: false, dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", dock: "classic", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
 /** the launcher's own switches are remembered here; what the player wished for inside Minecraft waits until the game is closed.
  *  draft: what was changed in the settings and is not saved yet. It is still there after the launcher was closed */
@@ -118,6 +118,15 @@ async function getVanilla() {
 /** the last game stood still again and again, and nothing held its frames back: then the Mac works as hard as it can for pictures nobody sees, gets hot, and stutters (measured 1 January 2027:
  *  without a limit 43 of 100 seconds had a stand in one's own world, with the screen's own number 1) */
 const wild = () => state.ran?.last?.stops >= 10 && !state.ran.last.vsync && !state.ran.last.most && state.me?.vsync === false && !state.me.fps;
+/** a PC: what the launcher tried by itself to make the game smooth (src-windows/src/smooth.rs), the newest first */
+function tried_() {
+  const s = state.ran?.smooth;
+  if (!s || !(s.on || s.end || s.steps.length)) return "";
+  const show_ = (id, v) => (ROWS[id] ? ROWS[id].show(v) : v);
+  const row = (x) => `<div class="row set">${icon(x.kept === false ? "back" : "gem")}<span>${safe(called(ROWS[x.what]))}<span class="soft"> ${safe(show_(x.what, x.from))} to ${safe(show_(x.what, x.to))}</span></span><span class="end">${x.kept === null ? `<span class="soft">your next game tells</span>` : `<span class="${x.kept ? "high" : "low"}">${x.before} to ${x.after} fps, ${x.kept ? "kept" : "put back"}</span>`}</span></div>`;
+  const line = s.end === "done" ? `it runs as fast as your screen can show: ${s.last?.fps ?? s.goal} fps.` : s.end === "out" ? "i tried everything that could help." : s.last ? `your last game: ${s.last.fps} fps, ${s.last.low} in slow moments. ${s.goal} is the goal.` : "play for some minutes. then i know how it runs.";
+  return `<div class="row top"><span>what i tried</span></div><div class="row soft">${line}</div>${s.steps.map(row).join("")}`;
+}
 /** one line under it all: what would make the game slow, or a newer one. It stands there only when there is something to do */
 function heed() {
   const { ready, newer, ran } = state;
@@ -128,6 +137,8 @@ function heed() {
   const there = (state.worlds ?? []).filter((w) => !w.gone);
   if (there.length && there.every((w) => w.other)) return `<p class="heed">Your worlds belong to another account on this Mac. <button data-to="worlds">show them</button></p>`;
   if (wild()) return `<p class="heed">Your last game stuttered, because nothing limits its frames. <button data-act="even">make it smooth</button></p>`;
+  const s = PC ? ran?.smooth : null, one = s?.steps.find((x) => x.kept !== null);
+  if (s?.on && s.last) return `<p class="heed calm">${one?.kept ? `${one.before} to ${one.after} fps: ${safe(called(ROWS[one.what]))} helped. ` : `Last game: ${s.last.fps} fps. `}I go on with your next game. <button data-to="settings">see it</button></p>`;
   return slowly() ? `<p class="heed">Vibrant visuals ran at ${ran.vibrant.fps} fps last time. <button data-set="vibrant">make them faster</button></p>` : freshLine();
 }
 
@@ -164,7 +175,7 @@ function going_on() {
   if (state.busy) return home ? null : { name: start?.engine.found === false ? "The engine" : state.load === null ? "One moment" : "Minecraft", line: state.load === null ? small(state.says || "working on it...") : `${state.load}%${state.left ? `, ${state.left}` : ""}`, load: state.load, to: "home" };
   if (!navigator.onLine) return { art: "cloud", name: "No internet", line: "your own worlds still work" };
   const u = state.update;
-  if (u?.version) return { art: "download", name: "New launcher", line: u.load !== null ? `${u.load}% is here` : u.stuck ? `get ${u.version} from its page` : `press to ${u.ready ? "open" : "get"} ${u.version}`, load: u.load, act: "update" };
+  if (u?.version) return { art: "download", name: "New launcher", line: u.load !== null ? `${u.load}% is here` : u.stuck ? `get ${u.version} from its page` : u.ready && state.mine.updates ? `${u.version} comes with your next start` : `press to ${u.ready ? "open" : "get"} ${u.version}`, load: u.load, act: "update" };
   return null;
 }
 function side() {
@@ -282,7 +293,7 @@ function part_(part) {
     "my mac": theMac, more: () => account(),
   }[part]?.() ?? "";
   if (part === "vibrant" && state.warn) return before;
-  const after = { vibrant: () => (start?.engine.found && set ? group("shader packs", shaderRows()) : ""), "my mac": () => group("open apps", appRows()) + (start?.engine.found ? group("room on your disk", diskRows()) : ""), more: () => `<div class="row set">${line_("cube", "made with", "", `${PC ? "" : `<button class="code" data-open="blockintosh">blockintosh</button> `}<button class="code" data-open="source">open source</button>`)}</div>` }[part]?.() ?? "";
+  const after = { speed: () => (PC ? tried_() : ""), vibrant: () => (start?.engine.found && set ? group("shader packs", shaderRows()) : ""), "my mac": () => group("open apps", appRows()) + (start?.engine.found ? group("room on your disk", diskRows()) : ""), more: () => `<div class="row set">${line_("cube", "made with", "", `${PC ? "" : `<button class="code" data-open="blockintosh">blockintosh</button> `}<button class="code" data-open="source">open source</button>`)}</div>` }[part]?.() ?? "";
   return before + groups + after + (part in USUAL && Object.keys(unusual(part)).length ? group("back to normal", `<button class="row set" data-usual="${part}">${line_("back", USUAL[part], "as minecraft has them", `<span class="value">put back</span>`)}</button>`) : "");
 }
 /** these stand in the parts, but are no rows of PARTS */
@@ -370,6 +381,7 @@ const draw = {
     return window_("Friends", `${both("friends")}${panel(inner, "list")}<p class="under">inviting friends, and saying yes to an invite, works inside minecraft.</p>`);
   },
   packs: () => packsPage(),
+  find: () => findPage(),
   wardrobe: () => window_("Dressing room", both("wardrobe") + wardrobe_()),
   story() {
     const { chapters } = state.text.season, c = chapters[state.chapter], k = state.chapter;
@@ -1238,6 +1250,8 @@ const ACTS = {
   },
   vanillanew: () => getVanilla(),
   bringin: () => bring(null),
+  seekagain: () => lookFor(),
+  seekmore: () => lookFor(undefined, true),
   lookpacks: () => lookPacks(),
   even() { put({ vsync: true, rate: 0, sync: "steady" }, true); tell(`Done. Minecraft shows ${hz()} pictures a second now, as many as your screen.`); },
   good() { put(changedSince()); state.note = ""; done("These settings ran well before."); show(state.page, true); },
@@ -1251,6 +1265,17 @@ const ACTS = {
   devices: () => ask("open", { what: "devices" }),
   room() { Object.assign(state, { part: "my mac", find: "", disk: null }); show("settings"); },
   memory() { Object.assign(state, { part: "my mac", find: "", apps: "looking" }); show("settings"); lookApps().then(() => document.querySelector("[data-app]")?.closest(".row").scrollIntoView({ block: "center" })); },
+  async smooth() {
+    const s = state.ran.smooth;
+    if (!s.on && s.frames !== "ok") return s.frames === "restart" ? tell("Restart your PC once. Then I can count frames, and this works.") : ACTS.frames();
+    await (unsaved() ? flush() : null);
+    const now = await ask("smooth", { on: !s.on }).catch((e) => void tell(String(e)));
+    if (!now) return;
+    state.ran.smooth = now;
+    await refresh();
+    show("settings", true);
+    if (now.on) tell(now.last ? `Your last game ran at ${now.last.fps} fps. Before your next one I change one setting. Then I look if it helped.` : "Play for some minutes, so I see how it runs. Before the next game I change one setting, and look if it helped.");
+  },
   frames() { ask("frames_allow").then((now) => { shape({}); tell(now === "ok" ? "You can see fps now." : "Done. Restart your PC once, then you see fps."); }).catch((e) => tell(String(e))); },
   framesnew() { tell("Restart your PC once, then you see fps."); },
   wingraphics() { ask("open", { what: "win graphics" }).catch((e) => tell(String(e))); },

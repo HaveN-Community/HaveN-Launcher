@@ -305,7 +305,7 @@
   "kind": "none"
  },
  "updates": {
-  "text": "Once a day the launcher asks GitHub for a newer launcher and gets it. It only changes when you press it. Nothing about you is sent.",
+  "text": "The launcher asks GitHub for a newer launcher and gets it. The next time you open the launcher, it is the new one. Nothing about you is sent.",
   "speed": "no change",
   "kind": "none"
  },
@@ -633,5 +633,10 @@
   "text": "You allowed it. Windows uses it after the next restart of your PC.",
   "speed": "no change",
   "kind": "none"
+ },
+ "smooth": {
+  "text": "I watch how Minecraft runs on your PC. Before each game I change one setting, and after it I compare. What made it faster stays, the rest goes back. It ends when the game keeps up with your screen.",
+  "speed": "faster",
+  "kind": "fast"
  }
 }

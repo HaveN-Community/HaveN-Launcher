@@ -149,7 +149,7 @@ const PARTS = [
     S("mine", "copies", "layers", "world copies", "after each game"),
     DO("worlds", "cube", "bring a world back", "out of a copy", "open"),
     S("mine", "newest", "cube", "newest minecraft", "realms need it"),
-    S("mine", "updates", "download", "newest launcher", "you only press it"),
+    S("mine", "updates", "download", "newest launcher", "comes by itself"),
   ]], ["if it hangs", [
     S("me", "fresh", "reload", "fresh start", "if the start hangs"),
   ]]]],
@@ -220,7 +220,9 @@ const ALSO = {
 /** what only a PC has (src-windows/src/extras.rs). A row whose value Windows does not tell stays away by itself: the cards where there is only one, the Preview where it is not installed */
 if (PC) {
   const into = (part, name, rows, first) => PARTS.find(([p]) => p === part)?.[2][first ? "unshift" : "push"]([name, rows]);
+  const s = () => state.ran?.smooth;
   into("speed", "on this pc", [
+    DO("smooth", "sparkle", "make it smooth", () => (s()?.on ? "play for some minutes, again and again" : "i try what helps on your pc"), () => (s()?.on ? "stop" : "start"), { if: () => !!s() }),
     S("me", "card", "gem", "graphics card", "for pcs with two", ["auto", "saving", "fast"], plain({ auto: "windows picks", saving: "the one that saves", fast: "the fast one" })),
     S("me", "first", "speed", "minecraft first", "before your other programs"),
     S("me", "gamemode", "sun", "windows game mode", "less work beside the game"),
@@ -231,7 +233,7 @@ if (PC) {
 }
 /** what only a Mac has: the engine, Apple's displays, and what the launcher for Windows does not do yet (src-windows) */
 if (PC) {
-  const gone = ["room", "rest", "cool", "net", "own", "draw", "quick", "older", "hush", "apple", "direct", "cover", "fresh", "updates", "sharp", "scale", "edge", "sync", "dock", "size", "mend", "report", "version", "before", "newest"];
+  const gone = ["room", "rest", "cool", "net", "own", "draw", "quick", "older", "hush", "apple", "direct", "cover", "fresh", "sharp", "scale", "edge", "sync", "dock", "size", "mend", "report", "newest"];
   // (they stay in the list, for other parts ask what is set; only nobody sees them)
   for (const [, , groups] of PARTS) for (const [, rows] of groups) for (const r of rows) if (gone.includes(r.id)) r.if = () => false;
   for (let k = PARTS.length - 1; k >= 0; k--) if (["check-up", "benchmark"].includes(PARTS[k][0])) PARTS.splice(k, 1);

@@ -208,7 +208,7 @@ async function mend() {
 }
 
 // ------------------------------------------------------------------ what is new, once after each change of the launcher
-const fresh = () => state.text.new?.[state.start?.version];
+const fresh = () => state.text.new?.[`${PC ? "pc " : ""}${state.start?.version}`];
 const freshLine = () => (state.fresh && fresh() ? `<p class="heed calm">HaveN Launcher ${safe(state.start.version)} is here. <button data-act="fresh">see what is new</button></p>` : "");
 
 const MORE = {
