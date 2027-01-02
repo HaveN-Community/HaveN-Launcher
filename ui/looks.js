@@ -17,3 +17,8 @@ function sign(name, ink = "#fff") {
 }
 /** nothing in the window comes along with the mouse: a picture held and pulled would hang on it like a loose piece (the window itself still moves by its top) */
 addEventListener("dragstart", (e) => e.preventDefault());
+/** THE LOADING SCREEN, the same as in the game (the HaveN Resource Pack's: own.py LOADING, 270 units high): the town, somebody large at the right, the title, and the box with the squares, the bar and a tip.
+ *  Once here for both places it stands in: the launcher's page until Minecraft's window is there, and over Minecraft until the world is (cover.html) */
+const SCENES = ["town", "street", "shops", "harbour", "forge"];
+const scene = (k) => { const n = SCENES[k % SCENES.length]; return `<div class="scene"><img src="art/load_${n}.jpg" alt=""><img class="guest" src="art/load_${n}_guest.png" alt=""></div>`; };
+const loadBox = (name, says, tip) => `<div class="load-low"></div><div class="load-top" data-tauri-drag-region></div><img class="load-title" src="art/title_game.png" alt="HaveN Minecraft Bedrock"><div class="load-box"><i class="load-spin"></i><div><div class="load-says"><span id="name">${name}</span><span id="says" aria-live="polite">${says}</span></div><div class="load-bar" role="progressbar" aria-label="loading" aria-valuemin="0" aria-valuemax="100"><i id="bar"></i></div><div class="load-tip" id="tip">${tip}</div></div></div>`;

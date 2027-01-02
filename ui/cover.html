@@ -3,15 +3,9 @@
 <style>
 html,body{height:100%;margin:0;overflow:hidden;background:#050508;cursor:default}
 body{display:block;transition:opacity .4s}body.gone{opacity:0}
-.views img{opacity:0;transition:opacity 1.2s}.views img.on{opacity:1}
-.bar.top{height:15vh}.bar.low{height:17vh}
-.title{position:absolute;left:50%;top:2vh;width:min(40vw,760px);height:auto;translate:-50% 0}
-.foot2{position:absolute;left:0;right:0;bottom:0;height:17vh;display:grid;align-content:center;justify-items:center;gap:1.1vh}
-#name{font-size:clamp(18px,2.6vh,34px);line-height:1.2;color:#fff}#says,#tip{font-size:clamp(14px,1.9vh,24px);line-height:1.2}#tip{color:#a8acb8}
-.xp{width:min(56vw,900px);height:clamp(17px,2vh,26px);margin:0}.xp i{width:100%;transform-origin:left;transform:scaleX(.2);transition:transform .35s ease-out}
-#off{position:absolute;right:18px;bottom:16px;padding:8px 12px;color:#a8acb8;font-size:14px;cursor:pointer}#off:hover{color:#fff}
+.views .scene{opacity:0;transition:opacity 1.2s}.views .scene.on{opacity:1}
+#off{position:absolute;right:18px;top:16px;padding:8px 12px;color:#a8acb8;font-size:14px;cursor:pointer}#off:hover{color:#fff}
 </style>
-<body><div class="views" id="views"></div><div class="bar top"></div><div class="bar low"></div><img class="title" src="art/title.png" alt="HaveN Launcher">
-<div class="foot2"><div id="name"></div><div class="xp" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i id="bar"></i></div><div id="says" aria-live="polite"></div><div id="tip"></div></div>
+<body class="loads"><div class="views" id="views"></div><div id="box"></div>
 <button id="off">show minecraft now</button>
 <script src="looks.js"></script><script src="ask.js"></script><script src="cover.js"></script></body></html>

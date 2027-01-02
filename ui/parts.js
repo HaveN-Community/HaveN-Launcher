@@ -37,8 +37,8 @@ const INKS = { purple: "purple", blue: "blue", green: "green", red: "red", gold:
 const DINGS = { none: "no sound", pop: "pop", bubble: "bubble", wood: "wood", harp: "harp", bell: "bell", star: "star" };
 /** all of them side by side: a click plays one, and that is the one */
 const dings = () => `<div class="picks" data-help="ding">${Object.entries(DINGS).map(([id, name]) => `<button class="btn ${id === state.mine.ding ? "green" : ""}" data-ding="${id}" aria-pressed="${id === state.mine.ding}">${name}</button>`).join("")}</div>`;
-/** the launcher's own picture in the Dock. classic: the app's own one, the icon of this launcher ("default icon the haven launcher icon", the user, 1 January 2027) */
-const DOCKS = { classic: "HaveN launcher", haven: "HaveN", realms: "HaveN clash", realm: "realms", pack: "resource pack" };
+/** the launcher's own picture in the Dock. classic: the app's own one ("the default app icon should be the purple background and blue h", the user, 1 January 2027) */
+const DOCKS = { classic: "HaveN", launcher: "HaveN launcher", realms: "HaveN clash", realm: "realms", pack: "resource pack" };
 const PARTS = [
   ["speed", "speed", [["", [
     S("inside", "graphics", "gem", "graphics", "vibrant is slowest", [0, 1, 2], plain({ 0: "simple", 1: "fancy", 2: "vibrant" })),

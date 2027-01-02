@@ -17,8 +17,14 @@ use crate::safe::Held;
 const APPLICATION: &str = include_str!("discord-application.txt");
 const NAME: &str = "HaveN Launcher";
 /// the pictures to choose from, all of them square: Discord cuts the rest off (seen_: with air round them). Discord gets them from the launcher's public files
-/// (the first one is the usual one: this launcher's own icon. "logo" was its name before there were others, so whoever never chose has it)
-const PICTURES: [(&str, &str); 11] = [("logo", "ui/art/icon_launcher.png"), ("haven", "ui/art/icon_haven.png"), ("clash", "ui/art/icon_clash.png"), ("realms", "ui/art/icon_realms.png"), ("pack", "ui/art/icon_pack.png"), ("portal", "ui/art/seen_portal.png"), ("ship", "ui/art/seen_sky_ship.png"), ("core", "ui/art/seen_core.png"), ("generator", "ui/art/seen_generator.png"), ("skerry", "ui/art/seen_skerry.png"), ("ping", "ui/art/seen_ping.png")];
+/// (the first one is the usual one. All of them square, for Discord cuts the rest off: ui/art/discord. The pictures beside that folder whose names begin with icon_ and seen_ are those of the launchers before 0.11.4:
+/// they ask for them still, so they stay)
+const PICTURES: [&str; 35] = [
+    "haven", "clash", // icons
+    "skerry", "twill", "bramble", "quill", "clover", "latch", "hal", "dot", "cobb", "fenn", "rocky", "ping", // faces: portraits.py in the bot's tools-art
+    "skerry_wave", "twill_love", "bramble_deal", "quill_sold", "clover_yay", "latch_psst", "hal_charge", "dot_bread", "cobb_jackpot", "fenn_brew", "rocky_cool", "ping_hello", // stickers
+    "ship", "portal", "generator", "core", "swords", "chest", "key", "coins", "treasure",
+];
 const FILES: &str = "https://raw.githubusercontent.com/HaveN-Community/HaveN-Launcher/main/";
 /// Discord takes a new line only every few seconds
 const PAUSE: Duration = Duration::from_secs(4);
@@ -46,12 +52,12 @@ fn line(text: &str) -> Option<String> {
 fn shown(w: &Wish, since: u64, game: Option<u64>) -> Value {
     let doing = if game.is_some() { "Playing Minecraft" } else { "In the launcher" };
     let own = line(if game.is_some() { &w.game } else { &w.text });
-    let picture = PICTURES.iter().find(|(name, _)| *name == w.picture).unwrap_or(&PICTURES[0]).1;
+    let picture = PICTURES.iter().find(|name| **name == w.picture).unwrap_or(&PICTURES[0]);
     let mut all = json!({
         "name": NAME, "type": 0, "status_display_type": 0, "instance": false,
         "details": own.as_deref().unwrap_or(doing),
         "timestamps": { "start": game.unwrap_or(since) },
-        "assets": { "large_image": format!("{FILES}{picture}"), "large_text": NAME },
+        "assets": { "large_image": format!("{FILES}ui/art/discord/{picture}.png"), "large_text": NAME },
         "buttons": [{ "label": "Get HaveN Launcher", "url": "https://github.com/HaveN-Community/HaveN-Launcher/releases/latest" }, { "label": "HaveN on Discord", "url": "https://discord.gg/b3a3xSM4A9" }],
     });
     if own.is_some() {
@@ -230,14 +236,14 @@ mod tests {
         let game = shown(&w("  building my\n island ", "portal"), 100, Some(200));
         assert_eq!((&game["details"], &game["state"], &game["timestamps"]["start"]), (&json!("building my island"), &json!("Playing Minecraft"), &json!(200)));
         assert!(game["assets"]["large_image"].as_str().unwrap().ends_with("portal.png"));
-        assert!(shown(&w("", "../../secret"), 1, None)["assets"]["large_image"].as_str().unwrap().ends_with("icon_launcher.png"), "only its own pictures");
+        assert!(shown(&w("", "../../secret"), 1, None)["assets"]["large_image"].as_str().unwrap().ends_with("/haven.png"), "only its own pictures");
         assert_eq!(line("a"), None);
         assert!(line(&"ä".repeat(500)).unwrap().len() <= 128);
         for b in plain["buttons"].as_array().unwrap() {
             assert!(b["label"].as_str().unwrap().len() <= 32 && b["url"].as_str().unwrap().starts_with("https://"));
         }
-        for (_, file) in PICTURES {
-            let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(file);
+        for name in PICTURES {
+            let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ui/art/discord").join(format!("{name}.png"));
             assert!(file.is_file(), "{file:?}");
         }
     }

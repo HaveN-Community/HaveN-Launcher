@@ -32,7 +32,7 @@ const copied = (text, says, how = (t) => tell(t)) => navigator.clipboard.writeTe
 /** the whole page did not come up: the one thing everybody came for still works */
 function lifeboat() {
   const main = document.getElementById("main");
-  if (!main || document.querySelector(".deck,.win,.on-way")) return;
+  if (!main || document.querySelector(".deck,.win,.loads")) return;
   oops("the page did not come up");
   main.innerHTML = `<section class="win"><header><h1>something went wrong</h1></header><div class="panel hurt"><div class="empty"><h2>the launcher could not open its pages</h2><p>You can still play.</p><p class="soft" id="boat-says"></p></div></div>
     <div class="foot"><button class="btn green" data-boat="play">play</button><button class="btn blue" data-boat="again">try again</button><button class="btn gold" data-boat="report">problem report</button></div></section>`;

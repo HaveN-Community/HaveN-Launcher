@@ -1,6 +1,7 @@
 // HaveN's own loading screen, over Minecraft until the world is there (src/cover.rs). Only see-through and size change while it runs:
 // everything else would cost the game work at the very moment it has the most to do.
-const VIEWS = ["friends", "island", "dock", "market", "farm", "chests", "auction", "evening"], $ = (id) => document.getElementById(id);
+const $ = (id) => document.getElementById(id);
+$("box").innerHTML = loadBox("", "", "");
 let far = 32;
 function told(now) {
   if (!now) return;
@@ -17,16 +18,17 @@ setInterval(() => { if (far < 96) { far += (96 - far) * 0.05; go(); } }, 2500);
 async function views() {
   let last = null;
   for (let k = +(localStorage.view ?? 0); ; k++) {
-    const img = new Image();
-    img.src = `art/view_${VIEWS[k % VIEWS.length]}.jpg`;
+    const img = document.createElement("div");
+    img.innerHTML = scene(k);
     // (unpacked before it is shown: otherwise the change stutters)
-    if (await img.decode().then(() => true, () => false)) {
+    if (await Promise.all([...img.querySelectorAll("img")].map((i) => i.decode())).then(() => true, () => false)) {
       // (the first one stands there at once: nothing fades while the game starts)
-      if (!last) Object.assign(img.style, { transition: "none", opacity: 1 });
-      $("views").append(img);
-      requestAnimationFrame(() => requestAnimationFrame(() => img.classList.add("on")));
+      const now = img.firstElementChild;
+      if (!last) Object.assign(now.style, { transition: "none", opacity: 1 });
+      $("views").append(now);
+      requestAnimationFrame(() => requestAnimationFrame(() => now.classList.add("on")));
       const old = last;
-      last = img;
+      last = now;
       setTimeout(() => old?.remove(), 1500);
     }
     await wait(12000);

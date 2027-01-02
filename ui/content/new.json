@@ -1,4 +1,9 @@
 {
+  "0.11.4": [
+    ["gem", "the blue H", "The launcher has a new icon: the blue H on purple. The gray box round the old one is gone. Other pictures are in Settings, Launcher."],
+    ["person", "the whole town on Discord", "Pick a face, a sticker or a thing for your activity on Discord. Settings, Discord."],
+    ["film", "one loading screen", "The launcher's loading screen is the same as the one in Minecraft now."]
+  ],
   "0.11.3": [
     ["sparkle", "sharp titles", "The big HaveN titles in Minecraft fit your screen now. Get the newest HaveN Resource Pack on the Packs page to see it."]
   ],

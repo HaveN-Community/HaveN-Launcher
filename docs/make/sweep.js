@@ -123,7 +123,7 @@ async function press(states = ["", "new", "empty", "playing", "owner", "talk", "
           for (const [what, n] of Object.entries(w.asked)) if (n > 40) told.set(`ASKS WITHOUT END: ${what} ${w.where}`, at);
           w.asked = {};
           if (/this page is broken/i.test(d.querySelector("main h1")?.textContent ?? "")) told.set(`BROKE THE PAGE ${w.where}`, at);
-          if (!d.querySelector(".deck,.win,.on-way")) told.set(`NOTHING IS THERE ANY MORE ${w.where}`, at);
+          if (!d.querySelector(".deck,.win,.loads")) told.set(`NOTHING IS THERE ANY MORE ${w.where}`, at);
         }
       }
       await nap(1500);
