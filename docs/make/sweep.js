@@ -34,6 +34,9 @@ function look(w, where, told) {
     if (e.matches("img") && e.complete && !e.naturalWidth && e.getAttribute("src")) say("a missing picture", e);
     if (e.matches("button") && !e.closest(".fill,.toc") && r.width && r.height < 18) say("a very small button", e);
   }
+  // (the pages at the left and what stands under them share one height: what does not fit would lie on the card under it)
+  const tabs = d.querySelector("#tabs");
+  if (tabs && seen(tabs) && tabs.scrollHeight > tabs.clientHeight + 1) say(`the side bar is ${tabs.scrollHeight - tabs.clientHeight} too high`, tabs);
   // (two buttons may not lie on each other, except where one of them is meant to lie on top)
   const all = [...d.querySelectorAll("main button,main input")].filter((e) => seen(e) && !e.closest(".fill,.toc,.hint-box,.others,label")).map((e) => [e, shown(e)]);
   for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) {
@@ -90,6 +93,24 @@ async function sweep(sizes = SIZES, states = STATES) {
   const go = async () => { for (let next; (next = left.shift()); ) { const n = await one(...next, told).catch((e) => (told.set(`THE CHECK ITSELF FAILED ${e}`, next.join(" #")), 0)); pages += n; } };
   await Promise.all(Array.from({ length: 6 }, go));
   return { pages, seconds: Math.round((performance.now() - since) / 1000), wrong: [...told].map(([what, where]) => `${what}   <- ${where}`) };
+}
+/** The left side alone: in every look of it, wide and slim, with every card that can stand there, at every height a window can have */
+async function sides(heights = [560, 590, 620, 658, 680, 700, 740, 800, 900]) {
+  const told = new Map();
+  let count = 0;
+  const { f, run, w } = await open_([1205, 560], "", told);
+  const cards = { nothing: "", game: "state.game=true;state.to='a world with a really long name here';", busy: "state.busy=true;state.load=42;state.left='about 12 minutes';", update: "state.update={version:'0.9.1',load:55,ready:false};" };
+  for (const high of heights) {
+    f.height = high;
+    for (const style of run("Object.keys(STYLES)")) for (const side of ["wide", "slim"]) for (const [name, card] of Object.entries(cards)) {
+      run(`Object.assign(state,{game:false,busy:false,load:null,update:null,to:null});state.mine.style=${JSON.stringify(style)};state.mine.side="${side}";dress();${card}show("packs")`);
+      await nap(40);
+      look(w, `${high} high, ${style} ${side}, ${name}`, told);
+      count += 1;
+    }
+  }
+  f.remove();
+  return { count, wrong: [...told].map(([what, where]) => `${what}   <- ${where}`).filter((l) => /side bar|ERROR/.test(l)) };
 }
 /** Every button of every page, pressed once, and each time from the same page anew: does any of them break something? The made-up player answers, so nothing happens outside.
  *  answers: "fail" or "null", so every question goes wrong, or is answered with nothing */

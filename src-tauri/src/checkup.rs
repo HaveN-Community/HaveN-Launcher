@@ -28,6 +28,7 @@ fn mac() -> Value {
         Some(w) => wrong(w["text"].as_str().unwrap_or_default(), match w["fix"].as_str() {
             Some("battery") => Some(("Open battery settings", "open:battery")),
             Some("storage") => Some(("See what takes room", "room")),
+            Some("memory") => Some(("Make room", "memory")),
             _ => None,
         }),
         None => fine("There is enough memory, room and power."),

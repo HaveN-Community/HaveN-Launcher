@@ -29,7 +29,7 @@ const SHOWN = "debug display";
 /** something to press, not something to choose */
 const DO = (id, art, name, note, word, more = {}) => S("act", id, art, name, note, null, () => plain()(typeof word === "function" ? word() : word), { if: () => true, ...more });
 /** the settings: their parts at the left, each with a name, a small picture and its groups of rows. What matters most comes first */
-const VIEWS = ["friends", "island", "dock", "market", "farm", "chests", "auction", "evening"];
+const VIEWS = ["friends", "barn", "market", "portal", "night", "square", "lantern", "roofs", "lane", "evening", "island", "dock"];
 /** how the side bar can look (style.css, "the side's other looks"): only the bar, everything beside it stays */
 const STYLES = { regular: "regular", old: "old", smooth: "smooth", ore: "ore style" };
 const INKS = { purple: "purple", blue: "blue", green: "green", red: "red", gold: "gold", night: "night" };
@@ -155,7 +155,7 @@ const PARTS = [
     S("mine", "ink", "drop", "side bar colour", "for regular and smooth", Object.keys(INKS), plain(INKS), { if: () => ["regular", "smooth"].includes(state.mine.style) }),
     S("mine", "side", "list", "side bar size", "slim: only pictures", ["auto", "wide", "slim"], plain({ auto: "by itself" })),
     S("mine", "dock", "gem", "picture in the dock", "while the launcher is open", Object.keys(DOCKS), (v) => `<span class="value dock"><img src="art/dock_${v}.png" alt="">${DOCKS[v]}</span>`),
-    S("mine", "view", "sun", "home picture", "behind the play button", ["all", ...VIEWS], plain({ all: "changes", friends: "friends", island: "island", dock: "dock", market: "market", farm: "farm", chests: "chests", auction: "auction", evening: "evening" })),
+    S("mine", "view", "sun", "home picture", "behind the play button", ["all", ...VIEWS], plain({ all: "changes", friends: "friends", barn: "the barn", market: "market", portal: "the portal", night: "at night", square: "the square", lantern: "the lantern", roofs: "over the roofs", lane: "the lane", evening: "evening", island: "island", dock: "dock" })),
     S("mine", "letters", "pencil", "letters", "plain is easy to read", ["pixel", "plain"], plain()),
     S("mine", "still", "leaf", "calm pages", "nothing moves"),
   ]], ["the chat", [

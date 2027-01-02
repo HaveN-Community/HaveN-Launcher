@@ -128,6 +128,18 @@ async function lookDisk() {
   state.disk = await ask("disk").catch(() => null);
   if (state.page === "settings" && (state.part === "my mac" || state.find)) show("settings", true);
 }
+/** the open apps that take the most memory: a Mac with little of it moves it to its disk while one plays, and then the game stands still */
+async function lookApps() {
+  state.apps = state.apps ?? "looking";
+  state.apps = await ask("apps").catch(() => null);
+  if (state.page === "settings" && (state.part === "my mac" || state.find)) show("settings", true);
+}
+function appRows() {
+  const a = state.apps;
+  if (!a || a === "looking") return `<div class="row soft">${a ? "counting..." : "it could not be counted."}</div>`;
+  const row = ({ name, size }) => `<div class="row set">${icon("windows")}<span>${safe(name)}</span><span class="end">${btn("blue", "Close", `data-act="closeapp" data-app="${safe(name)}"`)}<span class="value sized">${inMB(size)}</span></span></div>`;
+  return `<div class="row set">${icon("chip")}<span>free memory</span><span class="soft">minecraft needs 3.5 GB</span><span class="end"><span class="${a.spare < 3.5 * 2 ** 30 ? "low" : "high"}">${inMB(a.spare)}</span></span></div>${a.apps.map(row).join("")}`;
+}
 function diskRows() {
   const d = state.disk;
   if (!d || d === "looking") return `<div class="row soft">${d ? "counting..." : "it could not be counted."}</div>`;

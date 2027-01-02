@@ -1,4 +1,9 @@
 {
+  "0.11.6": [
+    ["chip", "smoother on a small Mac", "Minecraft stutters when your Mac's memory is full. The launcher tells you before you play, and can close the apps that take the most. Settings, My Mac."],
+    ["cube", "nothing is left behind", "When a game closed badly, 0.7 GB of it could stay in your memory until you restarted your Mac. The launcher puts that away now."],
+    ["film", "new pictures", "Ten new places of our town behind the pages and on the loading screen."]
+  ],
   "0.11.5": [
     ["chat", "a page for Discord", "Press Ping above the settings. See who is online in our Discord and what is going on there, and choose what your friends see."],
     ["sparkle", "a picture in the corner", "Your activity on Discord can have a second, small picture."],

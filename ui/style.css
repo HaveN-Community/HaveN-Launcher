@@ -489,3 +489,7 @@ main:has(.win)~.pull{width:auto;min-width:20px;padding:10px 3px 10px calc(3px + 
 .row.bad b{color:#ffc24a}.row.tall .what .soft{line-height:20px}.row .btn{min-height:40px;padding:0 14px var(--p)}
 .foot.adds{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(110px,.5fr)}.foot.adds .field+.field{margin-left:calc(-1*var(--p))}
 .row.mine{background:#22331f}.row.mine .end .soft{color:#86d858}.soon{color:#ffdf4f}.acts .btn>img{display:block;width:24px;height:26px;object-fit:contain}.row.top .lamp{margin-right:2px}
+/* the left side in a low window (app.js, snug): what does not fit gets lower, and never lies on something else */
+.side.low1 .news{min-height:38px;margin-bottom:4px;padding-top:4px;padding-bottom:5px}.side.low1 .news .soft{display:none}.side.low1 .tabs{gap:9px}.side.low1 .below{margin-top:6px}
+.side.side.low2{--s:28px;--row:34px}.side.low2 .part{gap:2px}.side.low2 .go .slot{padding:3px}.side.low2 .mark{margin-bottom:8px}
+.side.side.low3{--s:24px;--row:28px;padding-bottom:8px}.side.low3 .tabs{gap:5px}.side.low3 .part{gap:1px}.side.low3 .cat{height:18px}.side.low3 .mark{width:46px;margin-bottom:5px}.side.low3 .news{min-height:30px;padding-top:2px;padding-bottom:2px}.side.low3 .go .slot{padding:2px}

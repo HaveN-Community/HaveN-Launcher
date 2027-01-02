@@ -1,6 +1,6 @@
 [package]
 name = "haven-launcher"
-version = "0.11.5"
+version = "0.11.6"
 description = "The Mac launcher of the HaveN Clash realm"
 license = "AGPL-3.0-only"
 edition = "2021"

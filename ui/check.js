@@ -42,6 +42,7 @@ async function onFix(b) {
   if (fix === "home" || fix === "worlds") return show(fix);
   if (fix === "shaders") { state.part = "vibrant"; return show("settings", true); }
   if (fix === "room") return ACTS.room();
+  if (fix === "memory") return ACTS.memory();
   if (fix === "safe") return ACTS.safe();
   if (state.busy) return tell("One moment, I'm still busy with the last thing.");
   if (fix === "mend") await mend();

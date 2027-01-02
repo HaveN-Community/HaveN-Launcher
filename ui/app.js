@@ -11,7 +11,7 @@ const pageOf = (id) => ROOMS[id] ?? (id === "dev" ? DEV : PAGES.find((p) => p[0]
 const tabOf = (page) => ({ wardrobe: "friends", worlds: "settings", versions: "home" })[page] ?? page;
 /** these fill the whole window, as a menu of the game does: no bar at the side */
 const WHOLE = ["going"];
-const BEHIND = { packs: "market", friends: "friends", story: "dock", book: "evening", learn: "farm", realm: "island", settings: "auction", wardrobe: "chests", dev: "market", photos: "chests", fresh: "island", worlds: "chests", versions: "dock", discord: "friends" };
+const BEHIND = { packs: "market", friends: "friends", story: "lantern", book: "evening", learn: "barn", realm: "portal", settings: "roofs", wardrobe: "square", dev: "market", photos: "night", fresh: "square", worlds: "lane", versions: "barn", discord: "night" };
 const state = { page: "home", packs: null, brings: null, health: null, servers: null, versions: null, crowd: null, ran: null, start: null, me: null, friends: null, busy: false, game: false, says: "", note: "", wants: false, load: null, chapter: 0, topic: "", leaf: 0, text: {}, worlds: null, to: null, view: 0, missed: false, tip: 0, tab: "all", realms: { list: null, one: null, wrong: null, at: 0, packs: null }, news: { link: null, title: "", text: "", channel: true, dms: false, said: "" }, dev: null, line: {}, hopes: {}, draft: {}, leave: null, vanilla: null, gets: null, part: "speed", mine: { cool: true, room: true, hush: true, ding: "pop", dingloud: 0.6, rest: true, discord: true, say: "", saygame: "", pic: "logo", small: "", sayline: true, meter: false, corner: "top right", apple: false, sync: "balanced", dev: false, auto: true, realm: null, realms: false, packs: null, cover: true, game: "minecraft", newest: true, quick: false, direct: false, side: "auto", size: "auto", dock: "classic", still: false, copies: true, updates: true, style: "regular", ink: "purple", letters: "pixel", chatlook: "roomy", chatsize: "normal", chatnew: true, view: "all", bench: 60, folded: [] }, bench: null, run: 0, ready: [], newer: null, coming: null, stopped: false, got: "", left: "", discord: "off", update: null, open: null, world: null, photos: null, photo: null, big: null, disk: null, find: "", fresh: false, told: null };
 /** the launcher's own switches are remembered here; what the player wished for inside Minecraft waits until the game is closed.
  *  draft: what was changed in the settings and is not saved yet. It is still there after the launcher was closed */
@@ -122,7 +122,7 @@ function heed() {
   const { ready, newer, ran } = state;
   if (state.whole === false) return `<p class="heed">Some of Minecraft's files are broken. Your worlds are fine. <button data-act="mend">repair minecraft</button></p>`;
   if (newer) return `<p class="heed">Minecraft ${safe(newer)} is new, and realms need it. <button id="newer">get it</button></p>`;
-  if (ready.length) return `<p class="heed">${words(ready[0].text)}${ready[0].fix ? ` <button data-open="${ready[0].fix}">open settings</button>` : ""}</p>`;
+  if (ready.length) return `<p class="heed">${words(ready[0].text)}${ready[0].fix === "memory" ? ` <button data-act="memory">make room</button>` : ready[0].fix ? ` <button data-open="${ready[0].fix}">open settings</button>` : ""}</p>`;
   // (whoever signed in with another account thinks their worlds are lost)
   const there = (state.worlds ?? []).filter((w) => !w.gone);
   if (there.length && there.every((w) => w.other)) return `<p class="heed">Your worlds belong to another account on this Mac. <button data-to="worlds">show them</button></p>`;
@@ -279,7 +279,7 @@ function part_(part) {
     "my mac": theMac, more: () => account(),
   }[part]?.() ?? "";
   if (part === "vibrant" && state.warn) return before;
-  const after = { vibrant: () => (start?.engine.found && set ? group("shader packs", shaderRows()) : ""), "my mac": () => (start?.engine.found ? group("room on your disk", diskRows()) : ""), more: () => `<div class="row set">${line_("cube", "made with", "", `<button class="code" data-open="blockintosh">blockintosh</button> <button class="code" data-open="source">open source</button>`)}</div>` }[part]?.() ?? "";
+  const after = { vibrant: () => (start?.engine.found && set ? group("shader packs", shaderRows()) : ""), "my mac": () => group("open apps", appRows()) + (start?.engine.found ? group("room on your disk", diskRows()) : ""), more: () => `<div class="row set">${line_("cube", "made with", "", `<button class="code" data-open="blockintosh">blockintosh</button> <button class="code" data-open="source">open source</button>`)}</div>` }[part]?.() ?? "";
   return before + groups + after + (part in USUAL && Object.keys(unusual(part)).length ? group("back to normal", `<button class="row set" data-usual="${part}">${line_("back", USUAL[part], "as minecraft has them", `<span class="value">put back</span>`)}</button>`) : "");
 }
 /** these stand in the parts, but are no rows of PARTS */
@@ -654,14 +654,24 @@ function rail() {
   document.body.classList.toggle("slim", slimmed());
   roomy();
   const now = side(), at = document.activeElement?.closest?.(".side button"), again = at && !at.matches(".mark") && (at.dataset.to ? `[data-to="${at.dataset.to}"]` : at.dataset.shelf ? `[data-shelf="${at.dataset.shelf}"]` : `[data-act="${at.dataset.act}"]`);
-  if (now.every((part, k) => part === tabbed[k])) return;
+  if (now.every((part, k) => part === tabbed[k])) return snug();
   const open = () => document.querySelector(".go[aria-current]"), was = open(), from = was && [was.dataset.to, was.getBoundingClientRect().top];
   ["tabs", "below"].forEach((id, k) => { if (now[k] !== tabbed[k]) $(id).innerHTML = now[k]; });
   tabbed = now;
+  snug(true);
   // (the green plate slides from the page that was open to the one that is)
   const to = open(), way = from && to && to.dataset.to !== from[0] ? from[1] - to.getBoundingClientRect().top : 0;
   if (way && !still()) to.animate([{ transform: `translateY(${way}px)` }, { transform: "none" }], { duration: 170, easing: "cubic-bezier(.2,.7,.3,1)", pseudoElement: "::before" });
   if (again) document.querySelector(`.side :is(.tabs,.below) ${again}`)?.focus({ focusVisible: false });
+}
+/** everything at the left fits into the window, however low it is and whatever is going on: first the card takes one line, then the rows get lower, step by step. (Seen by the user,
+ *  1 January 2027: "playing now" lay over "how to play") */
+function snug(anew = false) {
+  const bar = document.querySelector(".side"), now = `${innerWidth} ${innerHeight} ${slimmed()} ${state.mine.style}`;
+  if (!anew && snug.was === now) return;
+  snug.was = now;
+  bar.classList.remove("low1", "low2", "low3");
+  for (const step of ["low1", "low2", "low3"]) if ($("tabs").scrollHeight > $("tabs").clientHeight + 1) bar.classList.add(step);
 }
 /** the pages are laid out for the room they have: the chat takes some of it, so the window counts as that much smaller. In a small window the chat lies over the page */
 function roomy() {
@@ -784,6 +794,7 @@ function paint(page, quiet) {
   if (moved && page === "fresh") state.fresh = false;
   if (moved && page === "versions") lookVersions();
   if (page === "settings" && state.part === "my mac" && !state.disk && state.start?.engine.found) lookDisk();
+  if (page === "settings" && state.part === "my mac" && !state.apps) lookApps();
   if (page === "packs" && state.vanilla === null && state.start?.engine.found) { state.vanilla = undefined; lookVanilla(); }
   if (moved && page === "packs" && state.start?.engine.found) lookPacks();
   if (moved && page === "dev") look();
@@ -1214,6 +1225,15 @@ const ACTS = {
   benchdrop: (b) => dropBench(b),
   devices: () => ask("open", { what: "devices" }),
   room() { Object.assign(state, { part: "my mac", find: "", disk: null }); show("settings"); },
+  memory() { Object.assign(state, { part: "my mac", find: "", apps: "looking" }); show("settings"); lookApps().then(() => document.querySelector("[data-app]")?.closest(".row").scrollIntoView({ block: "center" })); },
+  async closeapp(b) {
+    const { app } = b.dataset;
+    b.disabled = true;
+    if (!(await ask("app_close", { name: app }).then(() => true).catch((e) => void tell(String(e))))) return lookApps();
+    // (it may still ask the player about something that is not saved)
+    for (let n = 0; n < 6; n++) { await new Promise((r) => setTimeout(r, 700)); await lookApps(); if (!state.apps?.apps?.some((a) => a.name === app)) return tell(`${app} is closed.`); }
+    tell(`${app} is still open. Maybe it asks you something.`);
+  },
   async clear(b) {
     if (!b.dataset.sure) { b.dataset.sure = 1; return void (b.textContent = "sure?"); }
     tell("Clearing...");
