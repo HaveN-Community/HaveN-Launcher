@@ -11,7 +11,7 @@
 //!   shiny and glowing  pictures for shaders (_s, "LabPBR") become what Vibrant Visuals understands
 //! What only Java has (its windows, models of its own, connected glass) stays out, and the page says how many pictures came along.
 
-use crate::{dev, safe};
+use crate::{dev, java_more as more, safe};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -22,20 +22,25 @@ type Answer<T> = Result<T, String>;
 const NAMES: &str = include_str!("java_names.txt");
 /// lies in every pack that came from here
 pub const NOTE: &str = "haven_java.json";
+/// what bring() says when a file had no Java pack in it after all
+pub const NONE: &str = "There is no Java texture pack in this file.";
 
 // ------------------------------------------------------------------------------------------------ one picture in memory
 #[derive(Clone, PartialEq, Debug)]
-struct Pic {
-    w: usize,
-    h: usize,
-    px: Vec<[u8; 4]>,
+pub(crate) struct Pic {
+    pub w: usize,
+    pub h: usize,
+    pub px: Vec<[u8; 4]>,
 }
 impl Pic {
-    fn new(w: usize, h: usize) -> Pic {
+    pub fn new(w: usize, h: usize) -> Pic {
         Pic { w, h, px: vec![[0; 4]; w * h] }
     }
-    fn read(file: &Path) -> Option<Pic> {
-        let mut d = png::Decoder::new_with_limits(std::io::BufReader::new(std::fs::File::open(file).ok()?), png::Limits { bytes: 200 << 20 });
+    pub fn read(file: &Path) -> Option<Pic> {
+        Pic::from(std::io::BufReader::new(std::fs::File::open(file).ok()?))
+    }
+    pub fn from(file: impl std::io::BufRead + std::io::Seek) -> Option<Pic> {
+        let mut d = png::Decoder::new_with_limits(file, png::Limits { bytes: 200 << 20 });
         d.set_transformations(png::Transformations::normalize_to_color8() | png::Transformations::ALPHA);
         let mut r = d.read_info().ok()?;
         // (several pictures are in memory at the same time. The largest honest ones are long strips of 32 steps)
@@ -54,7 +59,7 @@ impl Pic {
         };
         (px.len() == w * h && w > 0 && h > 0).then_some(Pic { w, h, px })
     }
-    fn write(&self, file: &Path) -> Answer<()> {
+    pub fn write(&self, file: &Path) -> Answer<()> {
         let bad = |_| "I couldn't write the new pack.".to_string();
         std::fs::create_dir_all(file.parent().unwrap_or(file)).map_err(bad)?;
         let mut e = png::Encoder::new(std::io::BufWriter::new(std::fs::File::create(file).map_err(bad)?), self.w as u32, self.h as u32);
@@ -64,11 +69,11 @@ impl Pic {
         w.write_image_data(self.px.as_flattened()).map_err(|_| bad(std::io::Error::other("")))
     }
     /// one dot. Beside the picture there is nothing (packs have the strangest sizes)
-    fn at(&self, x: usize, y: usize) -> [u8; 4] {
+    pub fn at(&self, x: usize, y: usize) -> [u8; 4] {
         if x < self.w { self.px.get(y * self.w + x).copied().unwrap_or_default() } else { [0; 4] }
     }
     /// a part of it. What lies outside is empty
-    fn part(&self, x: usize, y: usize, w: usize, h: usize) -> Pic {
+    pub fn part(&self, x: usize, y: usize, w: usize, h: usize) -> Pic {
         let mut o = Pic::new(w, h);
         for b in 0..h {
             for a in 0..w {
@@ -80,7 +85,7 @@ impl Pic {
         o
     }
     /// another one is laid into it, in place of what was there
-    fn lay(&mut self, p: &Pic, x: usize, y: usize) {
+    pub fn lay(&mut self, p: &Pic, x: usize, y: usize) {
         for b in 0..p.h {
             for a in 0..p.w {
                 if x + a < self.w && y + b < self.h {
@@ -116,7 +121,7 @@ impl Pic {
         o
     }
     /// larger or smaller, dot by dot
-    fn sized(&self, w: usize, h: usize) -> Pic {
+    pub fn sized(&self, w: usize, h: usize) -> Pic {
         if (w, h) == (self.w, self.h) {
             return self.clone();
         }
@@ -152,7 +157,8 @@ struct Pack {
 }
 /// the top of a Java pack in an opened file: where pack.mcmeta and assets are. (Some are zipped with a folder round them)
 pub fn top(at: &Path, deep: u8) -> Option<PathBuf> {
-    if at.join("assets").is_dir() && (at.join("pack.mcmeta").is_file() || at.join("assets/minecraft/textures").is_dir()) {
+    // (packs from before 1.6 have no "assets": their pictures, or the two big sheets, lie right at the top)
+    if at.join("assets").is_dir() || at.join("terrain.png").is_file() || at.join("gui/items.png").is_file() || (at.join("textures/blocks").is_dir() && !at.join("manifest.json").is_file()) {
         return Some(at.to_path_buf());
     }
     if deep == 0 {
@@ -160,9 +166,31 @@ pub fn top(at: &Path, deep: u8) -> Option<PathBuf> {
     }
     std::fs::read_dir(at).ok()?.flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_dir())).find_map(|e| top(&e.path(), deep - 1))
 }
-/// only the names in the file are read: is it one?
-pub fn is_it(file: &Path) -> bool {
-    dev::names(file).is_ok_and(|n| { let n: Vec<&str> = n.lines().collect(); n.iter().any(|x| x.ends_with("pack.mcmeta") && x.matches('/').count() < 3) && n.iter().any(|x| x.contains("assets/minecraft/")) && !n.iter().any(|x| x.ends_with("manifest.json") && x.matches('/').count() < 2) })
+/// names of files: what is this? Ok(true): a Java pack, Ok(false): something else, Err: from Java too, but nothing that can work here, in words for the player
+fn kind(n: &[&str]) -> Answer<bool> {
+    let has = |f: &dyn Fn(&str) -> bool| n.iter().any(|x| f(x));
+    let top = |x: &str, deep: usize| x.matches('/').count() <= deep;
+    if has(&|x| (x.ends_with("manifest.json") || x.ends_with("pack_manifest.json")) && top(x, 2)) || has(&|x| x.ends_with(".mcpack") || x.ends_with("level.dat")) { return Ok(false); }
+    let usable = |x: &str| x.split_once("assets/").is_some_and(|(a, b)| top(a, 2) && b.split('/').nth(1).is_some_and(|k| ["textures", "sounds", "models", "lang", "blockstates", "items", "texts", "optifine", "mcpatcher", "sounds.json"].contains(&k)));
+    let mod_ = has(&|x| ["mods.toml", "fabric.mod.json", "mcmod.info", "neoforge.mods.toml", "quilt.mod.json"].iter().any(|m| x.ends_with(m)));
+    if mod_ { return Err("This is a mod. Mods are programs for Java, and Bedrock can't run them. Look for an add-on that does the same.".into()); }
+    if has(&usable) || has(&|x| (x.ends_with("terrain.png") || x.ends_with("gui/items.png") || x.contains("textures/blocks/")) && top(x, 4)) { return Ok(true); }
+    if has(&|x| x.contains("shaders/") && [".fsh", ".vsh", ".glsl", ".csh"].iter().any(|e| x.ends_with(e))) { return Err("This is a shader for Java. Bedrock makes its light in another way and can't run it. Look for a shader made for Vibrant Visuals.".into()); }
+    if has(&|x| x.ends_with("pack.mcmeta")) && has(&|x| x.contains("data/")) { return Err("This is a data pack. It changes the rules of a Java world, and Bedrock can't read it. Look for an add-on instead.".into()); }
+    // (a zip in a zip: it has to be opened to know)
+    Ok(has(&|x| x.ends_with(".zip")) && n.len() < 200)
+}
+/// only the names in it are read: is it one? A folder may be one too
+pub fn is_it(file: &Path) -> Answer<bool> {
+    let n = if file.is_dir() { let mut all = vec![]; list(file, file, &mut all, 0); all.join("\n") } else { match dev::names(file) { Ok(n) => n, Err(_) => return Ok(false) } };
+    kind(&n.lines().collect::<Vec<_>>())
+}
+fn list(at: &Path, base: &Path, all: &mut Vec<String>, deep: u8) {
+    for e in std::fs::read_dir(at).into_iter().flatten().flatten() {
+        if all.len() > 60_000 { return; }
+        let p = e.path();
+        if e.file_type().is_ok_and(|t| t.is_dir()) && deep < 9 { list(&p, base, all, deep + 1); } else { all.push(p.strip_prefix(base).unwrap_or(&p).to_string_lossy().into_owned()); }
+    }
 }
 fn walk(at: &Path, base: &Path, all: &mut HashMap<String, PathBuf>, deep: u8) {
     for e in std::fs::read_dir(at).into_iter().flatten().flatten() {
@@ -640,20 +668,23 @@ pub struct Done {
     pub taken: usize,
     pub all: usize,
     pub name: String,
+    /// what else came along: what it is, and how many
+    pub more: Vec<(&'static str, usize)>,
 }
 /// writes the new pack into `out`. tell: how far it is, 0 to 100
-pub fn convert(at: &Path, out: &Path, name: &str, tell: &(dyn Fn(usize) + Sync)) -> Answer<Done> {
+pub fn convert(at: &Path, out: &Path, name: &str, game: Option<&Path>, tell: &(dyn Fn(usize) + Sync)) -> Answer<Done> {
     let (format, words, over) = about(at);
     let mut files = HashMap::new();
     for base in std::iter::once(at.to_path_buf()).chain(over.iter().map(|o| at.join(o))) {
         let t = base.join("assets/minecraft/textures");
         walk(&t, &t, &mut files, 0);
     }
+    let src = more::Src { bases: std::iter::once(at.to_path_buf()).chain(over.iter().map(|o| at.join(o))).collect(), used: Mutex::default() };
+    let cut = out.with_file_name("cut");
+    if !at.join("assets/minecraft/textures").is_dir() && ["terrain.png", "gui/items.png", "textures"].iter().any(|n| at.join(n).exists()) { more::old(at, &mut files, &cut); }
+    if format > 3 { more::models(&src, &mut files); }
     let mut left: HashMap<PathBuf, String> = files.iter().filter(|(f, _)| ["block/", "item/", "entity/", "blocks/", "items/"].iter().any(|p| f.starts_with(p)) && !f.ends_with(".mcmeta") && !f.ends_with("_s") && !f.ends_with("_n") && !f.ends_with("_e")).map(|(f, p)| (p.clone(), f.clone())).collect();
     let all = left.len();
-    if files.is_empty() {
-        return Err("This Java pack has no pictures for blocks, items or creatures. Maybe it only has sounds or shaders.".into());
-    }
     let (k, t) = (Pack { files, out: out.to_path_buf(), format, used: Mutex::default(), books: Mutex::default() }, table());
     // (every line whose picture is there, and then what has to be put together; the two long ones in the middle)
     let todo: Vec<(u8, &str, PathBuf, &Vec<&str>)> = t.lines.iter().filter_map(|(kind, java, bed)| {
@@ -674,18 +705,37 @@ pub fn convert(at: &Path, out: &Path, name: &str, tell: &(dyn Fn(usize) + Sync))
         }
     });
     let bad = |_| "I couldn't write the new pack.".to_string();
-    if count.load(Ordering::Relaxed) == 0 {
+    // (everything beyond the pictures with a place of their own)
+    let to: HashMap<&str, &Vec<&str>> = t.lines.iter().filter(|l| l.0 == b'b').map(|l| (l.1, &l.2)).collect();
+    let things: HashMap<&str, &Vec<&str>> = t.lines.iter().filter(|l| l.0 == b'i').map(|l| (l.1, &l.2)).collect();
+    let place = |map: &HashMap<&str, &Vec<&str>>, home: &str, n: &str| -> Vec<String> { map.get(n).map_or_else(Vec::new, |b| if b.is_empty() { vec![format!("{home}/{n}")] } else { b.iter().map(|b| b.strip_prefix('/').map_or_else(|| format!("{home}/{b}"), String::from)).collect() }) };
+    let extra: Vec<(&'static str, usize)> = std::thread::scope(|s| {
+        let (k, src, to, things, place) = (&k, &src, &to, &things, &place);
+        let jobs: Vec<(&'static str, std::thread::ScopedJoinHandle<usize>)> = vec![
+            ("sounds", s.spawn(move || more::sounds(src, out))), ("texts", s.spawn(move || more::words(src, out))), ("sky pictures", s.spawn(move || more::sky(src, out))), ("menu pictures", s.spawn(move || more::menus(&k.files, out))), ("particles", s.spawn(move || more::particles(&k.files, out, game))),
+            ("blocks with several looks", s.spawn(move || more::variations(src, &k.files, out, &|n| place(to, "blocks", n)))), ("items with a shape", s.spawn(move || more::shapes(src, &k.files, out, &|n| place(things, "items", n)))),
+        ];
+        // (a part that fails takes nothing else with it)
+        jobs.into_iter().map(|(n, j)| (n, j.join().unwrap_or(0))).filter(|x| x.1 > 0).collect()
+    });
+    let _ = std::fs::remove_dir_all(&cut);
+    if count.load(Ordering::Relaxed) == 0 && extra.is_empty() {
         return Err("I found nothing in this Java pack that Bedrock can use.".into());
     }
     let mut books = k.books.into_inner().unwrap_or_default();
     books.sort_by(|a, b| a.0.cmp(&b.0));
     if !books.is_empty() {
+        let _ = std::fs::create_dir_all(out.join("textures"));
         std::fs::write(out.join("textures/flipbook_textures.json"), serde_json::to_string_pretty(&books.into_iter().map(|b| b.1).collect::<Vec<_>>()).unwrap_or_default()).map_err(bad)?;
     }
     if let Some(p) = Pic::read(&at.join("pack.png")) { let _ = p.write(&out.join("pack_icon.png")); }
     if let Some(f) = files_font(at).filter(|f| crate::shaders::size_of(f).is_some_and(|(w, h)| w == h && w % 128 == 0)) { let _ = std::fs::create_dir_all(out.join("font")).and_then(|_| std::fs::copy(f, out.join("font/default8.png"))); }
-    k.used.into_inner().unwrap_or_default().iter().for_each(|f| { left.remove(f); });
+    k.used.into_inner().unwrap_or_default().iter().chain(src.used.lock().map(|u| u.clone()).unwrap_or_default().iter()).for_each(|f| { left.remove(f); });
+    // (a picture with a name only this pack knows belongs to a shape or a rule of its own: nobody would miss it, so it is not counted)
+    let ours: HashSet<&str> = t.lines.iter().map(|l| l.1).chain(more::facts("p").flat_map(|p| p.1.split(',')).map(|p| p.split_once('/').map_or(p, |x| x.1))).collect();
     let taken = all - left.len();
+    left.retain(|_, n| n.split_once('/').is_some_and(|x| ours.contains(x.1)));
+    let all = taken + left.len();
     let mut left: Vec<String> = left.into_values().collect();
     left.sort();
     left.truncate(500);
@@ -694,9 +744,9 @@ pub fn convert(at: &Path, out: &Path, name: &str, tell: &(dyn Fn(usize) + Sync))
     // (it says that it gets along with vibrant visuals: else Minecraft would take them away, and every shader pack with them)
     let m = json!({ "format_version": 2, "header": { "name": name, "description": about, "uuid": id, "version": [1, 0, 0], "min_engine_version": [1, 21, 0] }, "modules": [{ "type": "resources", "uuid": module, "version": [1, 0, 0] }], "capabilities": ["pbr"], "metadata": { "generated_with": { "haven_launcher": [env!("CARGO_PKG_VERSION")] } } });
     std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&m).unwrap_or_default()).map_err(bad)?;
-    std::fs::write(out.join(NOTE), json!({ "taken": taken, "all": all, "format": format, "left": left }).to_string()).map_err(bad)?;
+    std::fs::write(out.join(NOTE), json!({ "taken": taken, "all": all, "format": format, "left": left, "more": extra }).to_string()).map_err(bad)?;
     tell(100);
-    Ok(Done { taken, all, name: name.to_string() })
+    Ok(Done { taken, all, name: name.to_string(), more: extra })
 }
 fn files_font(at: &Path) -> Option<PathBuf> {
     Some(at.join("assets/minecraft/textures/font/ascii.png")).filter(|f| f.is_file())
@@ -733,15 +783,21 @@ fn number(name: &str, turn: u64) -> String {
     format!("{:08x}-{:04x}-4{:03x}-{:04x}-{:012x}", a >> 32, a >> 16 & 0xffff, a & 0xfff, 0x8000 | (b >> 48 & 0x3fff), b & 0xffff_ffff_ffff)
 }
 /// a file with a Java pack in it: opened, made new and put where the game's packs are. The name of its folder
-pub fn bring(place: &Path, file: &Path, kept: &Path, tell: &(dyn Fn(usize) + Sync)) -> Answer<(String, Done)> {
+pub fn bring(place: &Path, file: &Path, kept: &Path, game: Option<&Path>, tell: &(dyn Fn(usize) + Sync)) -> Answer<(String, Done)> {
     let stage = dev::stage(kept);
     let done = (|| {
         let (from, to) = (stage.join("java"), stage.join("new"));
-        dev::unpack(file, &from)?;
-        let at = top(&from, 2).ok_or("There is no Java texture pack in this file.")?;
+        if !file.is_dir() { dev::unpack(file, &from)?; }
+        let from = if file.is_dir() { file.to_path_buf() } else { from };
+        // (some come as a zip in a zip, with a note how to use them beside it)
+        let at = top(&from, 2).or_else(|| {
+            let mut all = vec![];
+            list(&from, &from, &mut all, 0);
+            all.iter().filter(|n| n.to_lowercase().ends_with(".zip")).take(4).enumerate().find_map(|(k, n)| { let to = stage.join(format!("inner{k}")); dev::unpack(&from.join(n), &to).ok()?; top(&to, 2) })
+        }).ok_or(NONE)?;
         let name = title(file);
         std::fs::create_dir_all(&to).map_err(|_| "I couldn't make a folder.".to_string())?;
-        let done = convert(&at, &to, &name, tell)?;
+        let done = convert(&at, &to, &name, game, tell)?;
         let home = place.join("resource_packs");
         std::fs::create_dir_all(&home).map_err(|_| "I couldn't write into com.mojang.".to_string())?;
         let m = dev::manifest(&to).ok_or("I couldn't write the new pack.")?;
@@ -784,7 +840,7 @@ mod tests {
         }
         fn plain(&self, name: &str, w: usize, h: usize) -> Pic { self.draw(name, w, h, |x, y| [(x * 7) as u8, (y * 5) as u8, 90, 255]) }
         fn note(&self, name: &str, text: &str) { std::fs::write(self.0.join("pack/assets/minecraft/textures").join(format!("{name}.png.mcmeta")), text).unwrap(); }
-        fn go(&self) -> Done { convert(&self.0.join("pack"), &self.0.join("out"), "Sunny stones", &|_| {}).unwrap() }
+        fn go(&self) -> Done { convert(&self.0.join("pack"), &self.0.join("out"), "Sunny stones", None, &|_| {}).unwrap() }
         fn new_(&self, bed: &str) -> Option<Pic> { Pic::read(&self.0.join("out/textures").join(format!("{bed}.png"))) }
     }
     impl Drop for Room { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
@@ -878,7 +934,7 @@ mod tests {
         for (n, w, h) in [("zombie/drowned", 64, 64), ("zombie/drowned_outer_layer", 64, 64), ("dolphin", 64, 64), ("slime/magmacube", 64, 32), ("iron_golem/iron_golem_crackiness_high", 128, 128), ("enderdragon/dragon_fireball", 16, 16)] { r.plain(&format!("entity/{n}"), w, h); }
         r.plain("something/of/its/own", 16, 16);
         let done = r.go();
-        assert_eq!(done, Done { taken: 94, all: 94, name: "Sunny stones".into() }, "every one of them, the glowing one not counted");
+        assert_eq!((done.taken, done.all, done.name.as_str()), (94, 94, "Sunny stones"), "every one of them, the glowing one not counted");
         // the same picture under its other name
         for (bed, w) in [("blocks/log_oak", 16), ("blocks/wool_colored_blue", 32), ("blocks/potatoes_stage_3", 16), ("blocks/huge_fungus/warped_door_lower", 16), ("items/diamond_sword", 16), ("ui/heart", 9)] { assert_eq!(r.new_(bed).map(|p| p.w), Some(w), "{bed}"); }
         // leaves: green in the hand, and one without holes
@@ -948,17 +1004,82 @@ mod tests {
         let zip = r.0.join("!!Sunny_Stones+16x!!.zip");
         // (zipped with the folder round it, as many are)
         dev::run("/usr/bin/zip", &["-r".as_ref(), "-q".as_ref(), zip.as_os_str(), "pack".as_ref()], Some(&r.0)).unwrap();
-        assert!(is_it(&zip));
-        let (folder, done) = bring(&r.0.join("mojang"), &zip, &r.0.join("kept"), &|_| {}).unwrap();
+        assert_eq!(is_it(&zip), Ok(true));
+        let (folder, done) = bring(&r.0.join("mojang"), &zip, &r.0.join("kept"), None, &|_| {}).unwrap();
         assert_eq!((done.taken, done.all, folder.contains("Sunny Stones 16x")), (1, 1, true), "{folder}");
-        let (again, _) = bring(&r.0.join("mojang"), &zip, &r.0.join("kept"), &|_| {}).unwrap();
+        let (again, _) = bring(&r.0.join("mojang"), &zip, &r.0.join("kept"), None, &|_| {}).unwrap();
         assert_eq!((again, std::fs::read_dir(r.0.join("mojang/resource_packs")).unwrap().count(), std::fs::read_dir(r.0.join("kept")).unwrap().count()), (folder, 1, 1), "the old one is kept");
         // a pack of Bedrock is none, and neither is a shader of Java
         std::fs::create_dir_all(r.0.join("bed/textures/blocks")).unwrap();
         std::fs::write(r.0.join("bed/manifest.json"), "{}").unwrap();
         let bed = r.0.join("bed.zip");
         dev::run("/usr/bin/zip", &["-r".as_ref(), "-q".as_ref(), bed.as_os_str(), ".".as_ref()], Some(&r.0.join("bed"))).unwrap();
-        assert!(!is_it(&bed) && bring(&r.0.join("mojang"), &bed, &r.0.join("kept"), &|_| {}).is_err());
+        assert!(is_it(&bed) == Ok(false) && bring(&r.0.join("mojang"), &bed, &r.0.join("kept"), None, &|_| {}).is_err());
+    }
+    #[test]
+    fn everything_else_in_a_pack_comes_along_too() {
+        let r = Room::new("rest");
+        std::fs::write(r.0.join("pack/pack.mcmeta"), r#"{"pack":{"pack_format":46,"description":"x"}}"#).unwrap();
+        let a = r.0.join("pack/assets");
+        let put = |p: &str, t: &str| { let f = a.join(p); std::fs::create_dir_all(f.parent().unwrap()).unwrap(); std::fs::write(f, t).unwrap(); };
+        let json_ = |p: &str| -> Value { serde_json::from_slice(&std::fs::read(r.0.join("out").join(p)).unwrap()).unwrap_or_default() };
+        // a block with another picture out of the pack's own folder, one with two looks, and an item as well
+        for n in ["../../own/textures/rock", "block/bookshelf", "block/bookshelf1", "../../own/textures/gem", "block/dirt", "../optifine/ctm/dirt/0", "../optifine/ctm/dirt/1"] { r.plain(n, 16, 16); }
+        put("minecraft/models/block/stone.json", r#"{"parent":"minecraft:block/cube_all","textures":{"all":"own:rock"}}"#);
+        put("minecraft/models/block/bookshelf.json", r##"{"parent":"block/cube_column","textures":{"end":"block/oak_planks","side":"block/bookshelf"}}"##);
+        put("minecraft/models/block/bookshelf1.json", r#"{"parent":"block/bookshelf","textures":{"side":"block/bookshelf1"}}"#);
+        put("minecraft/blockstates/bookshelf.json", r#"{"variants":{"":[{"model":"block/bookshelf"},{"model":"minecraft:block/bookshelf1"}]}}"#);
+        put("minecraft/optifine/ctm/dirt/dirt.properties", "method=random\nmatchTiles=dirt\ntiles=0-1\n");
+        put("minecraft/items/diamond.json", r#"{"model":{"type":"minecraft:model","model":"own:gem"}}"#);
+        put("own/models/gem.json", r#"{"parent":"item/generated","textures":{"layer0":"own:gem"}}"#);
+        // a sword made of boxes
+        r.plain("item/blade", 32, 32);
+        put("minecraft/models/item/iron_sword.json", r##"{"textures":{"0":"item/blade"},"elements":[{"from":[7,0,7],"to":[9,16,9],"rotation":{"angle":45,"axis":"y","origin":[8,8,8]},"faces":{"north":{"uv":[0,0,2,16],"texture":"#0"},"up":{"uv":[0,0,2,2],"texture":"#0"}}}],"display":{"thirdperson_righthand":{"rotation":[10,20,30]}}}"##);
+        // sky, menus, title, sounds and words
+        r.plain("../optifine/sky/world0/sky1", 48, 32);
+        r.draw("gui/container/inventory", 256, 256, |_, _| [30, 30, 34, 255]);
+        r.draw("gui/title/minecraft", 1024, 256, |x, y| if (100..900).contains(&x) && (10..170).contains(&y) { [9, 9, 9, 255] } else { [0; 4] });
+        put("minecraft/sounds/mob/cow/say1.ogg", "OggSx"); put("minecraft/sounds/ambient/cave/cave1.ogg", "OggSx"); put("minecraft/sounds/random/pop.ogg", "no sound"); put("own/sounds/moo.ogg", "OggSy");
+        put("minecraft/sounds.json", r#"{"entity.cow.ambient":{"replace":true,"sounds":["own:moo",{"name":"mob/cow/say1","volume":0.5}]}}"#);
+        put("minecraft/lang/en_us.json", r#"{"item.minecraft.diamond_sword":"Shiny Poker","nothing.like.it":"x"}"#); put("minecraft/texts/splashes.txt", "Hello!\n\nMoo!\n");
+        let done = r.go();
+        let has = |n: &str| done.more.iter().find(|m| m.0 == n).map(|m| m.1);
+        assert_eq!(["sounds", "texts", "sky pictures", "blocks with several looks", "items with a shape"].map(has), [Some(3), Some(3), Some(6), Some(2), Some(1)], "{:?}", done.more);
+        assert!(has("menu pictures").is_some_and(|n| n >= 6) && has("particles").is_none(), "{:?}", done.more);
+        assert!(r.new_("blocks/stone").is_some() && r.new_("items/diamond").is_some(), "pictures out of the pack's own folder");
+        let t = json_("textures/terrain_texture.json");
+        assert_eq!(t["texture_data"]["bookshelf"]["textures"][0]["variations"].as_array().map(Vec::len), Some(2), "{t}");
+        let g = json_("models/entity/haven_java/iron_sword.geo.json");
+        assert_eq!(g["minecraft:geometry"][0]["bones"][3]["cubes"][0]["size"], json!([2.0, 16.0, 2.0]));
+        assert_eq!(json_("attachables/haven_java/iron_sword.json")["minecraft:attachable"]["description"]["identifier"], "minecraft:iron_sword");
+        assert!(json_("animations/haven_java.json")["animations"]["animation.haven_java.iron_sword.far"]["bones"]["hold_x"]["rotation"][0] == -10.0);
+        assert_eq!(r.new_("items/iron_sword").map(|p| (p.w, p.px.iter().filter(|q| q[3] > 0).count() > 100)), Some((64, true)), "its little picture");
+        assert_eq!(r.new_("ui/dialog_background_opaque").map(|p| (p.w, p.at(8, 8))), Some((16, [30, 30, 34, 255])));
+        assert_eq!(json_("ui/_global_variables.json")["$title_text_color"][0], 0.88, "words that can be read on a dark window");
+        assert_eq!(r.new_("ui/title").map(|p| (p.w, p.h)), Some((800, 160)));
+        let (s, o) = (json_("sounds/sound_definitions.json"), r.0.join("out/sounds"));
+        assert_eq!(s["sound_definitions"]["mob.cow.say"]["sounds"][0]["name"], "sounds/haven_java/own/moo", "{s}");
+        assert!(o.join("haven_java/own/moo.ogg").is_file() && o.join("cave/cave1.ogg").is_file() && !o.join("random/pop.ogg").exists(), "only what is a sound, and where Bedrock has it");
+        assert_eq!((std::fs::read_to_string(r.0.join("out/texts/en_US.lang")).unwrap(), json_("splashes.json")["splashes"][1].clone()), ("item.diamond_sword.name=Shiny Poker\n".to_string(), json!("Moo!")));
+    }
+    #[test]
+    fn a_pack_from_the_first_days_is_cut_out_of_its_two_sheets() {
+        let r = Room::new("first");
+        let _ = std::fs::remove_dir_all(r.0.join("pack"));
+        let sheet = |p: &str| { let mut o = Pic::new(256, 256); for y in 0..256 { for x in 0..256 { o.px[y * 256 + x] = [(y / 16 * 16 + x / 16) as u8, 7, 7, 255]; } } o.write(&r.0.join("pack").join(p)).unwrap(); };
+        sheet("terrain.png"); sheet("gui/items.png");
+        std::fs::create_dir_all(r.0.join("pack/mob")).unwrap(); Pic { w: 64, h: 32, px: vec![[1, 2, 3, 255]; 2048] }.write(&r.0.join("pack/mob/cow.png")).unwrap();
+        assert!(top(&r.0.join("pack"), 2).is_some() && is_it(&r.0.join("pack")) == Ok(true));
+        let d = r.go();
+        assert!(d.taken > 200, "{d:?}");
+        assert_eq!((r.new_("blocks/stone").unwrap().at(3, 3)[0], r.new_("blocks/obsidian").unwrap().at(3, 3)[0], r.new_("items/diamond_sword").unwrap().at(3, 3)[0], r.new_("entity/cow/cow").unwrap().at(0, 0)), (1, 37, 67, [1, 2, 3, 255]));
+    }
+    #[test]
+    fn what_can_not_work_says_why() {
+        assert!(kind(&["META-INF/mods.toml", "assets/mymod/textures/a.png"]).is_err_and(|e| e.starts_with("This is a mod")));
+        assert!(kind(&["shaders/final.fsh", "shaders/lib/x.glsl"]).is_err_and(|e| e.starts_with("This is a shader")));
+        assert!(kind(&["pack.mcmeta", "data/x/recipe/a.json"]).is_err_and(|e| e.starts_with("This is a data pack")));
+        assert_eq!([kind(&["manifest.json", "textures/blocks/a.png"]), kind(&["P/pack.mcmeta", "P/assets/minecraft/sounds/a.ogg"]), kind(&["read me.txt", "Pack 16x.zip"]), kind(&["terrain.png"]), kind(&["a.txt"])], [Ok(false), Ok(true), Ok(true), Ok(true), Ok(false)]);
     }
     #[test]
     fn folders_for_new_versions_go_over_the_rest() {
@@ -976,6 +1097,6 @@ mod tests {
     fn tries_a_pack_of_ones_own() {
         let (zip, out) = (PathBuf::from(std::env::var("HAVEN_JAVA").unwrap()), PathBuf::from(std::env::var("HAVEN_OUT").unwrap()));
         let since = std::time::Instant::now();
-        println!("{:?} in {:?}", bring(&out, &zip, &out.join("kept"), &|_| {}), since.elapsed());
+        println!("{:?} in {:?}", bring(&out, &zip, &out.join("kept"), std::env::var("HAVEN_GAME").ok().as_deref().map(Path::new), &|_| {}), since.elapsed());
     }
 }

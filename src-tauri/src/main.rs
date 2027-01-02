@@ -17,6 +17,7 @@ mod fit;
 mod games;
 mod inside;
 mod java;
+mod java_more;
 mod invites;
 mod link;
 mod mac;
@@ -1050,18 +1051,25 @@ async fn pack_save(kind: String, folder: String) -> Answer<String> {
 async fn pack_pick() -> Answer<Option<PathBuf>> {
     off_main(|| Ok(pick("Pick a pack or a world: .mcpack, .mcaddon, .mcworld, or the .zip of a Java texture pack"))).await
 }
+/// where the installed Minecraft lies
+fn java_game() -> Option<PathBuf> {
+    let s = Engine::or_say().ok()?.ask(&["status"]).ok()?;
+    engine::newest(&s["installed"]).and_then(|b| b["path"].as_str().map(PathBuf::from))
+}
 /// a texture pack of Minecraft Java. None: the file is something else. The page hears "java" with the percent
 #[tauri::command]
 async fn java_bring(app: AppHandle, file: PathBuf) -> Answer<Option<Value>> {
     off_main(move || {
-        if !file.extension().is_some_and(|x| ["zip", "jar", "mcpack", "rar", "7z"].iter().any(|e| x.eq_ignore_ascii_case(e))) || !java::is_it(&file) {
+        // (a folder may be one too. What is from Java and can't work here says so)
+        if !file.is_dir() && !file.extension().is_some_and(|x| ["zip", "jar", "mcpack", "rar", "7z"].iter().any(|e| x.eq_ignore_ascii_case(e))) || !java::is_it(&file)? {
             return Ok(None);
         }
         only_closed()?;
         let _ = app.emit("java", 0);
         let told = std::sync::atomic::AtomicUsize::new(0);
-        let (folder, done) = java::bring(&shader_place()?.0, &file, &kept()?, &|n| { if told.fetch_max(n, Ordering::Relaxed) < n { let _ = app.emit("java", n); } })?;
-        Ok(Some(json!({ "folder": folder, "name": done.name, "taken": done.taken, "all": done.all })))
+        let game = java_game();
+        let (folder, done) = match java::bring(&shader_place()?.0, &file, &kept()?, game.as_deref(), &|n| { if told.fetch_max(n, Ordering::Relaxed) < n { let _ = app.emit("java", n); } }) { Err(e) if e == java::NONE => return Ok(None), x => x? };
+        Ok(Some(json!({ "folder": folder, "name": done.name, "taken": done.taken, "all": done.all, "more": done.more })))
     })
     .await
 }

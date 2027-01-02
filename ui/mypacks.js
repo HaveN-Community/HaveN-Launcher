@@ -21,14 +21,20 @@ const JAVA = [[0, "opening it"], [3, "blocks and items get their bedrock names"]
 /** the way in: a place to drop a file on, or the loader while one is on its way */
 function wayInto() {
   const b = state.brings;
-  if (!b) return `<section class="panel drops"><span class="sign-in">${icon("download")}</span><span class="what"><b>add a pack</b><span class="soft">drop it here: add-ons, texture packs, shaders and worlds. texture packs of minecraft java work too, i make them ready for bedrock.</span></span><span class="end">${btn("blue", "Pick a file", 'data-act="bringin"')}</span></section>`;
+  if (!b) return `<section class="panel drops"><span class="sign-in">${icon("download")}</span><span class="what"><b>add a pack</b><span class="soft">drop it here: add-ons, texture packs, shaders and worlds. java packs work too, old or new: i turn them into bedrock packs.</span></span><span class="end">${btn("blue", "Pick a file", 'data-act="bringin"')}</span></section>`;
   const java = b.percent !== null, line = java ? JAVA.filter(([from]) => b.percent >= from).at(-1)[1] : "looking what is in it";
   return `<section class="panel drops busy">${squares()}<span class="what"><b class="name">${safe(b.name.toLowerCase())}</b><span class="soft">${line}</span>${java ? `<span class="xp" role="progressbar" aria-label="loading" aria-valuenow="${b.percent}"><i style="transform:scaleX(${Math.max(0.02, b.percent / 100)})"></i></span>` : ""}</span><span class="end">${java ? `<span class="value">${b.percent}%</span>` : ""}</span></section>`;
 }
 const KIND = { textures: "texture pack", shader: "shader", addon: "add-on", world: "only inside of a world", changed: "needs a changed minecraft", old: "too old for this minecraft" };
+/** how well a Java pack fits: the number goes from red over yellow to green ("say like 88% match ... red bad, green good", the user) */
+function match([taken, all]) {
+  if (!all) return "";
+  const n = Math.min(taken < all ? 99 : 100, Math.round((100 * taken) / all)), hue = Math.round(Math.max(0, Math.min(1, (n - 40) / 50)) * 110);
+  return `<span class="match" title="${taken} of its ${all} pictures. the rest is only for java"><b style="color:hsl(${hue} 78% 62%)">${n}%</b> match</span>`;
+}
 function packRow(p) {
   const at = `data-where="${p.where}" data-folder="${safe(p.folder)}"`, name = safe(p.name.toLowerCase()), turns = ["textures", "shader"].includes(p.kind);
-  const facts = [p.java ? `<span class="soft" title="${p.java[0]} of its ${p.java[1]} pictures. the rest is only for java">from java, ${Math.round((100 * p.java[0]) / Math.max(1, p.java[1]))}%</span>` : `<span class="soft">${KIND[p.kind] ?? "pack"}${p.version ? ` ${safe(p.version)}` : ""}</span>`,
+  const facts = [p.java ? `<span class="soft">from java</span>${match(p.java)}` : `<span class="soft">${KIND[p.kind] ?? "pack"}${p.version ? ` ${safe(p.version)}` : ""}</span>`,
     p.on && !p.light ? `<span class="medium">keeps vibrant visuals off</span><button class="code" data-mine="fit" ${at} title="one line more in its manifest">mend it</button>` : "",
     turns && p.strong >= 2 ? `<span class="${p.strong > 2 ? "low" : "medium"}" title="its pictures need ${p.memory} mb">${p.strong > 2 ? "too strong" : "heavy"} for this mac</span>` : "",
     `<button class="code" data-mine="save" ${at} title="into your downloads, for a phone or a friend">as a file</button>`, `<button class="code low" data-mine="throw" ${at}>remove</button>`].filter(Boolean).join("");
@@ -45,13 +51,16 @@ function packsPage() {
 }
 /** the name of a file, without its folder and its end */
 const fileName = (file) => String(file).split("/").at(-1).replace(/\.[a-z0-9]+$/i, "");
+const ONE = { "blocks with several looks": "block with several looks", "items with a shape": "item with a shape" };
 /** a texture pack of Minecraft Java. false: it is something else */
 async function bringJava(file) {
   const came = await ask("java_bring", { file });
   if (!came) return false;
   const p = (await lookPacks(), state.packs.packs.find((x) => x.where === "rp" && x.folder === came.folder));
   const on = p && p.strong < 3 && (await ask("pack_turn", { folder: came.folder, on: true }).then(() => true).catch((e) => void tell(String(e))));
-  tell(`${came.name} is ready${on ? " and on" : ""}: ${came.taken} of its ${came.all} pictures work in Bedrock.${p?.strong > 2 ? " It is very big for this Mac, so I left it off." : " You see it from your next start."}`);
+  const more = (came.more ?? []).map(([what, n]) => `${n} ${n === 1 ? (ONE[what] ?? what.replace(/s$/, "")) : what}`), pics = came.all ? `${came.taken} of its ${came.all} pictures` : "";
+  const list = [pics, ...more].filter(Boolean);
+  tell(`${came.name} is ready${on ? " and on" : ""}. It has ${list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0] ?? "what Bedrock can use"}.${p?.strong > 2 ? " It is very big for this Mac, so I left it off." : " You see it from your next start."}`);
   return true;
 }
 async function onMine(b) {

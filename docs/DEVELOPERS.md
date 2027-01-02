@@ -93,7 +93,8 @@ python3 -m http.server 8461 --directory ui
 | `src-tauri/src/stays.rs` | the pack HaveN Vanilla goes back on when Minecraft switched it off because it was closed while loading (`stays.json`) |
 | `src-tauri/src/packs.rs`, `ui/mypacks.js` | the page of the packs: what there is, on and off, in and out |
 | `src-tauri/src/vanilla.rs` | our own pack HaveN Vanilla on it: got from its page on GitHub by its checksum, switched, renewed |
-| `src-tauri/src/java.rs`, `java_names.txt`, `docs/make/java_names.py` | a texture pack of Minecraft Java becomes one of Bedrock: a table of names, and what Bedrock builds another way |
+| `src-tauri/src/java.rs`, `java_names.txt`, `docs/make/java_names.py` | a pack of Minecraft Java becomes one of Bedrock: a table of names, and what Bedrock builds another way |
+| `src-tauri/src/java_more.rs`, `java_facts.txt`, `java_old.txt`, `docs/make/java_facts.py` | everything beyond pictures: models, random looks, sky, menus, particles, sounds, texts, 3D items, and packs from before 1.6 |
 | `src-tauri/src/net.rs` | the internet check: 50 pings to the player's router and 50 to 1.1.1.1, only when it is pressed |
 | `src-tauri/src/dev.rs`, `link.rs` | Developer mode: packs, and the line to the game |
 | `src-tauri/src/raise.rs` | a new version of the packs, everywhere the old number stands |

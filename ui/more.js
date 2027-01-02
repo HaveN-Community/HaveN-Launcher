@@ -64,7 +64,7 @@ async function bringOne(file) {
   }
   const oops = (e) => void tell(String(e));
   // (a texture pack of Minecraft Java is made over, whoever brings it)
-  if (/\.(zip|jar|mcpack|rar|7z)$/i.test(file)) { const java = await bringJava(file).catch((e) => { oops(e); return true; }); if (java) return; }
+  if (!/\.(mcworld|mctemplate|mcaddon|json|png|jpe?g)$/i.test(file)) { const java = await bringJava(file).catch((e) => { oops(e); return true; }); if (java) return; }
   // (a shader pack is told apart, weighed, and switched on. Makers get every pack into the folder they work in)
   if (file && !state.mine.dev && /\.(mcpack|mcaddon|zip)$/i.test(file)) { const ours = await bringShader(file).catch((e) => { oops(e); return true; }); if (ours) return; }
   const names = await ask("bring_in", { file, dev: state.mine.dev }).catch((e) => void tell(String(e)));
